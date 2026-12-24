@@ -6,23 +6,23 @@ Recorded on `fixes` at `78c065f`, before Round 2 edits. The Round 1 after screen
 
 | Feature or control | Where it was on `fixes` | Round 2 status |
 | --- | --- | --- |
-| Skip to content, EcoShift logo and Home shortcut | Site header | Pending |
-| Home, Project Details, Simulation, About Us, keyboard arrows, shareable tab hash | Main navigation | Pending |
+| Skip to content, EcoShift logo and Home shortcut | Site header | Kept in the site header. The tab layout fit at every checked width. |
+| Home, Project Details, Simulation, About Us, keyboard arrows, shareable tab hash | Main navigation | Works. All four tabs opened in the final width sweep; direct Project Details links also open the right view. |
 | Open Simulation shortcut, loading message, simulator frame, retained simulator state across tabs | Site header and Simulation | Works. Open Simulation is hidden only while the simulator tab is open. The frame and loading path still work. |
-| Start The Questionnaire, Try The Example Farm, bottom Open Simulation | Home hero and closing section | Pending |
-| Problem, rotation definition, solution, four steps, results and who the tool is for | Home, The Problem through What You Get | Pending |
-| Technical details, data, validation, field health and roadmap jump links | Home, in the relevant sections | Pending |
-| Four screenshots and full-size links | Home, See It In Action | Pending |
-| NASA overview, Copernicus overview, roadmap, Project link and clickable map image | Home, below the screenshots | Pending |
-| Synopsis, sticky jump links, five technical parts, diagrams, code example and any source links | Project Details, top and How It Works | Pending |
-| Field import, real-time conditions, field health, roadmap | Project Details, after the technical parts | Pending |
-| Aerial photo and map comparison slider, season film strip, all 14 county example links | Project Details, The Farm Art | Pending |
-| Story County numbers, helper list, NASA and other data, satellite check and credits | Project Details, One Farm, 44 Summers through Checked From Space | Pending |
-| Trust, privacy, validation charts and 14 counties, how to read results, model changes, lessons, questions and plans after the hackathon | Project Details, Why Farmers Can Trust It through After The Hackathon | Pending |
-| Corn After Corn link and the 8.5% model yield effect | Project Details jump bar and crop-model section | Pending |
-| Open Simulation | Project Details closing section | Pending |
-| What We Built, team story and three profiles, values, challenge, live-site link, data credits, Open Simulation | About Us | Pending |
-| Site title and credit in the footer | Below the site tabs | Pending |
+| Start The Questionnaire, Try The Example Farm, bottom Open Simulation | Home hero and closing section | Kept on Home. Try The Example Farm opened Story County and Run Simulation returned the usual result. |
+| Problem, rotation definition, solution, four steps, results and who the tool is for | Home, The Problem through What You Get | Kept in the same order. Longer context and figures moved under Read More beside their section. |
+| Technical details, data, validation, field health and roadmap jump links | Home, in the relevant sections | Works. Home links still point to the same sections, and the testing link opens the Testing view. |
+| Four screenshots and full-size links | Home, See It In Action | Kept all four pictures and full-size links. The longer drought caption moved under Read More. |
+| NASA overview, Copernicus overview, roadmap, Project link and clickable map image | Home, below the screenshots | Kept in the same order with shorter opening text. |
+| Synopsis, sticky jump links, five technical parts, diagrams, code example and any source links | Project Details, top and How It Works | Moved under How It Works and Jump to a section. All original jump targets opened in the correct view. |
+| Field import, real-time conditions, field health, roadmap | Project Details, after the technical parts | Field sections are in How It Works. The roadmap is in What’s Next. |
+| Aerial photo and map comparison slider, season film strip, all 14 county example links | Project Details, The Farm Art | Kept in How It Works. The comparison slider worked with an arrow key, and all 14 county links remain. |
+| Story County numbers, helper list, NASA and other data, satellite check and credits | Project Details, One Farm, 44 Summers through Checked From Space | Story County numbers are in Testing, helpers are in How It Works, and the data and satellite check are in Data. Full source details remain under Read More. |
+| Trust, privacy, validation charts and 14 counties, how to read results, model changes, lessons, questions and plans after the hackathon | Project Details, Why Farmers Can Trust It through After The Hackathon | Kept in Testing, except the research questions and future plans in What’s Next. The privacy statement and charts are unchanged. |
+| Corn After Corn link and the 8.5% model yield effect | Project Details jump bar and crop-model section | Works. Jump to a section opens the same 8.5% paragraph in How It Works. |
+| Open Simulation | Project Details closing section | Kept at the bottom of Project Details. |
+| What We Built, team story and three profiles, values, challenge, live-site link, data credits, Open Simulation | About Us | Kept in order on About Us. Values, the longer challenge explanation and all 15 data credit entries are under Read More. |
+| Site title and credit in the footer | Below the site tabs | Kept in the original footer. |
 
 ## Simulator
 
@@ -66,6 +66,12 @@ Recorded on `fixes` at `78c065f`, before Round 2 edits. The Round 1 after screen
 
 ## Part A handoff
 
-The focused Chrome check used 390, 1024 and 1366 px. It exercised the map, the moved controls, Results and Chat, the shorter guide, and the folded outlook. It compared the visible example totals to Round 1. Full feature verification, the engine suite, provider-backed flows and the broader width sweep follow Part B.
+The focused Chrome check used 390, 1024 and 1366 px. It exercised the map, the moved controls, Results and Chat, the shorter guide, and the folded outlook. It compared the visible example totals to Round 1. Part B changed the informational tabs only. Its final simulator check opened and ran the example farm.
 
 While the local preview is running, open http://localhost:8789/round2-review to compare the three simulator screenshots.
+
+## Final checks for the informational tabs
+
+Chrome checked Home, all four Project Details views, About Us and the Simulator at 360, 390, 700, 720, 768, 820, 1024, 1100, 1180, 1280, 1366 and 1920 px. The checked pages fit without horizontal page scrolling. The browser opened the original Project Details jump targets and ran the Story County example farm. The normal-year result still displays about 99% of a normal crop and $13,800 after costs.
+
+The content comparison found every original link destination, photo, diagram, section ID and number in the revised tabs. The site's privacy statement is verbatim. The simulator source, generated page and guide match the Part A commit.
