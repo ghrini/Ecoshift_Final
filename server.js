@@ -1,4 +1,4 @@
-// FieldShift site server: the EcoShifters server by Shaurya (n-shaurya/nasa-space-apps).
+// EcoShift site server: the EcoShifters server by Shaurya (n-shaurya/nasa-space-apps).
 // Changed for the site: static files are served from ./public (the three-tab site), with the
 // questionnaire in ./public/app and the Deep Dive simulator in ./public/deepdive. API routes are unchanged.
 // EcoShifters local server.

@@ -1,4 +1,4 @@
-// FieldShift farm fitting and 30-day outlook (used by server.js).
+// EcoShift farm fitting and 30-day outlook (used by server.js).
 // - /api/localfit: fits the nearest county's data to the farm's own point with real data
 //   (NASA POWER climatology at both points, NRCS soils at the farm, USDA NASS yields for the farm's own county),
 //   then asks Gemini to turn the farmer's answers into small, bounded adjustments.

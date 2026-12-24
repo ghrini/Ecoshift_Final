@@ -1,4 +1,4 @@
-// FieldShift farm map (used by server.js): an illustrated map of the farm from above, made by the team's
+// EcoShift farm map (used by server.js): an illustrated map of the farm from above, made by the team's
 // converter (farmmap/stylize_farm.py, Python with OpenCV).
 // - GET  /api/farmmap?lat&lon : fetches the same 1.6 km square from two free sources at once,
 //        USDA NAIP aerial photos via the USGS National Map (0.6-1 m, US only, public domain) and
