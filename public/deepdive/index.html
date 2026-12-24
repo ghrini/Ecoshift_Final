@@ -604,6 +604,15 @@ textarea.fs-q-text { resize: vertical; min-height: 3.4em; }
   #fs-view-panel .fs-fm-tabs button { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.15; padding: 7px 6px; font-size: 13px; }
 }
 
+/* Let the Simulation controls wrap when the view is narrower than the page. */
+@media (700px < width < 1280px) {
+  #fs-view-panel .fs-panel-head { height: auto; min-height: 48px; flex-wrap: wrap; justify-content: flex-start; padding: 8px 12px; }
+  #fs-view-panel .fs-panel-title { flex: none; margin-right: auto; white-space: nowrap; }
+  #fs-view-panel .fs-head-right { display: contents; }
+  #fs-view-panel .fs-fm-tabs { display: flex; flex: 0 1 auto; max-width: 100%; }
+  #fs-view-panel .fs-fm-tabs button { white-space: normal; }
+}
+
 /* ===== Welcome screen: privacy note folded, the example farm is a clear second button ===== */
 .fs-q-priv { margin-top: 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--panel-2); }
 .fs-q-priv > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; color: var(--on-bg-accent); }
