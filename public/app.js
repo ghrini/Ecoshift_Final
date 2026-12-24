@@ -120,35 +120,61 @@
     if (setup?.hidden) doc.getElementById('fs-farm-btn')?.click();
   });
 
-  // Project details: the "on this page" chips scroll to their section (the address bar keeps #details).
-  document.querySelectorAll('[data-jump]').forEach((a) => {
-    a.addEventListener('click', (e) => {
-      const target = document.getElementById(a.dataset.jump);
-      if (!target) return;
-      e.preventDefault();
-      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      settle(target);
-    });
-  });
+  const detailButtons = Array.from(panels.details.querySelectorAll('[data-detail-select]'));
+  const detailParts = Array.from(panels.details.querySelectorAll('[data-detail-part]'));
+  const partNav = panels.details.querySelector('.detail-parts');
 
-  // Pictures above a section can finish loading while the page scrolls and push it down: check again once the scroll ends.
-  function settle(target) {
-    let n = 0;
-    const again = () => {
-      const want = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-      if (Math.abs(target.getBoundingClientRect().top - want) > 24 && n++ < 3) { target.scrollIntoView({ block: 'start' }); setTimeout(again, 400); }
-    };
-    setTimeout(again, 900);
+  function selectDetailPart(part) {
+    detailButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.detailSelect === part)));
+    detailParts.forEach((section) => { section.hidden = section.dataset.detailPart !== part; });
   }
 
-  // Links from Home to one section of Project details: open the tab, then scroll to the section.
-  document.querySelectorAll('[data-go-section]').forEach((a) => {
-    a.addEventListener('click', (e) => {
+  function scrollToPartNav() {
+    if (partNav.getBoundingClientRect().top < header.offsetHeight ||
+        partNav.getBoundingClientRect().top > window.innerHeight) {
+      partNav.scrollIntoView({ block: 'start' });
+    }
+  }
+
+  detailButtons.forEach((button, i) => {
+    button.addEventListener('click', () => {
+      selectDetailPart(button.dataset.detailSelect);
+      scrollToPartNav();
+      history.replaceState(null, '', '#details');
+    });
+    button.addEventListener('keydown', (e) => {
+      const last = detailButtons.length - 1;
+      const keys = { ArrowLeft: i === 0 ? last : i - 1, ArrowRight: i === last ? 0 : i + 1, Home: 0, End: last };
+      if (!Object.hasOwn(keys, e.key)) return;
       e.preventDefault();
-      showTab('details');
-      const target = document.getElementById(a.dataset.goSection);
-      if (target) requestAnimationFrame(() => { target.scrollIntoView({ block: 'start' }); settle(target); });
+      const next = detailButtons[keys[e.key]];
+      next.click();
+      next.focus();
+    });
+  });
+  selectDetailPart(detailButtons[0].dataset.detailSelect);
+
+  function revealDetail(id) {
+    const target = document.getElementById(id);
+    if (!target || !panels.details.contains(target)) return;
+    const part = target.closest('[data-detail-part]');
+    if (part) selectDetailPart(part.dataset.detailPart);
+    for (let el = target.parentElement; el !== panels.details; el = el.parentElement) {
+      if (el.tagName === 'DETAILS') el.open = true;
+    }
+    target.tabIndex = -1;
+    history.replaceState(null, '', '#' + id);
+    requestAnimationFrame(() => {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start' });
+    });
+  }
+
+  document.querySelectorAll('[data-jump], [data-go-section]').forEach((link) => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (panels.details.hidden) showTab('details');
+      revealDetail(link.dataset.jump || link.dataset.goSection);
     });
   });
 
@@ -156,8 +182,17 @@
     el.addEventListener('click', () => showTab(el.dataset.go));
   });
 
-  const initial = location.hash.replace('#', '');
-  if (panels[initial]) showTab(initial);
+  function followHash() {
+    const id = location.hash.slice(1);
+    if (Object.hasOwn(panels, id)) {
+      showTab(id);
+    } else if (id && panels.details.contains(document.getElementById(id))) {
+      showTab('details');
+      revealDetail(id);
+    }
+  }
+  window.addEventListener('hashchange', followHash);
+  followHash();
 })();
 
 // Home page showcase: the photo / map slider and the season film strip.

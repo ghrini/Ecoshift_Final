@@ -598,3 +598,17 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 .readable-panel .read-more-body { padding-top: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .readable-panel .read-more-body > p + p { margin-top: 12px; }
 .readable-panel .action-card .read-more { margin: 10px 0 0; }
+
+body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px; }
+#tab-details .detail-parts { scroll-margin-top: var(--header-h, 72px); }
+#tab-details .toc-chip { min-height: 48px; font-size: 14px; }
+#tab-details .detail-parts .toc-chip[aria-pressed="true"] { background: var(--surface); border-color: var(--accent-edge); color: var(--text); }
+#tab-details .detail-jumps { padding-bottom: 24px; }
+#tab-details .detail-jumps .toc { gap: 8px; margin: 12px 0 0; }
+#tab-details .read-more-body .wrap { padding-inline: 0; }
+#tab-details .detail-topic { margin-top: 36px; }
+#tab-details .farm-open { opacity: 1; }
+#tab-details :is(.data-table, .code-block, .data-box-sub, .fig-label, .sat-line) { font-size: max(14px, 0.9rem); }
+#tab-details .data-table thead th { font-size: 14px; }
+#tab-details .compare-tag { font-size: 14px; }
+#tab-details :is(.data-box-sub, .art-lede, .art-compare-text > p:not(.art-small)) { font-size: 18px; }
