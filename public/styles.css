@@ -290,6 +290,11 @@ body.on-sim .site-footer { display: none; }
   .avatar { width: 64px; height: 64px; font-size: 1.45rem; }
 }
 
+@media (680px < width < 760px) {
+  .header-inner { gap: 10px; }
+  .header-cta { padding-inline: 16px; }
+}
+
 /* On narrow phones the wordmark gives way so the three tabs stay on one line. */
 @media (max-width: 430px) {
   .site-header .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
