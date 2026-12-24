@@ -5544,9 +5544,9 @@ window.FS = window.FS || {};
 
   function plainSpeak(s) {
     return String(s || '').replace(/bad-year safety/g, 'how it does in bad years')
-      .replace(/keeping your current plans gives the best balance of average profit and results in bad years over the past (\d+) seasons/, 'your current crops are your best choice: good profit, and they hold up in bad years (tested on $1 past years)')
-      .replace(/keeping your current plans earns the most on average over the past (\d+) seasons/, 'your current crops make the most money on average (tested on $1 past years)')
-      .replace(/Your current plans already have the best bad years of the options tried\./, 'Your current crops hold up best in bad years.')
+      .replace(/keeping your current plans gives the best balance of average profit and results in bad years over the past (\d+) seasons/, 'your current crops scored highest in our test for the balance of average profit and results in bad years (over $1 past seasons)')
+      .replace(/keeping your current plans earns the most on average over the past (\d+) seasons/, 'your current crops had the highest average profit in our test of $1 past seasons')
+      .replace(/Your current plans already have the best bad years of the options tried\./, 'Your current crops ranked highest for bad-year results in our test.')
       .replace(/\bit makes about (\$[\d,]+) less per acre/g, 'it costs about $1 per acre').replace(/\bmakes about (\$[\d,]+) more per acre/g, 'earns about $1 more per acre')
       .replace(/\bmakes about (\$[\d,]+) less per acre/g, 'costs about $1 per acre').replace(/\bmakes about (\$[\d,]+) less\b/g, 'costs about $1');
   }
@@ -5626,12 +5626,12 @@ window.FS = window.FS || {};
     if (!rk || !rk.ok.length) return { reply: 'Run a simulation first, then ask again.', actions: [] };
     var best = rk.ok[0], cur = rk.ok.filter(function (r) { return r.isCurrent; })[0], reply, n = (best.nSeasons || 44);
     if (kind === 'risk') {
-      if (best.isCurrent) reply = 'On ' + f.name + ', your current plan (' + planPlain(best.plan) + ') is the safest: every other option does worse in bad years.';
-      else reply = 'On ' + f.name + ', ' + planPlain(best.plan) + ' is the safest: in the worst 5 of ' + n + ' past seasons it does about $' + Math.abs(best.worst5).toLocaleString('en-US') + ' per acre better than your current plan.';
+      if (best.isCurrent) reply = 'On ' + f.name + ', your current plan (' + planPlain(best.plan) + ') ranked highest for bad-year results in our test.';
+      else reply = 'On ' + f.name + ', ' + planPlain(best.plan) + ' ranked highest for bad-year results: in the worst 5 of ' + n + ' past seasons it does about $' + Math.abs(best.worst5).toLocaleString('en-US') + ' per acre better than your current plan.';
       reply += ' This ranks the options by how they do in bad years, and I changed nothing.';
     } else {
-      if (best.isCurrent) reply = 'On ' + f.name + ', your current plan (' + planPlain(best.plan) + ') earns the most on average; every other option earns less.';
-      else reply = 'On ' + f.name + ', ' + planPlain(best.plan) + ' earns the most: about $' + Math.abs(best.deltaPerAcre).toLocaleString('en-US') + ' per acre more than your current plan on average' + (best.tooClose ? ', but that is too close to call' : '') + '.';
+      if (best.isCurrent) reply = 'On ' + f.name + ', your current plan (' + planPlain(best.plan) + ') earns the most on average in our test.';
+      else reply = 'On ' + f.name + ', ' + planPlain(best.plan) + ' earns the most on average in our test: about $' + Math.abs(best.deltaPerAcre).toLocaleString('en-US') + ' per acre more than your current plan on average' + (best.tooClose ? ', but that is too close to call' : '') + '.';
       reply += ' This ranks the options by average profit, which already counts their costs, and I changed nothing.';
     }
     return { reply: reply, actions: [], items: rk.all.filter(function (r) { return !r.isCurrent; }), kind: 'cmp' };
@@ -6284,7 +6284,7 @@ window.FS = window.FS || {};
       if (recs.length) { res2.items = recs; res2.reply = (lead || '') + (recs.length === 3 ? 'Three' : cap(['zero', 'one', 'two'][recs.length]) ) + ' options worth a look, ranked by ' + PRIO_PHRASE[(controls.other && controls.other.priority) || 'balanced'] + ':'; }
       else {
         var sf = (state.selectedField || D.farm.fields[0].id), cmpR = compareReply(sf, simState, state, '');
-        res2.reply = (lead || '') + plainSpeak((sm && sm.recommendationNote) || 'No alternative beats your current plans on this ranking.') + '\nHere is how the other options on ' + fieldById(sf).name + ' compare:';
+        res2.reply = (lead || '') + plainSpeak((sm && sm.recommendationNote) || 'Your current plans scored highest on this ranking.') + '\nHere is how the other options on ' + fieldById(sf).name + ' compare:';
         if (cmpR.items && cmpR.items.length) { res2.items = cmpR.items; res2.kind = 'cmp'; }
         else res2.reply += ' Name a field to compare its plans, for example "compare plans for ' + D.farm.fields[0].name + '".';
       }
@@ -6433,8 +6433,8 @@ window.FS = window.FS || {};
       // Nothing beats the current plans: say so, then still show the side-by-side comparison for the selected field,
       // so the farmer always sees the current plan and its alternatives with their cards.
       var fid = S.get().selectedField, cmp = compareReply(fid, S.get().controls, S.get(), '');
-      var note = plainSpeak(sm.recommendationNote || 'No alternative beats your current plans.');
-      if (cmp && cmp.items && cmp.items.length) msg = { role: 'assistant', text: note, fold: 'Other Crops To Try On ' + fieldById(fid).name, items: cmp.items, kind: 'cmp', foot: intro === false ? null : 'Ask anything below, like "What if 2012 happens again?"' };
+      var note = plainSpeak(sm.recommendationNote || 'Your current plans scored highest in our test.');
+      if (cmp && cmp.items && cmp.items.length) msg = { role: 'assistant', text: note, fold: 'Other Plans Tested On ' + fieldById(fid).name, items: cmp.items, kind: 'cmp', foot: intro === false ? null : 'Ask anything below, like "What if 2012 happens again?"' };
       else msg = { role: 'assistant', text: 'Ranked by ' + PRIO_PHRASE[pr] + ': ' + note, foot: intro === false ? null : 'Ask anything below, like "What if 2012 happens again?"' };
     }
     var adv = FS.chat.advice;
