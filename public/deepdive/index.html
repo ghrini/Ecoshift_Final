@@ -196,7 +196,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(
 .fs-msg.assistant { align-self: stretch; color: var(--text); }
 .fs-msg.user { align-self: flex-end; max-width: 85%; padding: 8px 14px; border-radius: var(--radius); background: var(--bubble-user); }
 .fs-recs { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; }
-.fs-linkbtn { all: unset; box-sizing: border-box; display: inline; cursor: pointer; color: var(--brown); font: inherit; border-radius: 3px; }
+.fs-linkbtn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: 48px; cursor: pointer; color: var(--brown); font: inherit; border-radius: 3px; }
 .fs-linkbtn:hover { color: var(--brown-strong); text-decoration: underline; }
 .fs-linkbtn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 .fs-chat-form { display: flex; align-items: flex-end; gap: 8px; margin: 0 14px 14px; padding: 6px 6px 6px 8px; flex: none; background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
@@ -266,7 +266,7 @@ input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(
 #fs-chat .fs-panel-body, #fs-analysis .fs-panel-body,
 #fs-analysis .fs-panel-body *, #fs-chat .fs-panel-body * { font-size: var(--fs-inner); line-height: 1.45; }
 #fs-chat-input { font-size: var(--fs-inner); min-height: 50px; }
-#fs-chat-send { font-size: calc(var(--fs-inner) - 2px); height: 50px; }
+#fs-chat-send { font-size: max(14px, calc(var(--fs-inner) - 2px)); height: 50px; }
 /* bullets that expand */
 .fs-detail-list { margin: 6px 0 0; padding-left: 26px; display: grid; gap: 6px; }
 .fs-detail-list li::marker { color: var(--umber); }
@@ -927,7 +927,7 @@ p.fs-fin-line { color: var(--text); }
 .fs-rbar-cap { display: flex; justify-content: space-between; gap: 8px; color: var(--text-faint); }
 #fs-analysis .fs-rbar-cap, #fs-analysis .fs-rbar-cap span { font-size: 14px; }
 details.fs-fin-d { margin-top: 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--panel-2); }
-details.fs-fin-d > summary { cursor: pointer; padding: 8px 12px; color: var(--brown); font-weight: 600; min-height: 24px; }
+details.fs-fin-d > summary { cursor: pointer; padding: 8px 12px; color: var(--brown); font-weight: 600; min-height: 48px; }
 details.fs-fin-d > summary:hover { color: var(--brown-strong); }
 details.fs-fin-d > summary:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: var(--radius-md); }
 .fs-fin-body { padding: 0 12px 12px; }
@@ -938,7 +938,7 @@ details.fs-fin-d > summary:focus-visible { outline: 2px solid var(--info); outli
 .fs-fin-table td { white-space: nowrap; }
 .fs-fin-table tbody th { min-width: 130px; }
 .fs-fin-table thead th small { font-weight: 400; color: var(--text-muted); }
-#fs-analysis .fs-fin-table, #fs-analysis .fs-fin-table * { font-size: calc(var(--fs-inner) - 2px); line-height: 1.3; }
+#fs-analysis .fs-fin-table, #fs-analysis .fs-fin-table * { font-size: max(14px, calc(var(--fs-inner) - 2px)); line-height: 1.3; }
 .fs-fin-table th, .fs-fin-table td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--divider); vertical-align: top; }
 .fs-fin-table thead th { color: var(--on-bg-accent); font-weight: 700; }
 .fs-fin-table tbody th { text-align: left; font-weight: 400; color: var(--text-muted); }
@@ -1027,7 +1027,7 @@ details.fs-fin-d > summary:focus-visible { outline: 2px solid var(--info); outli
 @media (max-width: 700px) { .fs-steps-line { order: 2; flex: 1 0 100%; margin: 0 0 0 4px; font-size: 14px; } }
 
 .fs-more { border-top: 1px solid var(--divider); padding-top: 4px; }
-.fs-more > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; list-style: none; padding: 8px 2px; min-height: 28px; font: 600 var(--fs-inner)/1.3 var(--font-sans); color: var(--brown); }
+.fs-more > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; list-style: none; padding: 8px 2px; min-height: 48px; font: 600 var(--fs-inner)/1.3 var(--font-sans); color: var(--brown); }
 .fs-more > summary::-webkit-details-marker { display: none; }
 .fs-more > summary::before { content: ""; flex: none; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; margin: 0 4px 0 2px; }
 .fs-more[open] > summary::before { transform: rotate(45deg); }
@@ -1039,7 +1039,7 @@ details.fs-fin-d > summary:focus-visible { outline: 2px solid var(--info); outli
 @media (prefers-reduced-motion: reduce) { .fs-more > summary::before { transition: none; } }
 
 details.fs-fold { margin-top: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--panel-2); }
-details.fs-fold > summary { cursor: pointer; padding: 8px 12px; color: var(--brown); font-weight: 600; min-height: 24px; }
+details.fs-fold > summary { cursor: pointer; padding: 8px 12px; color: var(--brown); font-weight: 600; min-height: 48px; }
 details.fs-fold > summary:hover { color: var(--brown-strong); }
 details.fs-fold > summary:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: var(--radius-md); }
 details.fs-fold > .fs-recs { margin: 4px 0 0; padding: 0 12px 12px 36px; }
@@ -1049,7 +1049,7 @@ details.fs-fold > .fs-recs { margin: 4px 0 0; padding: 0 12px 12px 36px; }
 #fs-analysis .fs-fin { margin-top: 8px; padding-top: 8px; }
 /* the chat opens short now, so the results box gets more of the right-hand column on wide screens */
 @media (min-width: 1001px) { #fs-right { grid-template-rows: minmax(0, 1.32fr) minmax(0, 1fr); } }
-#fs-analysis .fs-verdicts, #fs-analysis .fs-verdicts * { font-size: calc(var(--fs-inner) - 2px); }
+#fs-analysis .fs-verdicts, #fs-analysis .fs-verdicts * { font-size: max(14px, calc(var(--fs-inner) - 2px)); }
 @media (max-width: 1000px) { #fs-chat:not(.fs-expanded) { height: auto; min-height: 360px; max-height: min(620px, 80dvh); } }
 
 /* ===== Calm type: smaller, quieter lettering across the simulation page (farmers found the large text intimidating) ===== */
@@ -1389,11 +1389,11 @@ details.fs-fin-d[open] > summary::before, details.fs-fold[open] > summary::befor
 .fs-pagehint span { color: var(--accent-strong); }
 
 /* The simulator opens on the map and a single Results/Chat panel. */
-body { font-size: 18px; }
+body { font-size: 18px; --text-faint: var(--text-muted); }
 body :is(button, summary) { min-height: 48px; }
 #fs-header { justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 0; padding-bottom: 16px; }
 .fs-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-#fs-header .fs-farm-btn { min-width: 0; max-width: 100%; min-height: 48px; white-space: normal; font-size: 16px; }
+#fs-header .fs-farm-btn { min-width: 0; max-width: 100%; min-height: 48px; white-space: normal; font-size: 16px; order: 0; }
 #fs-header #fs-run { min-height: 48px; font-size: 16px; white-space: nowrap; }
 .fs-quiet-button {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -1454,14 +1454,15 @@ body :is(button, summary) { min-height: 48px; }
 #fs-view-panel .fs-view-tools .fs-head-right { display: flex; flex: 1 1 auto; min-width: 0; }
 #fs-view-panel .fs-view-tools .fs-fm-tabs { display: flex; flex-wrap: wrap; gap: 4px; border: 0; max-width: 100%; overflow: visible; }
 #fs-view-panel .fs-view-tools .fs-fm-tabs > button { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; }
+#fs-app > .fs-panel:not(.fs-expanded) .fs-expand { display: none; }
 .fs-side-tools .fs-expand, .fs-view-tools .fs-expand { width: auto; min-height: 48px; height: auto; order: 0; }
 #fs-app > :is(#fs-view-panel, #fs-right).fs-expanded { height: auto; width: auto; }
 #fs-chat #fs-chat-input { font-size: 18px; min-height: 48px; }
 #fs-chat #fs-chat-send { min-height: 48px; }
 #fs-chat .fs-panel-body :is(p, li) { font-size: 18px; }
 
-#fs-import { grid-column: 1 / -1; position: static; height: auto; min-width: 0; z-index: auto; }
-#fs-import .fs-imp-card { position: static; max-height: none; overflow: visible; }
+#fs-import { position: static; height: auto; min-width: 0; z-index: auto; }
+#fs-import .fs-imp-card { position: static; max-height: min(480px, 65dvh); overflow-y: auto; }
 #fs-import .fs-imp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 #fs-import .fs-imp-title, #fs-import .fs-imp-big { font-size: 18px; }
 #fs-import .fs-imp-zone { min-height: 48px; }
@@ -1471,15 +1472,16 @@ body :is(button, summary) { min-height: 48px; }
 #fs-analysis .fs-run-msg { display: block; }
 #fs-analysis .fs-run-msg > .fs-sum-line { font-size: clamp(22px, 2vw, 30px); line-height: 1.3; font-weight: 650; padding: 0; margin: 0 0 12px; }
 #fs-analysis .fs-run-msg > .fs-sum-line::before { content: none; }
-#fs-analysis .fs-result-limit { color: var(--text-muted); font-size: 16px; margin-bottom: 24px; }
+#fs-analysis .fs-result-limit { color: var(--text-muted); font-size: 18px; margin-bottom: 24px; }
 .fs-field-bars-title { font-size: 18px; margin: 0 0 12px; }
-.fs-field-bars { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0 0 18px; font-size: 16px; }
+.fs-field-bars { display: grid; gap: 12px; list-style: none; padding: 0; margin: 0 0 18px; font-size: 18px; }
 .fs-field-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; overflow-wrap: anywhere; }
 .fs-field-track { position: relative; grid-column: 1 / -1; background: var(--panel-3); border-radius: 4px; height: 6px; }
 .fs-field-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent-strong); }
 .fs-field-track::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(var(--fs-normal-mark) - 1px); width: 1px; background: var(--text); }
 #fs-analysis .fs-result-details > summary { line-height: 30px; font-size: 16px; }
 #fs-analysis .fs-result-details > .fs-details-body { padding: 10px 12px 14px; }
+#fs-analysis .fs-details-body :is(.fs-detail-list, .fs-verdicts) { font-size: 18px; }
 #fs-analysis .fs-result-details .fs-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 6px; }
 #fs-analysis .fs-result-details .fs-strip .fs-sq {
   display: grid; place-items: center; min-height: 48px; height: auto; text-align: center; color: var(--text);
@@ -1505,7 +1507,9 @@ body :is(button, summary) { min-height: 48px; }
 }
 @media (max-width: 500px) {
   #fs-header { padding-bottom: 12px; }
-  #fs-header .fs-header-actions { gap: 6px; }
+  #fs-header .fs-header-actions { position: relative; gap: 6px; }
+  #fs-more-menu { position: static; }
+  #fs-more-menu .fs-more-actions { inset-inline: 0 auto; min-width: min(208px, 100%); max-width: 100%; }
   #fs-header #fs-run { padding-inline: 8px; font-size: 14px; }
   #fs-header .fs-quiet-button { padding-inline: 8px; }
   #fs-view-panel .fs-view-tools, .fs-side-tools { padding: 6px 8px; }
@@ -1647,7 +1651,7 @@ body :is(button, summary) { min-height: 48px; }
 #fs-view .fv-fields .fv-fcrop { white-space: normal; }
 #fs-view .fv-playback { flex: none; border-radius: 0; margin: 0; border: 0; border-top: 1px solid var(--divider); }
 #fs-view .fv-playback > summary { min-height: 48px; line-height: 32px; font-size: 14px; }
-#fs-view .fv-play, #fs-view .fv-speed { width: auto; padding-inline: 10px; }
+#fs-view .fv-play, #fs-view .fv-speed { width: auto; padding-inline: 10px; gap: 4px; }
 #fs-view .fv-bar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
 #fs-view .fv-range { flex: 1 1 180px; height: 32px; }
 #fs-view .fv-date { flex: 0 1 auto; min-width: 0; }
@@ -1656,6 +1660,9 @@ body :is(button, summary) { min-height: 48px; }
 @media (max-width: 440px) {
   #fs-view .fv-topright { max-width: calc(100% - 92px); }
 }
+
+#fs-view .fv-field-detail { margin: 4px 10px 8px; padding: 8px; background: var(--panel-2); border-radius: var(--radius-sm); color: var(--text); font-size: 14px; }
+#fs-view .fv-field-detail:empty { display: none; }
 </style>
 </head><body>
 <nav id="fs-backrow" hidden><a id="fs-back" class="fs-backlink" href="../index.html">← Back to EcoShift</a></nav>
@@ -1668,6 +1675,8 @@ body :is(button, summary) { min-height: 48px; }
       <summary class="fs-quiet-button">More</summary>
       <div id="fs-more-actions" class="fs-more-actions">
         <div id="fs-menu-language" hidden></div>
+        <button type="button" class="fs-quiet-button" data-expand="Simulation">Expand Map</button>
+        <button type="button" class="fs-quiet-button" data-expand="Results and Chat">Expand Results And Chat</button>
       </div>
     </details>
     <button type="button" id="fs-run" class="fs-btn-primary">Run Simulation<i id="fs-dirty" class="fs-rundot" hidden aria-hidden="true"></i><span class="fs-sr" id="fs-dirty-sr" hidden> (changes not run yet)</span></button>
@@ -3967,7 +3976,7 @@ window.FS = window.FS || {};
         '<canvas class="fv-canvas" role="img" aria-label="Aerial illustration of the four fields"></canvas>' +
         '<div class="fv-labels" aria-hidden="true"></div>' +
         '<div class="fv-legend fv-collapsed"><button type="button" class="fv-legend-head" id="fs-view-legend-toggle" aria-expanded="false" aria-controls="fv-legend-body"><span>Fields</span><span class="fv-chev" aria-hidden="true"></span></button>' +
-          '<div class="fv-legend-body" id="fv-legend-body"><ul class="fv-fields"></ul><div class="fv-key" aria-hidden="true"></div>' +
+          '<div class="fv-legend-body" id="fv-legend-body"><ul class="fv-fields"></ul><div class="fv-field-detail" id="fv-field-detail"></div><div class="fv-key" aria-hidden="true"></div>' +
           '<details class="fs-fold fv-about"><summary>About This Map</summary><div class="fv-credit">Illustrative field layout · weather and soils are real</div></details></div></div>' +
         '<div class="fv-topright"><div class="fv-wx" aria-live="off"></div><div class="fv-note" hidden>Changes not run yet</div></div>' +
         '<div class="fv-tip" role="tooltip" hidden></div>' +
@@ -3979,7 +3988,7 @@ window.FS = window.FS || {};
           '<button type="button" id="fs-play" class="fv-btn fv-play">Play</button>' +
           '<input type="range" id="fs-week" class="fv-range" min="0" max="52" step="1" value="0" aria-label="Week of the season">' +
           '<output class="fv-date" for="fs-week">Nov 16, 2026</output>' +
-          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed">Speed 1×</button>' +
+          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed"><span>Speed</span> <span class="fv-speed-value" translate="no">1×</span></button>' +
           '<button type="button" id="fs-view-run" class="fv-btn fv-run" hidden>Run</button>' +
         '</div>' +
       '</div></details>';
@@ -4004,7 +4013,7 @@ window.FS = window.FS || {};
     var cnt = document.createElement('div'); cnt.className = 'fv-count';
     cnt.innerHTML = '<button type="button" class="fv-count-btn" data-d="-1" aria-label="Remove the last field">Remove</button>' +
       '<span class="fv-count-n" aria-live="polite"></span><button type="button" class="fv-count-btn fv-count-add" data-d="1">+ Add field</button>';
-    ul.parentNode.insertBefore(cnt, ul.nextSibling);
+    ul.parentNode.insertBefore(cnt, $('.fv-key'));
     cnt.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled || !FS.farmSetup.setFieldCount) return;
       FS.farmSetup.setFieldCount(FIELDS.length + Number(b.getAttribute('data-d')));
@@ -4021,7 +4030,14 @@ window.FS = window.FS || {};
       var s = document.createElement('span'); s.className = 'fv-key-i'; s.innerHTML = '<i class="fv-chip fv-chip-' + c + '"></i>' + (c === 'none' ? 'bare' : c === 'soybean' ? 'soy' : c); keyEl.appendChild(s);
     });
     var narrow = false;
-    function setLegendOpen(open) { legend.classList.toggle('fv-collapsed', !open); legToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    function updateLegendDetails() {
+      if (!legend.classList.contains('fv-collapsed')) fieldDetail($('#fv-field-detail'), selected);
+    }
+    function setLegendOpen(open) {
+      legend.classList.toggle('fv-collapsed', !open);
+      legToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      updateLegendDetails();
+    }
     legToggle.addEventListener('click', function () { setLegendOpen(legend.classList.contains('fv-collapsed')); });
 
     // ---- state for the drawn week
@@ -4256,6 +4272,7 @@ window.FS = window.FS || {};
         r.crop.textContent = s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
         r.btn.classList.toggle('fv-flagged', !!(s && s.flags.length));
       });
+      updateLegendDetails();
       if (hover && !tip.hidden) showTip(hover, tipX, tipY);
     }
 
@@ -4269,7 +4286,7 @@ window.FS = window.FS || {};
     function toggle() { playing ? pause() : play(); }
     playBtn.addEventListener('click', toggle);
     range.addEventListener('input', function () { if (playing) pause(); setWeek(+range.value); });
-    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.textContent = 'Speed ' + speed + '×'; });
+    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.querySelector('.fv-speed-value').textContent = speed + '×'; });
     runBtn.addEventListener('click', function () { FS.actions.runSimulation('view'); });
     el.addEventListener('keydown', function (e) {
       var tg = e.target, isRange = tg === range, isBtn = tg.tagName === 'BUTTON';
@@ -4284,21 +4301,26 @@ window.FS = window.FS || {};
     function setSelected(id) {
       selected = id;
       FIELDS.forEach(function (f) { var on = f.id === id; rows[f.id].btn.setAttribute('aria-pressed', on ? 'true' : 'false'); rows[f.id].btn.classList.toggle('fv-sel', on); labelEls[f.id].classList.toggle('fv-sel', on); });
+      updateLegendDetails();
       renderTicks(); dirty = true; kick();
     }
     var tipX = 0, tipY = 0;
-    function showTip(id, x, y) {
-      var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) return;
+    function fieldDetail(box, id) {
+      var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) { box.textContent = ''; return false; }
       var fl = s.flags.length ? '<div class="fv-tip-flags">' + s.flags.map(function (q) { return '<span>' + (FLAG_LABEL[q] || q) + '</span>'; }).join('') + '</div>' : '';
-      tip.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
-      tip.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
-      tip.querySelector('.fv-tip-sub').textContent = weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
+      box.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
+      box.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
+      box.querySelector('.fv-tip-sub').textContent = weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
       var mg = mode === 'map' && mapGeo && mapGeo[id];
       if (mg) {
         var ex = document.createElement('div'); ex.className = 'fv-tip-map';
         ex.textContent = (mg.acres != null ? 'Map outline about ' + Math.round(mg.acres) + ' acres. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
-        tip.appendChild(ex);
+        box.appendChild(ex);
       }
+      return true;
+    }
+    function showTip(id, x, y) {
+      if (!fieldDetail(tip, id)) return;
       tip.hidden = false;
       var w = tip.offsetWidth, h = tip.offsetHeight, px = x + 14, py = y + 14;
       if (px + w > geom.w - 6) px = x - w - 14; if (py + h > geom.h - 6) py = y - h - 14;
@@ -4500,8 +4522,8 @@ window.FS = window.FS || {};
     ['Chinese (Simplified)', '中文'], ['Arabic', 'العربية'], ['Swahili', 'Kiswahili'], ['Vietnamese', 'Tiếng Việt'], ['Ukrainian', 'Українська']];
   var LOCALE = { English: 'en', Spanish: 'es', Portuguese: 'pt', French: 'fr', Hindi: 'hi', 'Chinese (Simplified)': 'zh', Arabic: 'ar', Swahili: 'sw', Vietnamese: 'vi', Ukrainian: 'uk' };
   // left in English: numbers and dates that change every frame, the 44-season strip, the language picker itself
-  var SKIP = 'script,style,code,pre,textarea,input,[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed,.fs-lang';
-  var SKIP_ATTR = '[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed,.fs-lang';   // input boxes keep what is typed, but their hints are translated
+  var SKIP = 'script,style,code,pre,textarea,input,[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed-value,.fs-lang';
+  var SKIP_ATTR = '[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed-value,.fs-lang';   // input boxes keep what is typed, but their hints are translated
   var ATTRS = ['placeholder', 'title', 'aria-label'];
 
   function apiBase() { return /^https?:$/.test(location.protocol) ? location.origin : null; }
@@ -5387,11 +5409,13 @@ window.FS = window.FS || {};
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    var oats = all.some(function (f) { return s.fields[f.id].moneyNote; });
+    var oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
+    var moneyLimit = oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
+      !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
     open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
-      (!oats && FS.absMoneyOk() ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
+      (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
     h = '<p class="fs-sum-line">' + open + '</p>' +
-      '<p class="fs-result-limit">Use past seasons to compare plans. These results do not predict next year’s weather or harvest.</p>' +
+      '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
@@ -7796,7 +7820,7 @@ window.FS = window.FS || {};
     panel = p; if (!panel) return;
     body = panel.querySelector('.fs-view-body'); var right = panel.querySelector('.fs-head-right'); if (!body || !right) return;
     tabs = document.createElement('div'); tabs.className = 'fs-fm-tabs'; tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'View');
-    tabs.innerHTML = '<button type="button" data-t="sim" aria-pressed="true">Simulation</button><button type="button" data-t="map" aria-pressed="false">Farm Map</button><button type="button" data-t="now" aria-label="Advanced Near-Real-Time Conditions" aria-pressed="false">Field Conditions</button>';
+    tabs.innerHTML = '<button type="button" data-t="sim" aria-pressed="true">Simulation</button><button type="button" data-t="map" aria-pressed="false">Farm Map</button><button type="button" data-t="now" aria-label="Field Conditions (Advanced Near-Real-Time Conditions)" aria-pressed="false">Field Conditions</button>';
     right.insertBefore(tabs, right.firstChild);
     layer = document.createElement('section'); layer.className = 'fs-fm'; layer.hidden = true; layer.setAttribute('aria-label', 'Farm map');
     body.appendChild(layer);
@@ -8728,6 +8752,7 @@ window.FS = window.FS || {};
   function setBusy(on) {
     var z = $('fs-imp-zone'); if (z) z.classList.toggle('fs-imp-busy', on);
     var i = $('fs-imp-file'); if (i) i.disabled = on;
+    var close = $('fs-imp-close'); if (close) close.disabled = on;
     var b = $('fs-imp-btn'); if (b) b.classList.toggle('is-busy', on);
     if (on) status('wait', 'Reading your fields and getting 44 seasons of weather and the elevation of your land. This takes 10 to 40 seconds.');
   }
@@ -8783,7 +8808,7 @@ window.FS = window.FS || {};
           '<button type="button" id="fs-imp-reset" class="fs-btn-primary">Reset Simulation</button>' +
           '<span class="fs-fm-faint">Removes your fields and starts again with every setting back to its start.</span></div>' +
       '</div></div>';
-    panel.before(sec);
+    panel.prepend(sec);
     function close() {
       if (busy) return;
       setOpen(false);
@@ -8796,7 +8821,7 @@ window.FS = window.FS || {};
     });
     $('fs-imp-close').addEventListener('click', close);
     sec.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); }
     });
     var inp = $('fs-imp-file'), zone = $('fs-imp-zone');
     inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) readFile(f); });
@@ -8882,7 +8907,10 @@ window.FS = window.FS || {};
     }
     toggle.addEventListener('click', function () {
       showSettings(settings.hidden);
-      if (!settings.hidden) settings.querySelector('.fs-ctl-toggle').focus({ preventScroll: true });
+      if (!settings.hidden) {
+        var section = settings.querySelector('.fs-ctl-toggle[aria-expanded="true"]') || settings.querySelector('.fs-ctl-toggle');
+        section.focus({ preventScroll: true });
+      }
     });
     document.addEventListener('click', function (e) {
       if (menu.open && !menu.contains(e.target)) menu.open = false;
@@ -8915,15 +8943,21 @@ window.FS = window.FS || {};
   }
   function wireExpand() {
     document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.fs-expand'); if (!b) return;
+      var b = e.target.closest && e.target.closest('[data-expand]'); if (!b) return;
       var t = b.getAttribute('data-expand'), p = $(panelOf[t]);
-      setExpanded(p.classList.contains('fs-expanded') ? null : t);
-      var nb = p.querySelector('.fs-expand'); if (nb) nb.focus();
+      var expanding = !p.classList.contains('fs-expanded');
+      $('fs-more-menu').open = false;
+      setExpanded(expanding ? t : null);
+      var next = expanding ? p.querySelector('.fs-expand') : $('fs-more-menu').querySelector('summary');
+      next.focus();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       var open = Object.keys(panelOf).filter(function (t) { return $(panelOf[t]).classList.contains('fs-expanded'); })[0];
-      if (open) { setExpanded(null); var nb = $(panelOf[open]).querySelector('.fs-expand'); if (nb) nb.focus(); }
+      if (open) {
+        setExpanded(null);
+        $('fs-more-menu').querySelector('summary').focus();
+      }
     });
   }
 

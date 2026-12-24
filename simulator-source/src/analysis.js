@@ -119,11 +119,13 @@
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    var oats = all.some(function (f) { return s.fields[f.id].moneyNote; });
+    var oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
+    var moneyLimit = oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
+      !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
     open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
-      (!oats && FS.absMoneyOk() ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
+      (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
     h = '<p class="fs-sum-line">' + open + '</p>' +
-      '<p class="fs-result-limit">Use past seasons to compare plans. These results do not predict next year’s weather or harvest.</p>' +
+      '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);

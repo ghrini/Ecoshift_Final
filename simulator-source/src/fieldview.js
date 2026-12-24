@@ -279,7 +279,7 @@ window.FS = window.FS || {};
         '<canvas class="fv-canvas" role="img" aria-label="Aerial illustration of the four fields"></canvas>' +
         '<div class="fv-labels" aria-hidden="true"></div>' +
         '<div class="fv-legend fv-collapsed"><button type="button" class="fv-legend-head" id="fs-view-legend-toggle" aria-expanded="false" aria-controls="fv-legend-body"><span>Fields</span><span class="fv-chev" aria-hidden="true"></span></button>' +
-          '<div class="fv-legend-body" id="fv-legend-body"><ul class="fv-fields"></ul><div class="fv-key" aria-hidden="true"></div>' +
+          '<div class="fv-legend-body" id="fv-legend-body"><ul class="fv-fields"></ul><div class="fv-field-detail" id="fv-field-detail"></div><div class="fv-key" aria-hidden="true"></div>' +
           '<details class="fs-fold fv-about"><summary>About This Map</summary><div class="fv-credit">Illustrative field layout · weather and soils are real</div></details></div></div>' +
         '<div class="fv-topright"><div class="fv-wx" aria-live="off"></div><div class="fv-note" hidden>Changes not run yet</div></div>' +
         '<div class="fv-tip" role="tooltip" hidden></div>' +
@@ -291,7 +291,7 @@ window.FS = window.FS || {};
           '<button type="button" id="fs-play" class="fv-btn fv-play">Play</button>' +
           '<input type="range" id="fs-week" class="fv-range" min="0" max="52" step="1" value="0" aria-label="Week of the season">' +
           '<output class="fv-date" for="fs-week">Nov 16, 2026</output>' +
-          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed">Speed 1×</button>' +
+          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed"><span>Speed</span> <span class="fv-speed-value" translate="no">1×</span></button>' +
           '<button type="button" id="fs-view-run" class="fv-btn fv-run" hidden>Run</button>' +
         '</div>' +
       '</div></details>';
@@ -316,7 +316,7 @@ window.FS = window.FS || {};
     var cnt = document.createElement('div'); cnt.className = 'fv-count';
     cnt.innerHTML = '<button type="button" class="fv-count-btn" data-d="-1" aria-label="Remove the last field">Remove</button>' +
       '<span class="fv-count-n" aria-live="polite"></span><button type="button" class="fv-count-btn fv-count-add" data-d="1">+ Add field</button>';
-    ul.parentNode.insertBefore(cnt, ul.nextSibling);
+    ul.parentNode.insertBefore(cnt, $('.fv-key'));
     cnt.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || b.disabled || !FS.farmSetup.setFieldCount) return;
       FS.farmSetup.setFieldCount(FIELDS.length + Number(b.getAttribute('data-d')));
@@ -333,7 +333,14 @@ window.FS = window.FS || {};
       var s = document.createElement('span'); s.className = 'fv-key-i'; s.innerHTML = '<i class="fv-chip fv-chip-' + c + '"></i>' + (c === 'none' ? 'bare' : c === 'soybean' ? 'soy' : c); keyEl.appendChild(s);
     });
     var narrow = false;
-    function setLegendOpen(open) { legend.classList.toggle('fv-collapsed', !open); legToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    function updateLegendDetails() {
+      if (!legend.classList.contains('fv-collapsed')) fieldDetail($('#fv-field-detail'), selected);
+    }
+    function setLegendOpen(open) {
+      legend.classList.toggle('fv-collapsed', !open);
+      legToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      updateLegendDetails();
+    }
     legToggle.addEventListener('click', function () { setLegendOpen(legend.classList.contains('fv-collapsed')); });
 
     // ---- state for the drawn week
@@ -568,6 +575,7 @@ window.FS = window.FS || {};
         r.crop.textContent = s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
         r.btn.classList.toggle('fv-flagged', !!(s && s.flags.length));
       });
+      updateLegendDetails();
       if (hover && !tip.hidden) showTip(hover, tipX, tipY);
     }
 
@@ -581,7 +589,7 @@ window.FS = window.FS || {};
     function toggle() { playing ? pause() : play(); }
     playBtn.addEventListener('click', toggle);
     range.addEventListener('input', function () { if (playing) pause(); setWeek(+range.value); });
-    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.textContent = 'Speed ' + speed + '×'; });
+    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.querySelector('.fv-speed-value').textContent = speed + '×'; });
     runBtn.addEventListener('click', function () { FS.actions.runSimulation('view'); });
     el.addEventListener('keydown', function (e) {
       var tg = e.target, isRange = tg === range, isBtn = tg.tagName === 'BUTTON';
@@ -596,21 +604,26 @@ window.FS = window.FS || {};
     function setSelected(id) {
       selected = id;
       FIELDS.forEach(function (f) { var on = f.id === id; rows[f.id].btn.setAttribute('aria-pressed', on ? 'true' : 'false'); rows[f.id].btn.classList.toggle('fv-sel', on); labelEls[f.id].classList.toggle('fv-sel', on); });
+      updateLegendDetails();
       renderTicks(); dirty = true; kick();
     }
     var tipX = 0, tipY = 0;
-    function showTip(id, x, y) {
-      var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) return;
+    function fieldDetail(box, id) {
+      var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) { box.textContent = ''; return false; }
       var fl = s.flags.length ? '<div class="fv-tip-flags">' + s.flags.map(function (q) { return '<span>' + (FLAG_LABEL[q] || q) + '</span>'; }).join('') + '</div>' : '';
-      tip.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
-      tip.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
-      tip.querySelector('.fv-tip-sub').textContent = weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
+      box.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
+      box.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
+      box.querySelector('.fv-tip-sub').textContent = weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
       var mg = mode === 'map' && mapGeo && mapGeo[id];
       if (mg) {
         var ex = document.createElement('div'); ex.className = 'fv-tip-map';
         ex.textContent = (mg.acres != null ? 'Map outline about ' + Math.round(mg.acres) + ' acres. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
-        tip.appendChild(ex);
+        box.appendChild(ex);
       }
+      return true;
+    }
+    function showTip(id, x, y) {
+      if (!fieldDetail(tip, id)) return;
       tip.hidden = false;
       var w = tip.offsetWidth, h = tip.offsetHeight, px = x + 14, py = y + 14;
       if (px + w > geom.w - 6) px = x - w - 14; if (py + h > geom.h - 6) py = y - h - 14;

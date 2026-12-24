@@ -287,6 +287,7 @@
   function setBusy(on) {
     var z = $('fs-imp-zone'); if (z) z.classList.toggle('fs-imp-busy', on);
     var i = $('fs-imp-file'); if (i) i.disabled = on;
+    var close = $('fs-imp-close'); if (close) close.disabled = on;
     var b = $('fs-imp-btn'); if (b) b.classList.toggle('is-busy', on);
     if (on) status('wait', 'Reading your fields and getting 44 seasons of weather and the elevation of your land. This takes 10 to 40 seconds.');
   }
@@ -342,7 +343,7 @@
           '<button type="button" id="fs-imp-reset" class="fs-btn-primary">Reset Simulation</button>' +
           '<span class="fs-fm-faint">Removes your fields and starts again with every setting back to its start.</span></div>' +
       '</div></div>';
-    panel.before(sec);
+    panel.prepend(sec);
     function close() {
       if (busy) return;
       setOpen(false);
@@ -355,7 +356,7 @@
     });
     $('fs-imp-close').addEventListener('click', close);
     sec.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); }
     });
     var inp = $('fs-imp-file'), zone = $('fs-imp-zone');
     inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) readFile(f); });

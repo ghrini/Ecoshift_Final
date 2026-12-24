@@ -41,7 +41,10 @@
     }
     toggle.addEventListener('click', function () {
       showSettings(settings.hidden);
-      if (!settings.hidden) settings.querySelector('.fs-ctl-toggle').focus({ preventScroll: true });
+      if (!settings.hidden) {
+        var section = settings.querySelector('.fs-ctl-toggle[aria-expanded="true"]') || settings.querySelector('.fs-ctl-toggle');
+        section.focus({ preventScroll: true });
+      }
     });
     document.addEventListener('click', function (e) {
       if (menu.open && !menu.contains(e.target)) menu.open = false;
@@ -74,15 +77,21 @@
   }
   function wireExpand() {
     document.addEventListener('click', function (e) {
-      var b = e.target.closest && e.target.closest('.fs-expand'); if (!b) return;
+      var b = e.target.closest && e.target.closest('[data-expand]'); if (!b) return;
       var t = b.getAttribute('data-expand'), p = $(panelOf[t]);
-      setExpanded(p.classList.contains('fs-expanded') ? null : t);
-      var nb = p.querySelector('.fs-expand'); if (nb) nb.focus();
+      var expanding = !p.classList.contains('fs-expanded');
+      $('fs-more-menu').open = false;
+      setExpanded(expanding ? t : null);
+      var next = expanding ? p.querySelector('.fs-expand') : $('fs-more-menu').querySelector('summary');
+      next.focus();
     });
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       var open = Object.keys(panelOf).filter(function (t) { return $(panelOf[t]).classList.contains('fs-expanded'); })[0];
-      if (open) { setExpanded(null); var nb = $(panelOf[open]).querySelector('.fs-expand'); if (nb) nb.focus(); }
+      if (open) {
+        setExpanded(null);
+        $('fs-more-menu').querySelector('summary').focus();
+      }
     });
   }
 

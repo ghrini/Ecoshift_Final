@@ -13,8 +13,8 @@
     ['Chinese (Simplified)', '中文'], ['Arabic', 'العربية'], ['Swahili', 'Kiswahili'], ['Vietnamese', 'Tiếng Việt'], ['Ukrainian', 'Українська']];
   var LOCALE = { English: 'en', Spanish: 'es', Portuguese: 'pt', French: 'fr', Hindi: 'hi', 'Chinese (Simplified)': 'zh', Arabic: 'ar', Swahili: 'sw', Vietnamese: 'vi', Ukrainian: 'uk' };
   // left in English: numbers and dates that change every frame, the 44-season strip, the language picker itself
-  var SKIP = 'script,style,code,pre,textarea,input,[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed,.fs-lang';
-  var SKIP_ATTR = '[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed,.fs-lang';   // input boxes keep what is typed, but their hints are translated
+  var SKIP = 'script,style,code,pre,textarea,input,[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed-value,.fs-lang';
+  var SKIP_ATTR = '[translate="no"],.notranslate,.fv-date,.fv-wx,.fs-sq,.fv-tick,.fv-speed-value,.fs-lang';   // input boxes keep what is typed, but their hints are translated
   var ATTRS = ['placeholder', 'title', 'aria-label'];
 
   function apiBase() { return /^https?:$/.test(location.protocol) ? location.origin : null; }
