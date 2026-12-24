@@ -615,3 +615,15 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
 
 #tab-about .member p:not(.member-label) { font-size: 18px; }
 #tab-about .read-more { margin-bottom: 12px; }
+
+/* Start with the takeaway; readers can open a diagram when they want its steps. */
+#tab-home .reading-hint { max-width: 64ch; color: var(--muted); font-size: 18px; }
+#tab-home .home-step h3 { margin: 0 0 10px; }
+#tab-home .home-step .fig-label { margin-bottom: 8px; color: var(--ecru); }
+#tab-home .home-step .fig-art { max-width: 150px; margin: 0 0 12px; }
+#tab-home .figs.flow .flow-arrow { padding-top: 52px; }
+@media (max-width: 680px) {
+  #tab-home .home-step { display: grid; grid-template-columns: minmax(0, 1fr) 64px; column-gap: 12px; }
+  #tab-home .home-step > :is(.fig-label, p:not(.fig-label), a) { grid-column: 1 / -1; }
+  #tab-home .home-step .fig-art { grid-column: 2; grid-row: 2; width: 100%; margin: 0 0 8px; }
+}
