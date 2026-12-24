@@ -213,9 +213,9 @@
       <section class="hero hero-small">
         <div class="wrap">
           <p class="kicker">Project Details</p>
-          <h1>How EcoShift Works</h1>
+          <h1>Behind The Farm Results</h1>
           <div class="synopsis">
-            <p>See how EcoShift uses past weather to compare crop plans on your fields. Choose a part to see how it works, where its data come from, what we tested or what comes next.</p>
+            <p>See how EcoShift estimates harvest and profit for your fields. Start with How It Works, or choose another section below.</p>
             <details class="read-more"><summary>Read More <span class="sr-only">about the project at a glance</span></summary>
               <div class="read-more-body">
             <p>EcoShift is a web tool that lets a farmer test a crop rotation on their own fields before planting it. The farmer first answers a short questionnaire about the farm: where it is, its four fields, what grew there last year, its water, its land and what matters most. A step-by-step guide then shows them how to use the simulator, with large text, keyboard controls and an optional read-aloud voice.</p>
@@ -236,7 +236,7 @@
         <button type="button" class="toc-chip" aria-pressed="false" aria-controls="details-content" data-detail-select="next">What&#39;s Next</button>
       </nav></div></div>
       <div class="wrap detail-jumps"><details class="read-more" id="details-contents">
-        <summary>Jump to a section</summary><nav class="toc" aria-label="Find a Project Details topic"><a class="toc-chip" href="#how-it-works" data-jump="how-it-works">How It Works</a><a class="toc-chip" href="#code" data-jump="code">The Code</a><a class="toc-chip" href="#rotation-penalty" data-jump="rotation-penalty">Corn After Corn</a><a class="toc-chip" href="#real-field" data-jump="real-field">Your Real Field</a><a class="toc-chip" href="#live" data-jump="live">Near-Real-Time Conditions</a><a class="toc-chip" href="#field-health" data-jump="field-health">Field Health</a><a class="toc-chip" href="#roadmap" data-jump="roadmap">Where We're Heading</a><a class="toc-chip" href="#art" data-jump="art">The Farm Art</a><a class="toc-chip" href="#story" data-jump="story">One Farm, 44 Summers</a><a class="toc-chip" href="#helpers" data-jump="helpers">Inside EcoShift</a><a class="toc-chip" href="#nasa-data" data-jump="nasa-data">The Data</a><a class="toc-chip" href="#satellite-check" data-jump="satellite-check">Checked From Space</a><a class="toc-chip" href="#how-well" data-jump="how-well">How Well It Works</a><a class="toc-chip" href="#counties" data-jump="counties">14 Counties</a><a class="toc-chip" href="#trust" data-jump="trust">Why Trust It</a><a class="toc-chip" href="#read-results" data-jump="read-results">Reading The Results</a><a class="toc-chip" href="#changed" data-jump="changed">What We Changed</a><a class="toc-chip" href="#learned" data-jump="learned">What We Learned</a><a class="toc-chip" href="#research" data-jump="research">Research Questions</a><a class="toc-chip" href="#next" data-jump="next">After The Hackathon</a></nav>
+        <summary>Find a topic</summary><nav class="toc" aria-label="Find a Project Details topic"><a class="toc-chip" href="#how-it-works" data-jump="how-it-works">How It Works</a><a class="toc-chip" href="#code" data-jump="code">The Code</a><a class="toc-chip" href="#rotation-penalty" data-jump="rotation-penalty">Corn After Corn</a><a class="toc-chip" href="#real-field" data-jump="real-field">Your Real Field</a><a class="toc-chip" href="#live" data-jump="live">Near-Real-Time Conditions</a><a class="toc-chip" href="#field-health" data-jump="field-health">Field Health</a><a class="toc-chip" href="#roadmap" data-jump="roadmap">Where We're Heading</a><a class="toc-chip" href="#art" data-jump="art">The Farm Art</a><a class="toc-chip" href="#story" data-jump="story">One Farm, 44 Summers</a><a class="toc-chip" href="#helpers" data-jump="helpers">Inside EcoShift</a><a class="toc-chip" href="#nasa-data" data-jump="nasa-data">The Data</a><a class="toc-chip" href="#satellite-check" data-jump="satellite-check">Checked From Space</a><a class="toc-chip" href="#how-well" data-jump="how-well">How Well It Works</a><a class="toc-chip" href="#counties" data-jump="counties">14 Counties</a><a class="toc-chip" href="#trust" data-jump="trust">Why Trust It</a><a class="toc-chip" href="#read-results" data-jump="read-results">Reading The Results</a><a class="toc-chip" href="#changed" data-jump="changed">What We Changed</a><a class="toc-chip" href="#learned" data-jump="learned">What We Learned</a><a class="toc-chip" href="#research" data-jump="research">Research Questions</a><a class="toc-chip" href="#next" data-jump="next">After The Hackathon</a></nav>
       </details></div>
       <div id="details-content">
 
@@ -244,106 +244,128 @@
       <section class="band" data-detail-part="how" id="how-it-works">
         <div class="wrap">
           <p class="kicker">How It Works</p>
-          <p class="statement">Follow the steps from past weather and your farm answers to the results for each field.</p>
-          <details class="read-more"><summary>Read More <span class="sr-only">about the five working parts</span></summary>
-            <div class="read-more-body">
-              <p><strong>EcoShift has five working parts.</strong> Each part is explained below, with a diagram of what goes in and what comes out.</p>
-            </div>
-          </details>
+          <p class="statement">Start with your farm and follow the five steps to see how the results are made.</p>
+          <p class="reading-hint">Each step has a diagram you can open. Read the numbered boxes in order to see how one step leads to the next.</p>
 
           <div class="tech-part">
-            <h3><span class="tech-num">1</span>Weather Records</h3>
-            <p>EcoShift replays NASA’s daily weather from 1982 to 2025 and adjusts it to your farm.</p>
+            <h3><span class="tech-num">1</span>Find Weather For Your Farm</h3>
+            <p>EcoShift starts with NASA weather from 1982 to 2025. It adjusts those past seasons to match your farm’s location.</p>
+            <div class="process-reading">
+              <details class="read-more process-diagram" name="ecoshift-process-diagram">
+                <summary>Show weather diagram</summary>
+                <figure class="lane">
+                  <figcaption class="process-caption">How past weather is matched to your farm</figcaption>
+                  <ol class="lane-steps" role="list">
+                    <li><span class="step-tag" aria-hidden="true">Box 1</span><strong>Start with NASA weather</strong><span>Six daily readings from 1982 to 2025.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 2</span><strong>Use county records</strong><span>44 seasons for each of 14 Corn Belt counties.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 3</span><strong>Adjust for your location</strong><span>Compare NASA’s monthly averages for your farm and the county.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 4</span><strong>Replay the seasons</strong><span>Use that weather on each of your fields.</span></li>
+                  </ol>
+                </figure>
+              </details>
             <details class="read-more"><summary>Read More <span class="sr-only">about the NASA weather record</span></summary>
               <div class="read-more-body">
                 <p>Every past season in EcoShift is real NASA weather. NASA POWER is NASA's public record of daily weather for any point on Earth. EcoShift uses six of its daily values from 1982 to 2025: the highest and lowest temperature, rain, sunlight, dew point and wind (listed in "The data" below). They are stored for 14 Corn Belt counties. When a farmer enters an address, EcoShift compares NASA POWER's long-term monthly averages at the farm with those at the nearest of the 14 counties, and shifts that county's daily weather month by month to fit the farm's own spot.</p>
               </div>
             </details>
-            <div class="lane">
-              <p class="lane-label"><span>Diagram 1</span> The Weather</p>
-              <ol class="lane-steps">
-                <li><span class="step-tag">NASA Data</span><strong>NASA POWER Daily Weather</strong><span>1982 to 2025, six values a day</span></li>
-                <li><span class="step-tag">Stored</span><strong>14 Corn Belt Counties</strong><span>44 seasons for each county</span></li>
-                <li><span class="step-tag">Fitted</span><strong>Shifted To The Farm</strong><span>NASA monthly averages, farm against county</span></li>
-                <li><span class="step-tag">Ready</span><strong>44 Seasons For This Farm</strong><span>Replayed on every field</span></li>
-              </ol>
             </div>
           </div>
 
           <div class="tech-part">
-            <h3><span class="tech-num">2</span>Match The Data To Your Farm</h3>
-            <p>Your answers and local records help EcoShift estimate the soil and normal harvest for each field.</p>
+            <h3><span class="tech-num">2</span>Use Your Soil And Harvest Records</h3>
+            <p>Your answers and local records help EcoShift estimate how much water the soil can hold and what a normal harvest might be.</p>
+            <div class="process-reading">
+              <details class="read-more process-diagram" name="ecoshift-process-diagram">
+                <summary>Show farm data diagram</summary>
+                <figure class="lane">
+                  <figcaption class="process-caption">How your answers and local records set up the test</figcaption>
+                  <ol class="lane-steps" role="list">
+                    <li><span class="step-tag" aria-hidden="true">Box 1</span><strong>Start with your answers</strong><span>Location, fields, crops, water and land.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 2</span><strong>Add USDA records</strong><span>Soil surveys and county harvests.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 3</span><strong>Make small adjustments</strong><span>Google Gemini can suggest changes from your answers. EcoShift limits how much can change.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 4</span><strong>Set up each field</strong><span>Use those soil and harvest figures in the test.</span></li>
+                  </ol>
+                </figure>
+              </details>
             <details class="read-more"><summary>Read More <span class="sr-only">about matching data to your farm</span></summary>
               <div class="read-more-body">
                 <p>The questionnaire learns where the farm is, its four fields, what grew there last year, its water, its land and what matters most to the farmer. For a US farm, EcoShift then looks up the USDA NRCS soil survey at the farm's fields (how much water the soil holds, how well it drains, its slope) and the USDA NASS harvests for the farm's own county. Outside the United States it uses the ISRIC SoilGrids world soil map. Last, Google's Gemini AI reads the farmer's answers about drainage, tiles and slope and proposes small changes, which the code caps: the soil's water-holding by -15% to +10%, and the normal harvest by up to 10% either way. Without an AI key, only the measured data is used.</p>
               </div>
             </details>
-            <div class="lane">
-              <p class="lane-label"><span>Diagram 2</span> Fitting The Farm</p>
-              <ol class="lane-steps">
-                <li><span class="step-tag">Questionnaire</span><strong>The Farmer's Answers</strong><span>Location, fields, crops, water, land</span></li>
-                <li><span class="step-tag">USDA Data</span><strong>Soils And County Harvests</strong><span>NRCS soil survey, NASS yields</span></li>
-                <li><span class="step-tag">AI · Gemini</span><strong>Small Changes From The Answers</strong><span>Capped by the code</span></li>
-                <li><span class="step-tag">Result</span><strong>This Farm's Soils And Normal Harvest</strong><span>Set for each field</span></li>
-              </ol>
             </div>
           </div>
 
           <div class="tech-part">
-            <h3><span class="tech-num">3</span>Water And Crop Growth</h3>
-            <p>EcoShift checks soil water and growing conditions each day to estimate the harvest.</p>
+            <h3><span class="tech-num">3</span>Estimate How Crops Grow</h3>
+            <p>For each day, EcoShift checks how much water the crop uses and how much is left in the soil. It uses the season’s growing conditions to estimate the harvest.</p>
+            <p id="rotation-penalty"><strong>Corn after corn costs about 8.5% in the model.</strong> That’s about 8.5% less crop than when corn follows soybeans.</p>
+            <div class="process-reading">
+              <details class="read-more process-diagram" name="ecoshift-process-diagram">
+                <summary>Show crop growth diagram</summary>
+                <figure class="lane">
+                  <figcaption class="process-caption">What the model does on one field in one day</figcaption>
+                  <ol class="lane-steps" role="list">
+                    <li><span class="step-tag" aria-hidden="true">Box 1</span><strong>Read that day’s weather</strong><span>Temperature, rain, sunlight, wind and moisture in the air.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 2</span><strong>Track water in the soil</strong><span>Check how much water is in two layers of soil and how much the crop needs.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 3</span><strong>Check how the crop is growing</strong><span>Dry soil, excess water, frost and heat can slow growth.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 4</span><strong>Estimate harvest and money</strong><span>Repeat the daily checks for each field and season.</span></li>
+                  </ol>
+                </figure>
+              </details>
             <details class="read-more"><summary>Read More <span class="sr-only">about how water and crop growth are calculated</span></summary>
               <div class="read-more-body">
                 <p>This is the core of EcoShift. For every day of every season, the model works out how much water the crop needs from that day's weather (the FAO-56 Penman-Monteith method) and keeps a water account for each field: rain fills it, the crop draws it down and extra water drains away. The soil is 1.5 m deep in two layers, and the roots grow deeper through the season. Crop stages follow growing degree days, and planting waits until the field is warm and dry enough to work. Dry soil, waterlogging and frost cut the harvest, water shortage counts most at the crop's most sensitive stages (FAO-33 yield-response factors), and hot weather shortens the time the grain has to fill. Each season starts with the soil 75% full in mid-November; carrying over the water left from the season before was also tested and made almost no difference, because winter and spring rain refill the soil before planting. The result is a harvest for each field in each of the 44 seasons, as a percent of normal, and a dollar figure from Iowa State University crop budgets and USDA prices. The model's few settings were fitted to 44 years of USDA harvest records, leaving each year out in turn, so each year is scored with settings fitted without it.</p>
+                <p>The model applies a yield factor of 193 ÷ 211 when corn follows corn instead of soybeans, based on the Iowa State University crop budgets. The simulated gap in a given season can vary.</p>
               </div>
             </details>
-            <p id="rotation-penalty"><strong>Corn after corn costs about 8.5% in the model.</strong> The model applies a yield factor of 193 ÷ 211 when corn follows corn instead of soybeans, based on the Iowa State University crop budgets. The simulated gap in a given season can vary.</p>
-            <div class="lane">
-              <p class="lane-label"><span>Diagram 3</span> One Day On One Field</p>
-              <ol class="lane-steps">
-                <li><span class="step-tag">Weather</span><strong>That Day's NASA Weather</strong><span>Temperature, rain, sunlight, dew point, wind</span></li>
-                <li><span class="step-tag">Water</span><strong>Crop Water Use And Soil Water</strong><span>FAO-56, two soil layers</span></li>
-                <li><span class="step-tag">Crop</span><strong>Growth Stage And Stress</strong><span>Dry soil, wet soil, frost, heat</span></li>
-                <li><span class="step-tag">Result</span><strong>Harvest And Dollars</strong><span>Every field, every season</span></li>
-              </ol>
             </div>
           </div>
 
           <div class="tech-part">
             <h3><span class="tech-num">4</span>Draw The Farm Map</h3>
-            <p>The map starts with a real photo taken from above. The fields change colour as the crop grows.</p>
+            <p>The map starts with a real picture taken from above. The field colours show what is happening to the crop as the season plays.</p>
+            <div class="process-reading">
+              <details class="read-more process-diagram" name="ecoshift-process-diagram">
+                <summary>Show farm map diagram</summary>
+                <figure class="lane">
+                  <figcaption class="process-caption">How a real picture becomes the map you see</figcaption>
+                  <ol class="lane-steps" role="list">
+                    <li><span class="step-tag" aria-hidden="true">Box 1</span><strong>Get two pictures</strong><span>A Sentinel-2 image with 10 m detail and a USDA NAIP photo with about 1 m detail.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 2</span><strong>Keep the clearer picture</strong><span>EcoShift checks which one has more detail.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 3</span><strong>Draw the map</strong><span>Show fields, crop rows, trees, roads and water.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 4</span><strong>Show four fields as they grow</strong><span>Use the crop results to change their colours each week.</span></li>
+                  </ol>
+                </figure>
+              </details>
             <details class="read-more"><summary>Read More <span class="sr-only">about how the farm map is drawn</span></summary>
               <div class="read-more-body">
                 <p>The farm on screen is drawn from a real picture taken from above. EcoShift downloads the same 1.6 km square around the farm from two public sources and keeps the sharper picture. One is a USDA NAIP aerial photo, taken from an aircraft, with about 1 m detail (US only). The other is a Sentinel-2 satellite image with 10 m detail, from the 2020 cloud-free world map by EOX. The Sentinel-2 satellites belong to Copernicus, the European Union's Earth-observation programme, and are flown by the European Space Agency. Their instrument, the MultiSpectral Instrument, is a camera that records sunlight reflected from the ground in 13 bands, from visible light to short-wave infrared, which is why a cloud-free map is used. NASA's Terra satellite carries a similar camera, MODIS, with 36 bands; its red and near-infrared bands give the crop greenness used to check the model (see "Checked from space" below). Neither EcoShift satellite source uses radar or lasers: both are cameras that measure reflected sunlight. The team's converter (Python with OpenCV) turns the chosen picture into a flat illustrated map of fields, crop rows, trees, roads and water, image processing finds the four fields on it with no hand drawing, and the weekly results from part 3 colour those fields as the season plays.</p>
               </div>
             </details>
-            <div class="lane">
-              <p class="lane-label"><span>Diagram 4</span> From Picture To Farm Map</p>
-              <ol class="lane-steps">
-                <li><span class="step-tag">Satellite And Aircraft</span><strong>Sentinel-2 Image And USDA NAIP Photo</strong><span>10 m and about 1 m detail</span></li>
-                <li><span class="step-tag">Image Processing</span><strong>The Sharper Picture Is Kept</strong><span>Measured automatically</span></li>
-                <li><span class="step-tag">Converter</span><strong>Illustrated Farm Map</strong><span>Fields, crop rows, trees, roads, water</span></li>
-                <li><span class="step-tag">Painted</span><strong>Four Fields Found And Coloured</strong><span>Week by week, from part 3</span></li>
-              </ol>
             </div>
           </div>
 
           <div class="tech-part">
-            <h3><span class="tech-num">5</span>Compare Plans</h3>
-            <p>Compare harvest and profit in good and bad years. The chat and 30-day outlook help you explore the results.</p>
+            <h3><span class="tech-num">5</span>Compare Plans Before You Plant</h3>
+            <p>See how each plan might do in a typical year and in the worst years. Use the results to decide what to discuss with your local adviser.</p>
+            <div class="process-reading">
+              <details class="read-more process-diagram" name="ecoshift-process-diagram">
+                <summary>Show comparison diagram</summary>
+                <figure class="lane">
+                  <figcaption class="process-caption">How the results help you compare plans</figcaption>
+                  <ol class="lane-steps" role="list">
+                    <li><span class="step-tag" aria-hidden="true">Box 1</span><strong>Try each plan</strong><span>Run every option on every field through all 44 seasons.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 2</span><strong>Compare harvest and profit</strong><span>See a typical year, the worst years and the average.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 3</span><strong>See what to check</strong><span>Review the evidence, extra work and gaps with your adviser.</span></li>
+                    <li><span class="step-tag" aria-hidden="true">Box 4</span><strong>Make your choice</strong><span>Use chat and the 30-day outlook to explore the results.</span></li>
+                  </ol>
+                </figure>
+              </details>
             <details class="read-more"><summary>Read More <span class="sr-only">about the comparisons, chat and outlook</span></summary>
               <div class="read-more-body">
                 <p>EcoShift runs every option on every field through all 44 seasons and lays the results side by side: harvest and dollars in a typical year, in the worst seasons and on average. For each option it shows the evidence, the extra work, what is not known and what to check with a local advisor, and it leaves the choice to the farmer. A chat lets the farmer ask what-ifs in plain words, such as "What if July is very dry?", and runs the matching past season on the farm. A 30-day outlook from the Open-Meteo forecast warns of frost, heat, dry spells and heavy rain at the farm, and Gemini can turn it into a short note.</p>
               </div>
             </details>
-            <div class="lane">
-              <p class="lane-label"><span>Diagram 5</span> From Results To A Decision</p>
-              <ol class="lane-steps">
-                <li><span class="step-tag">Compare</span><strong>Every Option, Every Field</strong><span>All 44 seasons</span></li>
-                <li><span class="step-tag">Show</span><strong>Typical, Worst And Average</strong><span>Harvest and dollars</span></li>
-                <li><span class="step-tag">Explain</span><strong>Evidence, Work And Gaps</strong><span>What to check with an advisor</span></li>
-                <li><span class="step-tag">Decide</span><strong>The Farmer Chooses</strong><span>The chat and the 30-day outlook help</span></li>
-              </ol>
             </div>
           </div>
 
@@ -706,10 +728,11 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
           <div class="data-box sat-box" id="satellite-check">
             <div class="data-box-head">
               <h2 class="data-box-title">Checked From Space</h2>
-              <p class="data-box-sub">We compared satellite images with harvest records. Both show signs of the 2012 drought.</p>
+              <p class="data-box-sub">We used satellite images as a separate check on EcoShift’s harvest estimates in Story County, Iowa.</p>
             </div>
             <figure class="sat-fig">
               <img src="images/satellite-check.svg" alt="Line chart, 2000 to 2025: MODIS peak greenness, the model's corn yield and the real Story County corn harvest, each as a percent of normal. All three dip in 2012." loading="lazy">
+              <figcaption class="chart-takeaway">Find 2012 along the bottom. All three lines dip that year: the satellite saw less green growth, the harvest was smaller, and EcoShift also estimated a smaller crop.</figcaption>
             </figure>
             <details class="read-more"><summary>Read More <span class="sr-only">about the satellite check</span></summary>
               <div class="read-more-body">
@@ -783,10 +806,11 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
             <p class="callout-lead">EcoShift Is A Planning Tool, Not A Forecast.</p>
             <figure class="valid-fig">
               <img src="images/validation-corn.svg" width="960" height="400" loading="lazy" alt="Line chart, 1982 to 2025: real Iowa corn harvests (USDA NASS) and the model's prediction for each season, as a percent of the yield trend. The model dips in the 1988 and 2012 droughts.">
-              <figcaption>Real Iowa corn harvests against the model, 44 seasons. Each model point was made with that season left out of the fitting. Correlation 0.48 over all 44 seasons (0 is no link, 1 a perfect match), with an error lower than the long-term yield trend's. The weather is NASA POWER for Story County and the harvests are Iowa state averages. Full numbers: <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/simulator-source/VALIDATION.md" target="_blank" rel="noopener noreferrer">VALIDATION.md</a>.</figcaption>
+              <figcaption class="chart-takeaway">The chart compares recorded Iowa corn harvests with EcoShift’s estimates. Look for the dips in 1988 and 2012, when drought cut the harvest.</figcaption>
             </figure>
             <details class="read-more"><summary>Read More <span class="sr-only">about the test results</span></summary>
               <div class="read-more-body">
+                <p>Real Iowa corn harvests against the model, 44 seasons. Each model point was made with that season left out of the fitting. Correlation 0.48 over all 44 seasons (0 is no link, 1 a perfect match), with an error lower than the long-term yield trend's. The weather is NASA POWER for Story County and the harvests are Iowa state averages. Full numbers: <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/simulator-source/VALIDATION.md" target="_blank" rel="noopener noreferrer">VALIDATION.md</a>.</p>
             <ul class="callout-list">
               <li>Checked against 44 years of USDA harvests, each season scored with settings fitted without it, it picks out the big droughts of 1988 and 2012 as two of its three worst seasons.</li>
               <li>Its error over all 44 seasons, about 10 points of a normal crop, is lower than that of the long-term yield trend alone.</li>
@@ -804,10 +828,11 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
             <p class="callout-lead">The Same Model, Tested On Each County's Own USDA Harvests.</p>
             <figure class="valid-fig">
               <img src="images/validation-counties.svg" width="960" height="616" loading="lazy" alt="Bar chart of model skill against a trend-only guess in 14 Corn Belt counties, corn and soybeans, using the settings fitted on Iowa with no refit. Corn bars are above zero in all 14 counties and soybean bars in 13; O'Brien County soybeans are slightly below zero. Most 95% intervals cross zero.">
-              <figcaption>Skill against the trend line in 14 counties, 41 to 44 seasons each, using the settings fitted on Iowa with nothing refitted. 0 means no better than the trend line. Whiskers are 95% intervals. Full tables, including every county where it does poorly: <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/simulator-source/VALIDATION.md#multi-county-validation-14-counties" target="_blank" rel="noopener noreferrer">VALIDATION.md</a>.</figcaption>
+              <figcaption class="chart-takeaway">Each pair of bars shows results for corn and soybeans in one county. Above zero means EcoShift came closer to real harvests than a guess based only on how harvests have changed over time.</figcaption>
             </figure>
             <details class="read-more"><summary>Read More <span class="sr-only">about the test results</span></summary>
               <div class="read-more-body">
+                <p>Skill against the trend line in 14 counties, 41 to 44 seasons each, using the settings fitted on Iowa with nothing refitted. 0 means no better than the trend line. Whiskers are 95% intervals. Full tables, including every county where it does poorly: <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/simulator-source/VALIDATION.md#multi-county-validation-14-counties" target="_blank" rel="noopener noreferrer">VALIDATION.md</a>.</p>
             <ul class="callout-list">
               <li>The model's error was smaller than the trend line's in 14 of 14 counties for corn and 13 of 14 for soybeans. The margin is small: a median of 14% for corn and 11% for soybeans.</li>
               <li>It does best in Dane County, Wisconsin, and Champaign County, Illinois. It does worst for soybeans in O'Brien County, Iowa, where it is slightly worse than the trend line, and in Christian County, Kentucky, where its seasons barely change.</li>

@@ -627,3 +627,12 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
   #tab-home .home-step > :is(.fig-label, p:not(.fig-label), a) { grid-column: 1 / -1; }
   #tab-home .home-step .fig-art { grid-column: 2; grid-row: 2; width: 100%; margin: 0 0 8px; }
 }
+
+#tab-details .reading-hint { max-width: 64ch; color: var(--muted); font-size: 18px; }
+#tab-details .process-reading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin-top: 14px; }
+#tab-details .process-reading > details { margin: 0; min-width: 0; }
+#tab-details .process-reading > details[open] { flex-basis: 100%; }
+#tab-details .process-diagram > .lane { margin: 12px 0 0; padding: clamp(14px, 2.5vw, 24px); }
+#tab-details .process-caption { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+#tab-details .process-diagram .lane-steps li > span:not(.step-tag) { font-size: 18px; }
+#tab-details .chart-takeaway { margin: 12px 0 0; font-size: 18px; line-height: 1.5; color: var(--muted); }
