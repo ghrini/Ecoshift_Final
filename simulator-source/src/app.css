@@ -1342,3 +1342,7 @@ details.fs-fin-d[open] > summary::before, details.fs-fold[open] > summary::befor
 .fs-cn .fs-cn-more summary { color: var(--text-muted); font-size: 13px; font-weight: 500; }
 .fs-cn .fs-cn-more p { font-size: 14px; }
 .fs-cn .fs-cn-nfoot { padding-left: 30px; gap: 4px 12px; }
+
+.fs-pagehint-row { display: flex; justify-content: flex-end; margin: 8px 0; }
+.fs-pagehint { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--accent-edge); border-radius: 999px; background: var(--panel-2); color: var(--text); font: 600 14px var(--font-sans); cursor: pointer; }
+.fs-pagehint span { color: var(--accent-strong); }
