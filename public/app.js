@@ -1,6 +1,6 @@
 // EcoShift site shell: tab navigation only (Home, Simulation, About us).
 // The Simulation tab shows Shaurya's EcoShift simulator (./deepdive), which has the farm
-// questionnaire built in. Order: questionnaire, then the guide (sim-guide.js), then the simulation.
+// questionnaire built in. The guide (sim-guide.js) opens from More.
 // The frame is loaded once and only hidden when another tab is open, so the farmer's place is kept.
 (function () {
   'use strict';
@@ -34,7 +34,7 @@
   // Additions to the simulator page, made from here (the frame is on the same site) so the simulator's
   // own file is left untouched:
   //  - sim-backdrop.css: the dimmed field photo behind the farm questionnaire
-  //  - sim-guide.css + sim-guide.js: the guided tutorial shown after the questionnaire
+  //  - sim-guide.css + sim-guide.js: the guided tutorial available after the questionnaire
   //  - each visit starts with the questionnaire: a returning farmer sees their saved answers to check
   const loading = document.getElementById('sim-loading');
   frame.addEventListener('load', () => {

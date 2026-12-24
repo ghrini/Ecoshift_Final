@@ -8,21 +8,28 @@
   function attach(box) {
     if (box.__hint) return;
     var host = box.parentElement; if (!host) return;
-    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    var row = document.createElement('div');
+    row.className = 'fs-scrollhint-row'; row.hidden = true;
     function mk(dir) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'fs-scrollhint fs-scrollhint-' + dir; b.hidden = true; b.tabIndex = -1;
-      b.innerHTML = '<span aria-hidden="true">' + (dir === 'up' ? '↑' : '↓') + '</span> Scroll ' + dir + ' for more';
-      b.addEventListener('click', function () { box.scrollBy({ top: (dir === 'up' ? -1 : 1) * box.clientHeight * 0.8, behavior: 'smooth' }); });
-      host.appendChild(b); return b;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fs-scrollhint'; b.hidden = true;
+      b.textContent = 'Scroll ' + dir + ' for more';
+      b.addEventListener('click', function () {
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        box.scrollBy({ top: (dir === 'up' ? -1 : 1) * box.clientHeight * 0.8, behavior: reduced ? 'auto' : 'smooth' });
+      });
+      row.appendChild(b); return b;
     }
     var h = box.__hint = { up: mk('up'), down: mk('down') };
+    box.after(row);
     function update() {
-      var over = /(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 4;
-      var top = box.offsetTop, bottom = top + box.offsetHeight;
-      h.up.style.top = (top - 2) + 'px';           // just outside the text box (above it / below it), so the note never covers words
-      h.down.style.top = (bottom + 2) + 'px';
+      var over = box.clientHeight > 0 && /(auto|scroll)/.test(getComputedStyle(box).overflowY) &&
+        box.scrollHeight > box.clientHeight + row.offsetHeight + 4;
+      var focus = document.activeElement;
+      row.hidden = !over;
       h.up.hidden = !(over && box.scrollTop > 4);
       h.down.hidden = !(over && box.scrollTop + box.clientHeight < box.scrollHeight - 4);
+      if (over) box.tabIndex = 0;
+      if ((focus === h.up || focus === h.down) && (row.hidden || focus.hidden)) box.focus({ preventScroll: true });
     }
     box.addEventListener('scroll', update, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(update).observe(box);

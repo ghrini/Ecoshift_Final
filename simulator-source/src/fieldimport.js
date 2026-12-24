@@ -302,7 +302,7 @@
       setOpen(true);   // imported fields are active: keep Reset Simulation easy to find
     }
   }
-  // the small panel under the Simulation head: open on the Import Field button, held open while an import runs
+  // Keep the import panel open while an import runs.
   function setOpen(on) {
     var sec = $('fs-import'), btn = $('fs-imp-btn'); if (!sec || !btn) return;
     if (!on && busy) on = true;
@@ -310,16 +310,16 @@
   }
   function mount() {
     if ($('fs-import')) return;
-    var panel = $('fs-view-panel'), right = panel && panel.querySelector('.fs-head-right'), head = panel && panel.querySelector('.fs-panel-head');
-    if (!panel || !right || !head) return;
-    // the button sits in the Simulation head, after the Simulation / Farm Map / Conditions tabs
+    var panel = $('fs-view-panel'), menu = $('fs-more-menu'), actions = $('fs-more-actions');
+    if (!panel || !menu || !actions) return;
     var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fs-imp-btn'; btn.className = 'fs-imp-btn';
     btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'fs-import');
     btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Import Field</span>';
-    var ex = right.querySelector('.fs-expand'); right.insertBefore(btn, ex || null);
+    actions.prepend(btn);
     var sec = document.createElement('section'); sec.id = 'fs-import'; sec.className = 'fs-imp-panel'; sec.setAttribute('aria-label', 'Import your field'); sec.hidden = true;
     sec.innerHTML =
       '<div class="fs-imp-card">' +
+      '<div class="fs-imp-head"><h2 class="fs-imp-title">Import Field</h2><button type="button" id="fs-imp-close" class="fs-quiet-button">Close</button></div>' +
       '<div class="fs-imp-row">' +
         '<label id="fs-imp-zone" class="fs-imp-zone" data-tip="Import your real field. Accepted: .geojson, .json or .kml">' +
           '<input type="file" id="fs-imp-file" accept=".geojson,.json,.kml,application/geo+json,application/vnd.google-earth.kml+xml" aria-describedby="fs-imp-types">' +
@@ -342,11 +342,20 @@
           '<button type="button" id="fs-imp-reset" class="fs-btn-primary">Reset Simulation</button>' +
           '<span class="fs-fm-faint">Removes your fields and starts again with every setting back to its start.</span></div>' +
       '</div></div>';
-    head.parentNode.insertBefore(sec, head.nextSibling);   // right under the head; it floats over the view, so the map keeps its size
-    btn.addEventListener('click', function () { setOpen(sec.hidden); });
-    document.addEventListener('keydown', function (e) {   // Escape closes the panel when focus is in it or on its button
-      if (e.key !== 'Escape' || busy || sec.hidden || !(sec.contains(document.activeElement) || document.activeElement === btn)) return;
-      setOpen(false); btn.focus();
+    panel.before(sec);
+    function close() {
+      if (busy) return;
+      setOpen(false);
+      menu.querySelector('summary').focus();
+    }
+    btn.addEventListener('click', function () {
+      setOpen(true);
+      menu.open = false;
+      $('fs-imp-close').focus();
+    });
+    $('fs-imp-close').addEventListener('click', close);
+    sec.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') close();
     });
     var inp = $('fs-imp-file'), zone = $('fs-imp-zone');
     inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; inp.value = ''; if (f) readFile(f); });

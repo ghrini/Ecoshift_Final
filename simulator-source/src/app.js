@@ -12,13 +12,63 @@
     FS.store.on('controls:change', refresh); FS.store.on('sim:done', refresh); refresh();
   }
 
-  // Expand one of Simulation / Results / Chat to fill the viewport. Only one at a time; Esc collapses.
-  var panelOf = { 'Simulation': 'fs-view-panel', 'Results': 'fs-analysis', 'Chat': 'fs-chat' };
+  function wireTools() {
+    var toggle = $('fs-settings-toggle'), settings = $('fs-settings'), menu = $('fs-more-menu');
+    var tabs = Array.from(document.querySelectorAll('.fs-side-tabs [role="tab"]'));
+    function showTab(selected) {
+      tabs.forEach(function (tab) {
+        var active = tab === selected;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        $(tab.getAttribute('aria-controls')).hidden = !active;
+      });
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { showTab(tab); });
+      tab.addEventListener('keydown', function (e) {
+        var moves = { ArrowLeft: (i + tabs.length - 1) % tabs.length, ArrowRight: (i + 1) % tabs.length, Home: 0, End: tabs.length - 1 };
+        if (!Object.hasOwn(moves, e.key)) return;
+        e.preventDefault();
+        var next = tabs[moves[e.key]];
+        showTab(next);
+        next.focus();
+      });
+    });
+    function showSettings(open) {
+      settings.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) menu.open = false;
+    }
+    toggle.addEventListener('click', function () {
+      showSettings(settings.hidden);
+      if (!settings.hidden) settings.querySelector('.fs-ctl-toggle').focus({ preventScroll: true });
+    });
+    document.addEventListener('click', function (e) {
+      if (menu.open && !menu.contains(e.target)) menu.open = false;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      if (menu.open && menu.contains(document.activeElement)) {
+        menu.open = false;
+        menu.querySelector('summary').focus();
+      } else if (!settings.hidden && (settings.contains(document.activeElement) || document.activeElement === toggle)) {
+        showSettings(false);
+        toggle.focus();
+      }
+    });
+  }
+
+  // Only one panel can fill the viewport at a time.
+  var panelOf = { 'Simulation': 'fs-view-panel', 'Results and Chat': 'fs-right' };
   function setExpanded(title) {
     Object.keys(panelOf).forEach(function (t) {
       var p = $(panelOf[t]); if (!p) return;
       var on = t === title; p.classList.toggle('fs-expanded', on);
-      var b = p.querySelector('.fs-expand'); if (b) b.setAttribute('aria-label', (on ? 'Collapse ' : 'Expand ') + t);
+      var b = p.querySelector('.fs-expand');
+      if (b) {
+        b.textContent = on ? 'Collapse' : 'Expand';
+        b.setAttribute('aria-label', b.textContent + ' ' + t);
+      }
     });
     window.dispatchEvent(new Event('resize'));
   }
@@ -203,7 +253,7 @@
 
   // ---------------------------------------------------------------- the farm questionnaire (src/questionnaire.js draws it)
   var panel = null, ctrl = null, lastFocus = null, firstOpen = false;
-  var INERT = ['fs-backrow', 'fs-header', 'fs-app', 'fs-outlook', 'fs-foot'];
+  var INERT = ['fs-backrow', 'fs-header', 'fs-settings', 'fs-app', 'fs-outlook', 'fs-foot'];
   function setInert(on) { INERT.forEach(function (id) { var e = $(id); if (!e) return; if (on) { e.setAttribute('inert', ''); e.setAttribute('aria-hidden', 'true'); } else { e.removeAttribute('inert'); e.removeAttribute('aria-hidden'); } }); }
   function buildPanel() {
     var host = $('fs-setup'); if (!host || ctrl) return;
@@ -321,6 +371,7 @@
 
   function boot() {
     guard('expand', wireExpand);
+    guard('tools', wireTools);
     guard('header', wireHeader);
     guard('priority default', function () { var c = FS.store.get().controls; if (c.other && c.other.priority == null) c.other.priority = 'balanced'; if (FS.data.initialControls.other && FS.data.initialControls.other.priority == null) FS.data.initialControls.other.priority = 'balanced'; });
     // the example farm's fields, before anything can change them; the saved or linked farm is put in place before the first run

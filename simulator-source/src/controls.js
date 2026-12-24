@@ -83,7 +83,7 @@
     if (e.key !== 'Escape') return;
     ['weather', 'crops', 'other'].forEach(function (k) {
       var box = root[k]; if (!box || box.classList.contains('is-collapsed') || !box.contains(document.activeElement)) return;
-      setOpen(box, false); box.querySelector('.fs-ctl-toggle').focus(); window.dispatchEvent(new Event('resize'));
+      e.preventDefault(); setOpen(box, false); box.querySelector('.fs-ctl-toggle').focus(); window.dispatchEvent(new Event('resize'));
     });
   });
   FS.controlsOpen = function (k, open) { if (root[k]) { if (open !== false) closeOthers(k); setOpen(root[k], open !== false); window.dispatchEvent(new Event('resize')); } };

@@ -95,10 +95,10 @@
     return LANGS.map(function (l) { return '<option value="' + l[0] + '"' + (l[0] === lang ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') +
       (known ? '' : '<option value="' + lang.replace(/"/g, '') + '" selected>' + lang.replace(/[<&"]/g, '') + '</option>') + '<option value="__other">Other…</option>';
   }
-  function selectHTML(id) {
+  function selectHTML(id, showLabel) {
     return '<label class="fs-lang" translate="no"><span class="fs-lang-ic" aria-hidden="true">' +
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span>' +
-      '<span class="fs-sr">Language</span><select id="' + id + '" class="fs-lang-select" aria-label="Language">' + options() + '</select></label>';
+      '<span' + (showLabel ? '' : ' class="fs-sr"') + '>Language</span><select id="' + id + '" class="fs-lang-select" aria-label="Language">' + options() + '</select></label>';
   }
   function set(next) {
     if (next === '__other') {
@@ -123,9 +123,11 @@
 
   function start() {
     if (lang !== 'English') { document.documentElement.lang = LOCALE[lang] || ''; loadCache(); }
-    // the top-bar picker, next to "Your farm"
-    var farm = document.getElementById('fs-farm-btn');
-    if (farm && !document.getElementById('fs-lang-top') && apiBase()) { var w = document.createElement('div'); w.className = 'fs-lang-top'; w.innerHTML = selectHTML('fs-lang-top'); farm.parentNode.insertBefore(w.firstChild, farm); }
+    var menu = document.getElementById('fs-menu-language');
+    if (menu && apiBase()) {
+      menu.innerHTML = selectHTML('fs-lang-top', true);
+      menu.hidden = false;
+    }
     if (!active()) return;
     walk(document.body);
     new MutationObserver(function (list) {

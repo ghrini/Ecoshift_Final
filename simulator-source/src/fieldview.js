@@ -278,31 +278,27 @@ window.FS = window.FS || {};
       '<div class="fv-stage" tabindex="0" role="group" aria-label="Farm bird\'s-eye view. Space plays or pauses, left and right arrow keys step through the weeks.">' +
         '<canvas class="fv-canvas" role="img" aria-label="Aerial illustration of the four fields"></canvas>' +
         '<div class="fv-labels" aria-hidden="true"></div>' +
-        '<div class="fv-legend"><button type="button" class="fv-legend-head" id="fs-view-legend-toggle" aria-expanded="true" aria-controls="fv-legend-body"><span>Fields</span><span class="fv-chev" aria-hidden="true"></span></button>' +
+        '<div class="fv-legend fv-collapsed"><button type="button" class="fv-legend-head" id="fs-view-legend-toggle" aria-expanded="false" aria-controls="fv-legend-body"><span>Fields</span><span class="fv-chev" aria-hidden="true"></span></button>' +
           '<div class="fv-legend-body" id="fv-legend-body"><ul class="fv-fields"></ul><div class="fv-key" aria-hidden="true"></div>' +
           '<details class="fs-fold fv-about"><summary>About This Map</summary><div class="fv-credit">Illustrative field layout · weather and soils are real</div></details></div></div>' +
         '<div class="fv-topright"><div class="fv-wx" aria-live="off"></div><div class="fv-note" hidden>Changes not run yet</div></div>' +
         '<div class="fv-tip" role="tooltip" hidden></div>' +
         '<div class="fv-mapnote" role="status" hidden></div>' +
       '</div>' +
-      '<div class="fv-bar">' +
+      '<details class="fs-fold fv-playback"><summary>Play The Season</summary><div class="fv-bar">' +
         '<div class="fv-tl" role="group" aria-label="Event timeline: click a mark to jump to that week"><span class="fv-tl-track"></span><span class="fv-playhead"></span><span class="fv-ticks"></span></div>' +
         '<div class="fv-ctl">' +
-          '<button type="button" id="fs-play" class="fv-btn fv-play" aria-label="Play"></button>' +
+          '<button type="button" id="fs-play" class="fv-btn fv-play">Play</button>' +
           '<input type="range" id="fs-week" class="fv-range" min="0" max="52" step="1" value="0" aria-label="Week of the season">' +
           '<output class="fv-date" for="fs-week">Nov 16, 2026</output>' +
-          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed" aria-label="Playback speed 1x. Press to change">1x</button>' +
+          '<button type="button" id="fs-view-speed" class="fv-btn fv-speed">Speed 1×</button>' +
           '<button type="button" id="fs-view-run" class="fv-btn fv-run" hidden>Run</button>' +
         '</div>' +
-      '</div>';
+      '</div></details>';
     var $ = function (s) { return el.querySelector(s); };
     var stage = $('.fv-stage'), canvas = $('.fv-canvas'), ctx = canvas.getContext('2d'), tip = $('.fv-tip'), labelsEl = $('.fv-labels');
     var playBtn = $('#fs-play'), range = $('#fs-week'), dateEl = $('.fv-date'), speedBtn = $('#fs-view-speed'), runBtn = $('#fs-view-run');
     var tickEl = $('.fv-ticks'), playhead = $('.fv-playhead'), wxEl = $('.fv-wx'), noteEl = $('.fv-note'), legend = $('.fv-legend'), legToggle = $('#fs-view-legend-toggle');
-    var ICON_PLAY = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg>';
-    var ICON_PAUSE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"/></svg>';
-    playBtn.innerHTML = ICON_PLAY;
-
     // legend rows and labels
     var rows = {}, labelEls = {}, ul = $('.fv-fields');
     function addRow(f) {
@@ -318,7 +314,7 @@ window.FS = window.FS || {};
     FIELDS.forEach(addRow);
     // how many fields: add one more (up to four) or take the last one away; imported outlines set their own number
     var cnt = document.createElement('div'); cnt.className = 'fv-count';
-    cnt.innerHTML = '<button type="button" class="fv-count-btn" data-d="-1" aria-label="Remove the last field">\u2212</button>' +
+    cnt.innerHTML = '<button type="button" class="fv-count-btn" data-d="-1" aria-label="Remove the last field">Remove</button>' +
       '<span class="fv-count-n" aria-live="polite"></span><button type="button" class="fv-count-btn fv-count-add" data-d="1">+ Add field</button>';
     ul.parentNode.insertBefore(cnt, ul.nextSibling);
     cnt.addEventListener('click', function (e) {
@@ -336,10 +332,9 @@ window.FS = window.FS || {};
     ['corn', 'soybean', 'rye', 'oats', 'none'].forEach(function (c) {
       var s = document.createElement('span'); s.className = 'fv-key-i'; s.innerHTML = '<i class="fv-chip fv-chip-' + c + '"></i>' + (c === 'none' ? 'bare' : c === 'soybean' ? 'soy' : c); keyEl.appendChild(s);
     });
-    var narrow = false, firstLayout = false;
+    var narrow = false;
     function setLegendOpen(open) { legend.classList.toggle('fv-collapsed', !open); legToggle.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-    legToggle.addEventListener('click', function () { userToggled = true; setLegendOpen(legend.classList.contains('fv-collapsed')); });
-    var userToggled = false;
+    legToggle.addEventListener('click', function () { setLegendOpen(legend.classList.contains('fv-collapsed')); });
 
     // ---- state for the drawn week
     function stateOf(fid) {
@@ -397,9 +392,8 @@ window.FS = window.FS || {};
       var gl = geom.ox - 22, gr = w - (geom.ox + WW * s) - 20, side = mp && w >= 700;
       el.classList.toggle('fv-capside', side && gl >= 200); credEl.style.maxWidth = side && gl >= 200 ? gl + 'px' : '';
       noteEl2.style.maxWidth = side && gr >= 150 ? gr + 'px' : ''; el.classList.toggle('fv-noteside', side && gr >= 150);
-      showCaption(); var wasNarrow = narrow; narrow = w < 800 || h < 420;   // on tablets and short maps the field list starts closed so it does not cover a field
-      if (!userToggled && (wasNarrow !== narrow || !firstLayout)) setLegendOpen(!narrow);
-      firstLayout = true; dirty = true; kick(); return true;
+      showCaption(); narrow = w < 800 || h < 420;   // on tablets and short maps the field list starts closed so it does not cover a field
+      dirty = true; kick(); return true;
     }
 
     // ---- drawing
@@ -581,16 +575,17 @@ window.FS = window.FS || {};
     function setWeek(i) { pos = clamp(Math.round(i), 0, Math.max(0, n - 1)); shownWeek = -1; dirty = true; kick(); }
     function play() {
       if (!n) return; if (pos >= n - 1) pos = 0;
-      playing = true; playBtn.innerHTML = ICON_PAUSE; playBtn.setAttribute('aria-label', 'Pause'); last = 0; dirty = true; kick();
+      playing = true; playBtn.textContent = 'Pause'; last = 0; dirty = true; kick();
     }
-    function pause() { playing = false; playBtn.innerHTML = ICON_PLAY; playBtn.setAttribute('aria-label', 'Play'); pos = Math.round(pos); shownWeek = -1; dirty = true; kick(); }
+    function pause() { playing = false; playBtn.textContent = 'Play'; pos = Math.round(pos); shownWeek = -1; dirty = true; kick(); }
     function toggle() { playing ? pause() : play(); }
     playBtn.addEventListener('click', toggle);
     range.addEventListener('input', function () { if (playing) pause(); setWeek(+range.value); });
-    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.textContent = speed + 'x'; speedBtn.setAttribute('aria-label', 'Playback speed ' + speed + 'x. Press to change'); });
+    speedBtn.addEventListener('click', function () { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; speedBtn.textContent = 'Speed ' + speed + '×'; });
     runBtn.addEventListener('click', function () { FS.actions.runSimulation('view'); });
     el.addEventListener('keydown', function (e) {
       var tg = e.target, isRange = tg === range, isBtn = tg.tagName === 'BUTTON';
+      if (tg.tagName === 'SUMMARY') return;
       if (e.key === ' ' && !isBtn) { e.preventDefault(); toggle(); }
       else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !isRange) { e.preventDefault(); if (playing) pause(); setWeek(pos + (e.key === 'ArrowRight' ? 1 : -1)); }
       else if (e.key === 'Home' && !isRange) { e.preventDefault(); if (playing) pause(); setWeek(0); }

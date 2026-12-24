@@ -1289,11 +1289,8 @@
   FS.chat.reset = function () { undoStack = []; lastRecPriority = null; S.get().chat.length = 0; if (listEl) listEl.innerHTML = ''; };
 
   FS.chat.mount = function (el) {
-    el.innerHTML = '<div class="fs-panel-head"><h2 class="fs-panel-title">Chat</h2><div class="fs-head-right"><button type="button" class="fs-expand" data-expand="Chat" aria-label="Expand Chat">' +
-      '<svg class="ic-expand" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' +
-      '<svg class="ic-collapse" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg></button></div></div>' +
-      '<div class="fs-panel-body" id="fs-chat-list" aria-live="polite"></div>' +
-      '<form class="fs-chat-form" id="fs-chat-form"><label for="fs-chat-input" style="position:absolute;left:-9999px">Ask a question or try a change</label>' +
+    el.innerHTML = '<div class="fs-panel-body" id="fs-chat-list" aria-live="polite"></div>' +
+      '<form class="fs-chat-form" id="fs-chat-form"><label for="fs-chat-input" class="fs-sr">Ask a question or try a change</label>' +
       '<textarea id="fs-chat-input" rows="1" placeholder="Ask a question…"></textarea>' +
       '<button type="submit" id="fs-chat-send">Send</button></form>';
     listEl = el.querySelector('#fs-chat-list'); inputEl = el.querySelector('#fs-chat-input');

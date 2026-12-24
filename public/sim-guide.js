@@ -33,115 +33,73 @@
 
   // Every word the guide shows, in English. The language picker translates it with the rest of the page.
   var L = {
-    introTitle: "A Short Guide Before You Start",
-    introText: "This simulator lets you try a change on your farm before you spend a dollar or plant a seed, using 44 years of real NASA weather. This guide shows you each part, one at a time. It takes about three minutes, and you can stop it whenever you like.",
+    introTitle: "How To Use EcoShift",
+    introText: "Try a crop plan on your farm using real past weather. This guide shows where to start and where to find more.",
     start: "Start The Guide",
     skip: "Skip The Guide",
     next: "Next",
     back: "Back",
     done: "Finish",
-    stop: "Stop The Guide",
+    stop: "Stop Guide",
     readAloud: "Read Aloud",
     readAloudOn: "Reading aloud is on",
     stepOf: "Step {n} of {total}",
     launch: "How To Use This Page",
     keys: "Keyboard: Enter for next, Left arrow for back, Escape to stop.",
     farmT: "Your Farm",
-    farm: "This shows the farm you described in the questions. Press Change to look at your answers or change them. After you import your own fields, it names them here.",
-    langT: "Your Language",
-    lang: "Choose your language here and the whole page is shown in it, this guide too. You can type your questions in your own language as well.",
+    farm: "Press Change to review the farm and fields you entered. You can edit an answer from the review.",
+    viewT: "Watch The Season",
+    view: "Your fields are coloured by crop. Open Fields to select a field or change how many you have. Open Play The Season to play, change speed, or move to a different week.",
+    settingsT: "Change A Setting",
+    settings: "Open Change Settings. Pick Weather, Crops, or Prices & Costs. Each section has More Options and a Reset button.",
     runT: "Run The Simulation",
-    run: "After you change any setting, press Run Simulation. A small dot on the button means you have changes that have not run yet. The results then update.",
-    impT: "Import Your Field",
-    imp: "Use your real fields instead of the example ones. Press Import Field, above the map, and a small panel opens. Drop a file with your field outlines in its box, or press the box to choose one. Google Earth files (.kml) work, and so do .geojson and .json files from farm software like John Deere Operations Center or Climate FieldView, geojson.io or QGIS. Any shape works: curved edges, round center pivots, and fields with a pond or yard cut out of the middle. Up to 4 fields and 5 MB.",
-    impDoneT: "What You Get From Your File",
-    impDone: "No file? Press Iowa sample or California sample to try one. After 10 to 40 seconds, the simulation runs on your exact fields. It uses 44 seasons of NASA weather for your spot, the slope and height inside each field, the USDA soil in each field, and your county's harvests. The chat lists what was found. To go back to the example farm, press Reset Simulation, which shows up in this panel after an import.",
-    weatherT: "Weather",
-    weather: "Press Weather to open its settings. Under Try Different Weather, press a button such as Drought Years, or pick one past season. Press More Options to make every year warmer or cooler, and wetter or drier. Press Weather again to close it. Only one settings panel is open at a time.",
-    cropsT: "Crops",
-    crops: "Press Crops to open it. Choose a field and the plan for next season. Press More Options to set how many acres to try it on, the planting date, and the irrigation if your farm can water its crops.",
-    otherT: "Prices And Costs",
-    other: "Press Prices & Costs to open it. Set the crop price and how the options are ranked. Press More Options for the fertilizer price, how much you have already sold, and cover-crop cost-share. Each panel has a Reset button to put it back.",
-    viewT: "Your Fields From Above",
-    view: "This picture shows your fields. The colours show what is growing: corn, soybeans, rye, oats or bare ground. Press Fields to see the list, and press a field to pick it. The Add field and minus buttons change how many fields you have, up to four.",
-    playT: "Play The Season",
-    play: "Press Play to watch the season week by week. Drag the slider to go to any week. The speed button makes it play faster or slower.",
-    tabsT: "Three Views",
-    tabs: "These three buttons change what the big box shows: the season simulation, a map of your farm, and the conditions on your fields today. Press Simulation to come back here at any time.",
-    mapT: "Farm Map And Your Own Photo",
-    map: "Press Farm Map to see your farm drawn from above, made from a US aerial photo or a satellite image. Switch between Illustrated Map and Photo It Was Drawn From. Have a drone or aerial photo of your farm? Press Use my own photo and the map is drawn from it.",
-    nowT: "Conditions On Your Fields Today",
-    now: "Press Advanced Near-Real-Time Conditions to check your fields today. It shows the weather now and for the next days, how wet the soil is compared to normal, the air, and the soil's fertility. It also looks for NASA fire detections near your fields.",
-    warnT: "Warnings And What To Do",
-    warn: "In the same view, a map of your fields marks wet spots and puddles, low ground, bare soil, weak growth and burned ground, with numbered warnings and what to do about each. Field health this season shows how each crop is doing in satellite pictures. Press Check again for the newest news. While the view is open, it checks again by itself every 15 minutes.",
-    resultsT: "Your Results",
-    results: "The first line says how your whole farm does in a normal year: how much of a normal crop it grows and what it makes after costs. Then one line per field shows its worst year. The boxes below open for more: Costs And Profit, Crop Insurance, Where These Numbers Come From and every past year.",
-    stripT: "Every Season Since 1982",
-    strip: "Open See All 44 Years in Results. Each small square is one real season of weather on your farm. Olive means a good season, brown means a bad one, and grey means about normal. Press a square to see that season.",
+    run: "Press Run Simulation after you change something. A dot on the button means your changes are waiting to run.",
+    resultsT: "Read Your Results",
+    results: "Start with the result for the whole farm and the harvest bars for each field. Open See Details for all 44 seasons, costs, insurance, sources and model limits. Use Expand for more room to read.",
     chatT: "Ask In Your Own Words",
-    chat: "Type a question or a change, for example: What if July is very dry? Then press Send. The answers also compare the options for each field. Open Other Crops To Try On a field, then press More on a crop to read about it. Under each answer, How This Answer Was Made shows which helpers worked on it.",
+    chat: "Open Chat next to Results. Type a question like What if 2012 happens again? and press Send. Your conversation stays here when you switch back to Results.",
+    tabsT: "See More Of Your Farm",
+    tabs: "Farm Map shows an illustrated map and its source photo. You can add your own photo there. Advanced Near-Real-Time Conditions shows recent weather, warnings and crop health for imported fields.",
+    moreT: "Import A Field Or Change Language",
+    more: "Open More to choose a language or import a field file from farm software. The import panel has Iowa and California samples, supported file types, and a reset after import. This guide is also under More.",
     outlookT: "The Next 30 Days",
-    outlook: "This line is folded to keep the page short. Press it to open a short summary of the weather for your farm and any warnings, like frost or heavy rain. When the AI helper is on, a short note says what it means for you. Below that, closed boxes hold the daily chart, a day-by-day table, a first guess at next year's harvest (Next Harvest) and where the numbers come from. Days 17 to 30 are only a rough guess.",
-    bigT: "Make A Box Bigger",
-    big: "This button makes a box fill the screen, which is easier to read. Press it again to make it small. Most boxes have one. When a box has more to read, a Scroll down for more note shows at its bottom; press it to see the rest.",
+    outlook: "Open Next 30 Days for weather and warnings. Its details include a daily chart, a day-by-day table, the harvest estimate and sources.",
     endTitle: "You Are Ready",
-    endText: "That is every part of the simulator. Try a few what-ifs: every one is free, and each shows you how a change would have done in real seasons on your fields. Take what you find to your adviser or seed dealer, so the plan you choose fits your farm. To see this guide again, press \"How To Use This Page\" at the top of the screen."
+    endText: "Try a setting, run it and look at the results. Use this tool to compare plans using past weather. For planting decisions, check what you find with a local adviser."
   };
 
-  // Each step points at one part of the simulator. Several parts can be named, separated by commas.
-  // optional: left out when its part is not on the page when the guide starts.
-  var ALL_STEPS = [
+  var STEPS = [
     { t: "farmT", x: "farm", target: "#fs-farm-btn" },
-    { t: "langT", x: "lang", target: "#fs-lang-top", optional: true },
+    { t: "viewT", x: "view", target: "#fs-view .fv-playback > summary", open: showSeason },
+    { t: "settingsT", x: "settings", target: "#fs-settings-toggle" },
     { t: "runT", x: "run", target: "#fs-run" },
-    { t: "impT", x: "imp", target: "#fs-imp-btn, #fs-import .fs-imp-card", optional: true, open: openImport },
-    { t: "impDoneT", x: "impDone", target: "#fs-imp-btn, #fs-import .fs-imp-card", optional: true, open: openImport },
-    { t: "weatherT", x: "weather", target: "#fs-ctl-weather .fs-ctl-toggle, #fs-ctl-weather .fs-panel-body", open: function () { return openControls("weather"); } },
-    { t: "cropsT", x: "crops", target: "#fs-ctl-crops .fs-ctl-toggle, #fs-ctl-crops .fs-panel-body", open: function () { return openControls("crops"); } },
-    { t: "otherT", x: "other", target: "#fs-ctl-other .fs-ctl-toggle, #fs-ctl-other .fs-panel-body", open: function () { return openControls("other"); } },
-    { t: "viewT", x: "view", target: "#fs-view .fv-stage" },
-    { t: "playT", x: "play", target: "#fs-view .fv-bar" },
+    { t: "resultsT", x: "results", target: "#fs-analysis .fs-sum-line", open: showResults },
+    { t: "chatT", x: "chat", target: "#fs-chat-tab" },
     { t: "tabsT", x: "tabs", target: ".fs-fm-tabs" },
-    { t: "mapT", x: "map", target: ".fs-fm-tabs button[data-t=\"map\"]", optional: true },
-    { t: "nowT", x: "now", target: ".fs-fm-tabs button[data-t=\"now\"]", optional: true },
-    { t: "warnT", x: "warn", target: ".fs-fm-tabs button[data-t=\"now\"]", optional: true },
-    { t: "resultsT", x: "results", target: "#fs-analysis" },
-    { t: "stripT", x: "strip", target: "#fs-analysis .fs-strip-fold", open: openStrip },
-    { t: "chatT", x: "chat", target: "#fs-chat", guideTop: true },
-    { t: "outlookT", x: "outlook", target: "#fs-outlook > .fs-panel-head" },
-    { t: "bigT", x: "big", target: "#fs-analysis .fs-expand" },
+    { t: "moreT", x: "more", target: "#fs-more-menu > summary" },
+    { t: "outlookT", x: "outlook", target: "#fs-ol-toggle" },
     { t: "endTitle", x: "endText", target: null }
   ];
-  var STEPS = ALL_STEPS;         // the steps for this showing (set in start)
 
-  // A step may open a panel of the simulator so its part is on screen (its open() hook). The hook returns a function that closes the
-  // panel again (or null when the farmer already had it open); that runs when the step changes or the guide ends.
-  function fsCall(mod, fn) {
-    try { var F = window.FS, o = mod ? F && F[mod] : F, a = Array.prototype.slice.call(arguments, 2); if (o && typeof o[fn] === "function") o[fn].apply(o, a); } catch (e) { /* the part is simply not shown */ }
+  function showSeason() {
+    var active = document.querySelector('.fs-fm-tabs [aria-pressed="true"]');
+    var season = document.querySelector('.fs-fm-tabs [data-t="sim"]');
+    if (!season || active === season) return;
+    season.click();
+    return active ? function () { active.click(); } : null;
   }
-  function openImport() {
-    var b = document.getElementById("fs-imp-btn"), was = !!b && b.getAttribute("aria-expanded") === "true";
-    fsCall("fieldImport", "open", true);
-    return was ? null : function () { fsCall("fieldImport", "open", false); };
-  }
-  function openControls(k) {
-    var box = document.getElementById("fs-ctl-" + k), was = !!box && !box.classList.contains("is-collapsed");
-    fsCall("", "controlsOpen", k, true);
-    return was ? null : function () { fsCall("", "controlsOpen", k, false); };
-  }
-  function openStrip() {
-    var d = document.querySelector("#fs-analysis .fs-strip-fold"), was = !!d && d.open;
-    if (d) d.open = true;
-    return was || !d ? null : function () { d.open = false; };
-  }
-  var closer = null;
-  function closeOpened() { var c = closer; closer = null; if (c) c(); }
 
-  var index = -1;                // -1 = intro, 0.. = steps
-  var open = false;
-  var shownThisVisit = false;    // opened by itself already on this visit
-  var questionsWereOpen = false; // the farm questionnaire has been on screen on this visit
-  var timer = 0;
+  function showResults() {
+    var active = document.querySelector('.fs-side-tabs [aria-selected="true"]');
+    var results = document.getElementById("fs-results-tab");
+    if (!results || active === results) return;
+    results.click();
+    return active ? function () { active.click(); } : null;
+  }
+
+  var closer = null, index = -1, open = false, timer = 0;
+  function closeOpened() { var close = closer; closer = null; if (close) close(); }
+
   var els = {};
   var canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
@@ -177,7 +135,7 @@
     els.text.id = "fsgText";
     els.keys = el("p", "fsg-keys");
 
-    els.close = el("button", "fsg-close", "×");
+    els.close = el("button", "fsg-close", L.stop);
     els.close.type = "button";
     els.close.addEventListener("click", function () { finish(); });
 
@@ -343,8 +301,8 @@
   function start() {
     if (open || !onSimulator()) return;
     build();
-    STEPS = ALL_STEPS.filter(function (s) { return !s.optional || document.querySelector(s.target); });
     open = true;
+    document.getElementById("fs-more-menu").open = false;
     document.body.classList.add("fsg-open");
     els.panel.hidden = false;
     go(-1);
@@ -364,7 +322,8 @@
     document.body.classList.remove("fsg-open");
     els.shade.hidden = els.ring.hidden = els.panel.hidden = true;
     window.scrollTo(0, 0);
-    if (!els.launch.hidden && els.launch.isConnected) els.launch.focus({ preventScroll: true });
+    var more = document.querySelector("#fs-more-menu > summary");
+    if (more && !questionsOpen()) more.focus({ preventScroll: true });
   }
 
   // The simulator is on screen when its farm questionnaire is closed.
@@ -373,25 +332,10 @@
 
   function check() {
     build();
-    if (questionsOpen()) {
-      questionsWereOpen = true;
-      if (open) finish();
-      els.launch.hidden = true;
-      return;
-    }
-    if (!onSimulator()) return;
-    // Put the button in the simulator's top bar, next to "Your farm".
-    var farm = document.getElementById("fs-farm-btn"), header = document.getElementById("fs-header");
-    var home = farm ? farm.parentNode : header;
-    if (home && els.launch.parentNode !== home) {
-      if (farm) home.insertBefore(els.launch, farm); else home.appendChild(els.launch);
-    }
-    els.launch.hidden = false;
-    // Questionnaire first, then this guide, then the simulation: open it when the questions close.
-    if (questionsWereOpen && !shownThisVisit) {
-      shownThisVisit = true;
-      setTimeout(start, 300); // let the simulator finish drawing first
-    }
+    var menu = document.getElementById("fs-more-actions");
+    if (menu && !menu.contains(els.launch)) menu.appendChild(els.launch);
+    els.launch.hidden = !onSimulator();
+    if (questionsOpen() && open) finish();
   }
 
   function init() {

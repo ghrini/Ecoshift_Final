@@ -206,7 +206,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   height: calc(100vh - var(--header-h, 73px));
   height: calc(100dvh - var(--header-h, 73px));
 }
-body.on-sim .site-footer { display: none; }
+body.on-sim .site-footer, body.on-sim .header-cta { display: none; }
 
 /* ---------- Home additions: AI label, data table, honest box ---------- */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

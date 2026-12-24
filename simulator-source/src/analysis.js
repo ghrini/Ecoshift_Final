@@ -13,32 +13,27 @@
   function dateLabel(iso) { return new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); }
   function srcName(key) { var s = D.sources[key]; return s ? s.label : ''; }
 
-  var EXPAND_SVG = '<svg class="ic-expand" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' +
-    '<svg class="ic-collapse" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10h-6V4M4 14h6v6M14 10l7-7M10 14l-7 7"/></svg>';
-
   var listEl, runningEl = null, made = {};
   function chrome() {
-    el.innerHTML = '<div class="fs-panel-head"><h2 class="fs-panel-title">Results</h2><div class="fs-head-right">' +
-      '<button type="button" class="fs-expand" data-expand="Results" aria-label="Expand Results">' + EXPAND_SVG + '</button></div></div>' +
-      '<div class="fs-panel-body" id="fs-analysis-body" aria-live="polite"></div>';
+    el.innerHTML = '<div class="fs-panel-body" id="fs-analysis-body" aria-live="polite"></div>';
     listEl = el.querySelector('#fs-analysis-body');
     listEl.addEventListener('click', function (e) {
       var q = e.target.closest && e.target.closest('.fs-sq');
       if (q) { var y = Number(q.getAttribute('data-year')); focusYear = y; A.setControl('weather.scenario', scenFor(y), 'ui'); A.runSimulation('strip', scen(scenFor(y)).label); return; }
-      var b = e.target.closest && e.target.closest('.fs-linkbtn[data-toggle]'); if (!b) return;
-      var d = b.parentNode.nextElementSibling, open = d.hidden;
-      d.hidden = !open; b.textContent = open ? 'Hide details' : 'Show details'; b.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (open) { var top = d.offsetTop - listEl.offsetTop - 60; if (top > listEl.scrollTop) listEl.scrollTo({ top: top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
     });
   }
-  function scrollEnd() { listEl.scrollTop = listEl.scrollHeight; }
   function addRun(r) {
     if (made[r.runId]) return;
     made[r.runId] = true;
     var empty = listEl.querySelector('.fs-empty'); if (empty) empty.remove();
+    var savedDetails = Array.from(listEl.querySelectorAll('details[open][id]'), function (fold) { return fold.id; });
+    var scroll = listEl.scrollTop;
     var d = document.createElement('div'); d.className = 'fs-msg assistant fs-run-msg'; d.innerHTML = runHtml(r);
-    // Only the latest run is shown, so old numbers never sit next to new ones (the chat keeps the history).
-    listEl.innerHTML = ''; listEl.appendChild(d); listEl.scrollTop = 0; drawStrip(); drawFin();
+    // Results show the latest run. Keep the farmer's place in any details they already opened.
+    listEl.replaceChildren(d);
+    savedDetails.forEach(function (id) { var fold = document.getElementById(id); if (fold) fold.open = true; });
+    drawStrip(); drawFin();
+    if (savedDetails.length) listEl.scrollTop = scroll;
   }
 
   function scen(id) {
@@ -97,6 +92,17 @@
     return rows ? '<ul class="fs-verdicts" aria-label="One line per field">' + rows + '</ul>' : '';
   }
 
+  function fieldBars(fields, all) {
+    if (!all.length) return '';
+    var normal = 100, max = all.reduce(function (n, f) { return Math.max(n, fields[f.id].yieldPctOfNormal); }, normal);
+    return '<h3 class="fs-field-bars-title">Harvest by field</h3><ul class="fs-field-bars" style="--fs-normal-mark:' + (normal / max * 100) + '%">' +
+      all.map(function (f) {
+        var yieldPct = fields[f.id].yieldPctOfNormal;
+        return '<li><span>' + esc(f.name) + '</span><b>' + Math.round(yieldPct) + '%</b>' +
+          '<span class="fs-field-track" aria-hidden="true"><span style="width:' + Math.max(0, yieldPct / max * 100) + '%"></span></span></li>';
+      }).join('') + '</ul>';
+  }
+
   // scenario analysis (scenarios.js): where the numbers come from, and the plan under observed history next to the chosen what-if
   function scenarioBanner(r) { try { return FS.scenarios ? FS.scenarios.runBanner(r) : ''; } catch (e) { return ''; } }
   function scenarioCompare(r) { try { return FS.scenarios ? FS.scenarios.compareHtml(r) : ''; } catch (e) { console.error(e); return ''; } }
@@ -113,20 +119,22 @@
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    // Visible part: ONE short sentence. Everything else sits behind "Show details".
     var oats = all.some(function (f) { return s.fields[f.id].moneyNote; });
-    // group changed fields by plan: "planting corn after corn on North 80 and Creek 40"
-    var groups = [], byPlan = {};
-    changed.forEach(function (f) { var p = r.inputs.crops.plans[f.id]; if (!byPlan[p]) { byPlan[p] = { p: p, x: s.fields[f.id], names: [] }; groups.push(byPlan[p]); } byPlan[p].names.push(esc(f.name)); });
-    var who = groups.length > 2 ? 'your changes on ' + changed.length + ' fields' : joinAnd(groups.map(function (g) { return planPhrase(g.p, g.x) + ' on ' + joinAnd(g.names); }));
-    if (oats) {
-      open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop. Money is not shown while oats is in the plan: the oats price and cost are only rough guesses.';
-    } else if (changed.length && Math.round(delta) !== 0) {
-      open = 'In ' + esc(sc) + ', ' + who + (groups.length > 1 ? ' earn' : ' earns') + ' about ' + money(round10(delta)) + (delta < 0 ? ' less' : ' more') + ' than your current plan.';
-    } else {
-      open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' + (FS.absMoneyOk() ? ' and ' + earns(s.farm.returnTotal) : '') + (changed.length ? ', about the same as your current plan' : '') + '.';
+    open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
+      (!oats && FS.absMoneyOk() ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
+    h = '<p class="fs-sum-line">' + open + '</p>' +
+      '<p class="fs-result-limit">Use past seasons to compare plans. These results do not predict next year’s weather or harvest.</p>' +
+      fieldBars(s.fields, all) +
+      '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
+      scenarioBanner(r);
+    if (oats) h += '<p>Money is unavailable for oats because its prices and costs are rough estimates.</p>';
+    if (!oats && changed.length) {
+      var names = changed.map(function (f) { return planPhrase(r.inputs.crops.plans[f.id], s.fields[f.id]) + ' on ' + esc(f.name); });
+      h += '<p>With ' + joinAnd(names) + ', you ' +
+        (Math.round(delta) === 0 ? 'earn about the same as your current plan' :
+          'earn about ' + money(round10(delta)) + (delta < 0 ? ' less' : ' more') + ' than your current plan') + '.</p>';
     }
-    h = scenarioBanner(r) + '<p class="fs-sum-line">' + open + '</p>' + verdictsHtml(r, all, cur0) + '<details class="fs-fin-d fs-strip-fold"><summary>See All 44 Years</summary><div class="fs-strip-wrap"></div></details>';
+    h += verdictsHtml(r, all, cur0) + '<details id="fs-result-years" class="fs-fin-d fs-strip-fold"><summary>See All 44 Years</summary><div class="fs-strip-wrap"></div></details>';
 
     // Details: plain sentences, a farmer can read them top to bottom.
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -149,7 +157,7 @@
     var ev = (s.events || []).filter(function (e) { return e.type !== 'harvest'; });
     var why = s.why || [], chips = [];
     why.forEach(function (w) { if (w.source && chips.indexOf(w.source) < 0) chips.push(w.source); });
-    h += '<p><button type="button" class="fs-linkbtn" data-toggle="1" aria-expanded="false">Show details</button></p><div class="fs-details-body" hidden><ul class="fs-detail-list">';
+    h += '<ul class="fs-detail-list">';
     all.forEach(function (f) {
       var x = s.fields[f.id], d = Math.round(x.returnVsBaselinePerAcre);
       h += '<li>' + esc(f.name) + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop, ' + (x.moneyNote ? esc(sentence(x.moneyNote)) : perAcre(d) + '.') + '</li>';
@@ -160,9 +168,7 @@
     if (!FS.absMoneyOk()) h += '<li>Dollar totals for the whole farm are not shown here, because the costs are Iowa State budgets; differences between plans are shown instead.</li>';
     if (s.validation && s.validation.text) h += '<li>' + esc(sentence(s.validation.text)) + '</li>';
     if (chips.length) h += '<li>Sources: ' + esc(chips.map(srcName).filter(Boolean).join(', ')) + '.</li>';
-    h += '</ul>';
-    h += '</div>';
-    h += '<div class="fs-fin-wrap"></div>' + scenarioCompare(r);
+    h += '</ul><div class="fs-fin-wrap"></div>' + scenarioCompare(r) + '</div></details>';
     return h;
   }
 
@@ -200,7 +206,7 @@
         label = y + ': about ' + pc + '% of a normal crop' + (cl === 'up' ? ', a good year' : cl === 'down' ? ', a bad year' : '');
         if (pc == null) label = y + ': no result';
       }
-      h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"></button>';
+      h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + y + '</button>';
     });
     h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + '. Olive = $10+ an acre more than your plan · Brown = $10+ less · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
     wrap.innerHTML = h;
@@ -225,7 +231,7 @@
         if (runningEl) return;
         runningEl = document.createElement('p'); runningEl.className = 'fs-running'; runningEl.textContent = 'Running simulation…';
         var empty = listEl.querySelector('.fs-empty'); if (empty) empty.remove();
-        listEl.appendChild(runningEl); scrollEnd();
+        listEl.appendChild(runningEl);
       });
       S.on('field:select', function () { drawStrip(); drawFin(); });
       S.on('sim:done', function (r) { if (runningEl) { runningEl.remove(); runningEl = null; } addRun(r); });
