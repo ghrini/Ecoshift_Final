@@ -578,3 +578,23 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 .valid-fig figcaption { color: var(--muted); line-height: 1.55; margin-top: 10px; font-size: 0.98rem; }
 @media (min-width: 900px) { #tab-details [id] { scroll-margin-top: calc(var(--header-h, 72px) + var(--toc-h, 110px) + 16px); } }
 
+
+/* Longer reading is optional on the site's informational tabs. */
+.readable-panel { font-size: 18px; line-height: 1.55; }
+.readable-panel .band { padding-block: clamp(76px, 8vw, 104px); }
+.readable-panel .kicker { font-size: 14px; line-height: 1.4; }
+.readable-panel :is(.hero-sub, .body-copy, .footnote, .synopsis p, .fig p:not(.fig-label), .split-body dd, .read-more-body) { font-size: 18px; line-height: 1.55; }
+.readable-panel :is(.fig-label, .action-tag, .num, .member-num, .member-label, .lane-label, .step-tag, .role-num, .join-tag, .helper-tag, .farm-open, .strip-month) { font-size: 14px; }
+.readable-panel :is(button, summary, .text-link, .toc-chip, .action-zoom) { min-height: 48px; }
+.readable-panel .text-link { align-items: center; white-space: normal; overflow-wrap: anywhere; }
+.readable-panel .btn-pill { white-space: normal; text-align: center; }
+.readable-panel .solution-kicker { margin-top: 48px; }
+.readable-panel .read-more { margin-block: 20px 0; max-width: 100%; }
+.readable-panel .read-more > summary {
+  width: fit-content; max-width: 100%; padding: 11px 15px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer;
+}
+.readable-panel .read-more > summary:hover { border-color: var(--accent-edge); }
+.readable-panel .read-more-body { padding-top: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.readable-panel .read-more-body > p + p { margin-top: 12px; }
+.readable-panel .action-card .read-more { margin: 10px 0 0; }
