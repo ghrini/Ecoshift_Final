@@ -101,13 +101,23 @@
   });
 
   // The 14 example farms: open that county's farm in the simulator (the frame reloads with ?county=<id>).
-  document.querySelectorAll('.farm-link[data-county]').forEach((a) => {
+  document.querySelectorAll('[data-county]').forEach((a) => {
     a.addEventListener('click', (e) => {
       e.preventDefault();
       const src = frame.dataset.src + '?county=' + encodeURIComponent(a.dataset.county);
+      if (frame.getAttribute('src') !== src || a.hasAttribute('data-reset-example')) {
+        if (loading) loading.hidden = false;
+        frame.setAttribute('src', src);
+      }
       showTab('simulation');
-      if (frame.getAttribute('src') !== src) { if (loading) loading.hidden = false; frame.setAttribute('src', src); }
     });
+  });
+
+  document.querySelector('[data-start-questionnaire]').addEventListener('click', () => {
+    showTab('simulation');
+    const doc = frame.contentDocument;
+    const setup = doc?.getElementById('fs-setup');
+    if (setup?.hidden) doc.getElementById('fs-farm-btn')?.click();
   });
 
   // Project details: the "on this page" chips scroll to their section (the address bar keeps #details).
