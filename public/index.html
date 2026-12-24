@@ -969,12 +969,12 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
     </section>
 
     <!-- ============ TAB 4: ABOUT US ============ -->
-    <section class="tab-panel" id="tab-about" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
+    <section class="tab-panel readable-panel" id="tab-about" role="tabpanel" aria-labelledby="tab-btn-about" hidden>
       <section class="hero hero-small">
         <div class="wrap">
           <h1>About Us</h1>
           <div class="hero-foot">
-            <p class="hero-sub">The three students who built EcoShift<br>for the 2026 NASA Space Apps Challenge.</p>
+            <p class="hero-sub">Meet the three students who built EcoShift for the 2026 NASA Space Apps Challenge.</p>
             <button class="text-link" type="button" data-go="simulation"><span>See</span> What We Built <span aria-hidden="true">&rarr;</span></button>
           </div>
         </div>
@@ -983,15 +983,15 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
       <!-- Who we are -->
       <section class="band">
         <div class="wrap">
-          <p class="kicker">Who We Are</p>
-          <p class="statement"><strong>We built EcoShift for farmers who have to choose before the weather does,</strong> and who deserve to see the evidence for themselves.</p>
+          <h2 class="kicker">Who We Are</h2>
+          <p class="statement">We built EcoShift for farmers who choose what to plant before they know the season’s weather. We want them to see the evidence for themselves.</p>
         </div>
       </section>
 
       <!-- The team -->
       <section class="band">
         <div class="wrap">
-          <p class="kicker">The Team</p>
+          <h2 class="kicker">The Team</h2>
           <div class="team team-3">
             <article class="member">
               <header class="member-head">
@@ -1029,11 +1029,16 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
         <div class="wrap split">
           <h2>What We<br>Stand For</h2>
           <div class="split-body">
+            <p class="lede">Farmers should be able to use EcoShift on their own and check the evidence behind each option.</p>
+            <details class="read-more"><summary id="about-values-read">Read More</summary>
+              <div class="read-more-body">
             <dl class="rows">
               <div><dt>Farmers First</dt><dd>Every screen is written for someone deciding what to plant, often on a phone and often outdoors. If a farmer cannot use it alone, it is not finished.</dd></div>
               <div><dt>Evidence You Can Check</dt><dd>Each option points to a NASA number, a published source or an answer the farmer gave, and anything else is marked as a working value.</dd></div>
               <div><dt>Public Data, Plainly Used</dt><dd>The weather record is NASA's and open to everyone. Our job is to make it readable for the person standing in the field.</dd></div>
             </dl>
+              </div>
+            </details>
           </div>
         </div>
       </section>
@@ -1044,7 +1049,12 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
           <h2>The<br>Challenge</h2>
           <div class="split-body">
             <p class="lede">EcoShift answers "Field Shift: Adapting Farms with NASA Data", a challenge in the 2026 NASA Space Apps Challenge.</p>
+            <p class="body-copy">The challenge asks us to use NASA data and local farm information to help farmers weigh their options.</p>
+            <details class="read-more"><summary id="about-challenge-read">Read More</summary>
+              <div class="read-more-body">
             <p class="body-copy">The challenge asks for a decision-support tool that combines NASA Earth observations with local soil information, crop characteristics and farmer priorities, so farmers can explore rotations that strengthen soil health and adapt to changing conditions. It asks for a tool that supports farmer judgment and local expertise, and never replaces them.</p>
+              </div>
+            </details>
             <a class="text-link" href="https://www.spaceappschallenge.org/2026/challenges/adapting-farms-with-nasa-data/" target="_blank" rel="noopener noreferrer"><span>Read</span> The Challenge <span aria-hidden="true">&rarr;</span></a>
             <a class="text-link" href="https://ecoshift-final-8dsi.vercel.app/" target="_blank" rel="noopener noreferrer"><span>Live Site</span> ecoshift-final-8dsi.vercel.app <span aria-hidden="true">&rarr;</span></a>
             <a class="text-link" href="https://github.com/ghrini/Ecoshift_Final" target="_blank" rel="noopener noreferrer"><span>See</span> Our Code On GitHub <span aria-hidden="true">&rarr;</span></a>
@@ -1055,7 +1065,10 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
       <!-- Data credits -->
       <section class="band" id="credits">
         <div class="wrap">
-          <p class="kicker">Data Credits</p>
+          <h2 class="kicker">Data Credits</h2>
+          <p class="statement">Thank you to the teams and public services behind the weather, soil, harvest and satellite data EcoShift uses.</p>
+          <details class="read-more"><summary id="about-credits-read">Read More</summary>
+            <div class="read-more-body">
           <ul class="credits">
             <li><strong>NASA POWER</strong> (Prediction Of Worldwide Energy Resources), NASA Langley Research Center, daily API v2.10.3, AG community: daily weather built from the NASA GMAO MERRA-2 reanalysis and NASA CERES SYN1deg sunlight. <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">power.larc.nasa.gov</a></li>
             <li><strong>NASA GIBS</strong> (Global Imagery Browse Services), NASA EOSDIS: MODIS Terra 16-day NDVI, layer MODIS_Terra_L3_NDVI_16Day, for the satellite check, and VIIRS (Suomi NPP, NOAA-20) and MODIS (Terra, Aqua) thermal anomaly layers for active fire. <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">earthdata.nasa.gov</a></li>
@@ -1073,6 +1086,8 @@ var ETa = Ks * ETc;                        <span class="c">// water the crop rea
             <li>Address search by <strong>Photon</strong> and <strong>OpenStreetMap contributors</strong> (<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">ODbL</a>).</li>
             <li><strong>US Census</strong> geocoder and <strong>FCC Area API</strong>: finding the farm's county.</li>
           </ul>
+            </div>
+          </details>
         </div>
       </section>
 

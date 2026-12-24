@@ -612,3 +612,6 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
 #tab-details .data-table thead th { font-size: 14px; }
 #tab-details .compare-tag { font-size: 14px; }
 #tab-details :is(.data-box-sub, .art-lede, .art-compare-text > p:not(.art-small)) { font-size: 18px; }
+
+#tab-about .member p:not(.member-label) { font-size: 18px; }
+#tab-about .read-more { margin-bottom: 12px; }
