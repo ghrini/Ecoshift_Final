@@ -5666,6 +5666,11 @@ window.FS = window.FS || {};
   var STOP = ('a an the my me i it is are was be to of on in for with what if about please can you could would will we lets let s show run simulate try test again happens happen does do how that this there then and so just like go make get have want see field fields year season weather by at from now also or but plan plans change changes tell give see look what ok okay yes thanks thank hi hey hello and then well maybe should might may think say seems rather ' +
     'sim simulation scenario case situation condition conditions during when while time next').split(' ');
 
+  function isReplayWord(w) {
+    return /^(?:(?:replay|repeat)(?:s|ed|ing)?|(?:recur|reoccur)(?:s|red|ring)?)$/.test(w) ||
+      (Math.abs(w.length - 8) <= 2 && osa(w, 'reoccurs') <= 2);
+  }
+
   var NUMWORDS = { five: 5, ten: 10, fifteen: 15, twenty: 20, 'twenty five': 25, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, hundred: 100, 'one hundred': 100 };
 
   function tokenize(text) {
@@ -6262,6 +6267,9 @@ window.FS = window.FS || {};
       if (yearHit != null) { scenNotes.push('Only one season runs at a time: I used ' + yearHit + ', not ' + y + '.'); return; }
       yearHit = y;
     });
+    var yearReplay = yearHit != null && (wantsRun || /\b(?:if|suppose|imagine|another)\b/.test(t) ||
+      tk.some(function (x) { return x.k === 'word' && isReplayWord(x.w); }));
+    if (yearReplay) wantsRun = true;
     if (yearHit != null) {
       var named = NAMED().filter(function (s) { return s.year === yearHit; })[0];
       scenId = named ? named.id : 'y' + yearHit;
@@ -6439,16 +6447,20 @@ window.FS = window.FS || {};
     actions.forEach(function (a) { if (a.type === 'setControl') try { setIn(simState, a.path, a.value); } catch (e) { /* ignore */ } });
     var effective = { controls: simState };
     function finish(res) {
+      function unhandledWord(x) {
+        if (x.k !== 'word' || STOP.indexOf(x.w) >= 0 || x.f || x.c) return false;
+        return !yearReplay || !(/^(?:same|stuff|happened|happening|suppose|imagine|had|another|got|farm)$/.test(x.w) || isReplayWord(x.w));
+      }
       // anything in the text that none of the parsers touched is reported, never dropped silently
       var left = [];
       clauses.forEach(function (cl) {
         var any = false, words = [];
-        for (var j = cl[0]; j <= cl[1]; j++) { if (tk[j].used) any = true; else if (tk[j].k === 'word' && STOP.indexOf(tk[j].w) < 0 && !tk[j].f && !tk[j].c) words.push(tk[j].raw); else if (tk[j].k === 'pct' || tk[j].k === 'deg') words.push(tk[j].raw.trim()); }
+        for (var j = cl[0]; j <= cl[1]; j++) { if (tk[j].used) any = true; else if (unhandledWord(tk[j])) words.push(tk[j].raw); else if (tk[j].k === 'pct' || tk[j].k === 'deg') words.push(tk[j].raw.trim()); }
         if (!any && words.length) left.push(words.join(' '));
       });
       if (events.length) res.ai = true;
       // words the rules skipped inside a clause they half-read ("beetles are eating my soybeans on North 80"): the farmer meant more than a setting
-      var stray = tk.filter(function (x) { return !x.used && x.k === 'word' && x.w.length > 2 && STOP.indexOf(x.w) < 0 && !x.f && !x.c; }).length;
+      var stray = tk.filter(function (x) { return !x.used && x.k === 'word' && x.w.length > 2 && unhandledWord(x); }).length;
       if (stray >= 2) res.ai = true;   // floods, pests, hail...: the model cannot run them, so the AI helper answers the farmer's real question
       if (left.length && (parsed || res.actions.length)) { res.reply += (res.reply ? '\n' : '') + 'I could not apply: "' + left.join('"; "') + '".'; res.ai = true; }
       return res;
