@@ -35,17 +35,19 @@
   // own file is left untouched:
   //  - sim-backdrop.css: the dimmed field photo behind the farm questionnaire
   //  - sim-guide.css + sim-guide.js: the guided tutorial available after the questionnaire
-  //  - each visit starts with the questionnaire: a returning farmer sees their saved answers to check
+  //  - opening the Simulation tab starts at the questionnaire welcome, even with saved answers
   const loading = document.getElementById('sim-loading');
+  function openQuestionnaire() {
+    frame.contentWindow?.FS?.farmSetup?.startQuestionnaire?.();
+  }
   frame.addEventListener('load', () => {
     if (loading && frame.getAttribute('src')) loading.hidden = true;
     try {
       const doc = frame.contentDocument;
       if (!doc || doc.getElementById('fieldshift-backdrop')) return;
       const questions = doc.getElementById('fs-setup');
-      const farmButton = doc.getElementById('fs-farm-btn');
       const fromCounty = /[?&]county=/.test(frame.getAttribute('src') || '');   // opened from one of the 14 example farms: go straight to the farm
-      if (!fromCounty && questions && questions.hidden && farmButton) farmButton.click(); // opens the questionnaire at the review of saved answers
+      if (!fromCounty && questions?.hidden) openQuestionnaire();
       const at = (file) => new URL(file, location.href).href;
       const addStyle = (id, file) => {
         const link = doc.createElement('link');
@@ -115,9 +117,7 @@
 
   document.querySelector('[data-start-questionnaire]').addEventListener('click', () => {
     showTab('simulation');
-    const doc = frame.contentDocument;
-    const setup = doc?.getElementById('fs-setup');
-    if (setup?.hidden) doc.getElementById('fs-farm-btn')?.click();
+    openQuestionnaire();
   });
 
   const detailButtons = Array.from(panels.details.querySelectorAll('[data-detail-select]'));

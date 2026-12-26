@@ -291,6 +291,7 @@
   // an imported farm replaces the example, so a welcome screen that is still open closes (Escape then keeps that farm too)
   FS.farmSetup.use = function (setup) { var r = applySetup(setup); if (r.ok) { saveSetup(setup); closePanel(); } return r; };
   FS.farmSetup.blank = function () { return Q().blank(); };
+  FS.farmSetup.startQuestionnaire = function () { openPanel(false, 'welcome'); };
   // the field list's + and − buttons: one field more or less (1 to 4), kept with the farm
   FS.farmSetup.setFieldCount = function (n) {
     var s = clone(FS.farmSetup.setup || exampleSetup()); s.fieldCount = Math.max(1, Math.min(4, Math.round(n)));
