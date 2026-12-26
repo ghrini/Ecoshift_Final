@@ -585,17 +585,14 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px; }
 #tab-details .synopsis { margin-top: 18px; }
 #tab-details .detail-parts {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
-  max-width: 640px; scroll-margin-top: var(--header-h, 72px);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  max-width: 480px; scroll-margin-top: var(--header-h, 72px);
 }
 #tab-details .toc-chip { min-height: 48px; font-size: 14px; }
 #tab-details .detail-parts .toc-chip { justify-content: center; border-radius: 8px; padding-inline: 8px; background: transparent; font-weight: 600; }
 #tab-details .detail-parts .toc-chip[aria-pressed="true"] { background: var(--surface); border-color: var(--accent-edge); color: var(--ecru); }
 #tab-details .detail-jumps { padding-block: 8px 20px; }
 #tab-details .detail-jumps > details { margin-top: 0; }
-@media (max-width: 560px) {
-  #tab-details .detail-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 #tab-details .detail-jumps .toc { gap: 8px; margin: 12px 0 0; }
 #tab-details .read-more-body .wrap { padding-inline: 0; }
 #tab-details .detail-topic { margin-top: 36px; }
@@ -673,3 +670,5 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
 #tab-details .process-caption { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: var(--text); }
 #tab-details .process-diagram .lane-steps li > span:not(.step-tag) { font-size: 18px; }
 #tab-details .chart-takeaway { margin: 12px 0 0; font-size: 18px; line-height: 1.5; color: var(--muted); }
+
+#tab-details #story .stats { margin-block: 28px; }
