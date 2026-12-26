@@ -535,7 +535,7 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 .action-card { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
 .action-card img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--line); background: #000; }
 .action-card figcaption { padding: 20px 22px 22px; color: var(--muted); line-height: 1.5; display: flex; flex-direction: column; gap: 6px; }
-.action-card figcaption strong { color: var(--text); font-size: 1.2rem; font-weight: 600; }
+.action-card figcaption > strong { color: var(--text); font-size: 1.35rem; font-weight: 600; }
 .action-tag { font-family: var(--mono); font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ecru); }
 .nasa-list { list-style: none; margin: 40px 0 28px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 40px; max-width: 1100px; }
 .nasa-list li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; color: var(--muted); line-height: 1.5; }
@@ -564,7 +564,9 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 .readable-panel .band { padding-block: clamp(60px, 6vw, 88px); }
 .readable-panel .hero-small { padding-block: clamp(48px, 9vh, 108px) clamp(30px, 4vw, 48px); }
 .readable-panel .statement { max-width: 56ch; font-size: clamp(1.5rem, 2.65vw, 2.45rem); line-height: 1.25; }
-.readable-panel .kicker { margin-bottom: 16px; color: var(--ecru); font-size: 14px; line-height: 1.4; }
+.readable-panel .kicker { margin-bottom: 16px; color: var(--ecru); font-size: 1.125rem; line-height: 1.4; }
+:where(.readable-panel) h3 { font-size: 1.35rem; }
+.readable-panel .rows dt { font-size: 1.25rem; line-height: 1.35; }
 .readable-panel :is(.hero-sub, .body-copy, .footnote, .synopsis p, .fig p:not(.fig-label), .split-body dd, .read-more-body) { font-size: 18px; line-height: 1.55; }
 .readable-panel :is(.fig-label, .action-tag, .num, .member-num, .member-label, .lane-label, .step-tag, .role-num, .join-tag, .helper-tag, .farm-open, .strip-month) { font-size: 14px; }
 .readable-panel :is(button, summary, .text-link, .toc-chip, .action-zoom) { min-height: 48px; }
@@ -668,6 +670,6 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
 #tab-details .process-reading > details { margin: 0; min-width: 0; }
 #tab-details .process-reading > details[open] { flex-basis: 100%; }
 #tab-details .process-diagram > .lane { margin: 12px 0 0; padding: clamp(14px, 2.5vw, 24px); }
-#tab-details .process-caption { font-size: 18px; font-weight: 600; margin-bottom: 16px; color: var(--text); }
+#tab-details .process-caption { font-size: 1.25rem; font-weight: 600; margin-bottom: 16px; color: var(--text); }
 #tab-details .process-diagram .lane-steps li > span:not(.step-tag) { font-size: 18px; }
 #tab-details .chart-takeaway { margin: 12px 0 0; font-size: 18px; line-height: 1.5; color: var(--muted); }
