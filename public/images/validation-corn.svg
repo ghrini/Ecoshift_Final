@@ -121,9 +121,9 @@
 <circle cx="899.3" cy="134.5" r="2.6" fill="#D3AF7C"/>
 <circle cx="919.6" cy="120.2" r="2.6" fill="#D3AF7C"/>
 <circle cx="940.0" cy="126.4" r="2.6" fill="#D3AF7C"/>
-<text x="16" y="162" fill="#b4b2ac" text-anchor="middle" transform="rotate(-90 16 162)">Harvest, % Of Trend</text>
+<text x="16" y="162" fill="#b4b2ac" text-anchor="middle" transform="rotate(-90 16 162)">Harvest, % Of A Usual Year</text>
 <text x="502" y="340" fill="#b4b2ac" text-anchor="middle">Season</text>
 <line x1="64" x2="88" y1="380" y2="380" stroke="#D3AF7C" stroke-width="1.8"/><circle cx="76" cy="380" r="2.6" fill="#D3AF7C"/><text x="96" y="384" fill="#e8e2d8">Real harvest (USDA NASS, Iowa)</text>
-<line x1="314" x2="338" y1="380" y2="380" stroke="#9E6438" stroke-width="1.8"/><circle cx="326" cy="380" r="2.6" fill="#9E6438"/><text x="346" y="384" fill="#e8e2d8">Model, each season left out of the fitting</text>
-<line x1="654" x2="678" y1="380" y2="380" stroke="#808080" stroke-opacity="0.7" stroke-dasharray="5 4"/><text x="686" y="384" fill="#e8e2d8">100% = yield trend</text>
+<line x1="314" x2="338" y1="380" y2="380" stroke="#9E6438" stroke-width="1.8"/><circle cx="326" cy="380" r="2.6" fill="#9E6438"/><text x="346" y="384" fill="#e8e2d8">EcoShift Estimate (That Year Not Used In Fitting)</text>
+<line x1="654" x2="678" y1="380" y2="380" stroke="#808080" stroke-opacity="0.7" stroke-dasharray="5 4"/><text x="686" y="384" fill="#e8e2d8">100% = A Usual Year (Harvest Trend)</text>
 </svg>

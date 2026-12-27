@@ -67,7 +67,7 @@ On the example farm in Story County, Iowa, the current plan gets about 99% of a 
 <table>
   <tr>
     <td width="50%"><img src="public/images/action-simulation.jpg" alt="Asking a what-if in the simulator"><br><b>Ask a what-if.</b> "What if 2012 happens again?" replays that drought on every field.</td>
-    <td width="50%"><img src="public/images/action-import.jpg" alt="Three imported field outlines"><br><b>Import the field boundaries.</b> GeoJSON or KML; each field gets its own NASA POWER weather, slope and soil.</td>
+    <td width="50%"><img src="public/images/action-import.jpg" alt="The Import Field panel with three imported field outlines"><br><b>Import the field boundaries.</b> GeoJSON or KML; each field gets its own NASA POWER weather, slope and soil.</td>
   </tr>
   <tr>
     <td><img src="public/images/action-conditions.jpg" alt="Advanced near-real-time conditions with warnings on a map"><br><b>Near-real-time conditions.</b> Weather, soil, NASA fire and soil wetness, Sentinel-2 warnings pinned to the field.</td>
@@ -82,7 +82,7 @@ On the example farm in Story County, Iowa, the current plan gets about 99% of a 
 1. Open the [live site](https://ecoshift-final-8dsi.vercel.app/), click **Simulation**, then **Use The Example Farm**.
 2. Play the season, then type **"what if 2012 happens again?"** in the chat. Under the answer, "How This Answer Was Made" lists the helpers that ran.
 3. In **Import your real field** (top of the simulation), click **Iowa sample**: three real field outlines near Ames, Iowa, get their own NASA POWER weather, slope and soil.
-4. Switch the view to **Advanced Near-Real-Time Conditions**: NASA fire detections, NASA soil wetness, Sentinel-2 warnings pinned to the field, then Field Health below.
+4. Switch the view to **Field Conditions** (advanced near-real-time conditions): NASA fire detections, NASA soil wetness, Sentinel-2 warnings pinned to the field, then Field Health below.
 
 ---
 
@@ -238,7 +238,7 @@ sequenceDiagram
   S-->>B: a farm the simulator runs exactly like a built-in county
 ```
 
-<p align="center"><img src="public/images/action-import.jpg" width="820" alt="Three imported field outlines near Ames, Iowa, now running in the simulator."></p>
+<p align="center"><img src="public/images/action-import.jpg" width="820" alt="The Import Field panel with three imported field outlines near Ames, Iowa, now running in the simulator."></p>
 
 - **Weather:** NASA POWER first (`nasaPowerWeather`); only if it does not answer, Copernicus ERA5 / ERA5-Land from Open-Meteo's archive (`farmWeather`). Checked against the built-in Story County data: 869 mm against 867 mm of seasonal rain, and the same ET₀.
 - **Terrain:** the GLO-30 Cloud Optimized GeoTIFF is read with HTTP range requests, only the tiles over the fields, and averaged over every 30 m cell inside each outline.

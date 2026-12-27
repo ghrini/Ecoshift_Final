@@ -135,10 +135,10 @@ function flat(c) { return { irrig: (c.crops && c.crops.irrigation) || 'none', pl
     }, [init, setup || null]);
     for (const step of (pre || [])) {
       if (Array.isArray(step)) await page.evaluate(([p, v]) => FS.actions.setControl(p, v, 'ui'), step);
-      else { await page.fill('#fs-chat-input', step); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(40); }
+      else { await page.evaluate(() => { const t = document.getElementById('fs-chat-tab'), c = document.getElementById('fs-chat'); if (t && c && c.hidden) t.click(); }); await page.fill('#fs-chat-input', step); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(40); }
     }
     const before = await page.evaluate(() => ({ n: FS.store.get().chat.length, runs: FS.store.get().runs.length, c: JSON.parse(JSON.stringify(FS.store.get().controls)) }));
-    await page.fill('#fs-chat-input', phrase); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(40);
+    await page.evaluate(() => { const t = document.getElementById('fs-chat-tab'), c = document.getElementById('fs-chat'); if (t && c && c.hidden) t.click(); }); await page.fill('#fs-chat-input', phrase); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(40);
     const after = await page.evaluate(() => { const S = FS.store.get(); const lastA = S.chat.filter(m => m.role === 'assistant'); return { nItems: (lastA.length && lastA[lastA.length - 1].items || []).length, trace: lastA.length && lastA[lastA.length - 1].trace ? lastA[lastA.length - 1].trace.join(' > ') : '', chat: S.chat.map(m => m.text), runs: S.runs.length, c: JSON.parse(JSON.stringify(S.controls)), field: S.selectedField, xss: window.__xss, err: 0 }; });
     const a = flat(after.c), b = flat(before.c), i0 = flat(JSON.parse(JSON.stringify(init)));
     const replies = after.chat.slice(before.n); const reply = replies.slice(phrase.trim() ? 1 : 0).join(' / ').replace(/\s+/g, ' ');

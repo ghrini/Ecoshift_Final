@@ -95,7 +95,7 @@
   function fieldBars(fields, all) {
     if (!all.length) return '';
     var normal = 100, max = all.reduce(function (n, f) { return Math.max(n, fields[f.id].yieldPctOfNormal); }, normal);
-    return '<h3 class="fs-field-bars-title">Harvest by field</h3><ul class="fs-field-bars" style="--fs-normal-mark:' + (normal / max * 100) + '%">' +
+    return '<h3 class="fs-field-bars-title">Harvest By Field</h3><ul class="fs-field-bars" style="--fs-normal-mark:' + (normal / max * 100) + '%">' +
       all.map(function (f) {
         var yieldPct = fields[f.id].yieldPctOfNormal;
         return '<li><span>' + esc(f.name) + '</span><b>' + Math.round(yieldPct) + '%</b>' +

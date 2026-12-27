@@ -210,7 +210,7 @@ def write_chart(report):
             o.append(f'<line x1="{xs(lo):.1f}" x2="{xs(lo):.1f}" y1="{by + 2}" y2="{by + 8}" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>')
             o.append(f'<line x1="{xs(hi):.1f}" x2="{xs(hi):.1f}" y1="{by + 2}" y2="{by + 8}" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>')
             o.append(f'<text x="{868 if crop == "corn" else 940}" y="{by + 9}" fill="#b4b2ac" text-anchor="end" font-size="11">{t["skill"]:+.2f}</text>')
-    o.append(f'<text x="{(X0 + X1) / 2:.0f}" y="{H - 14}" fill="#b4b2ac" text-anchor="middle">Skill Vs Trend-Only (1 Minus Model Error / Trend-Only Error), Iowa-Fitted Model, No Refit</text>')
+    o.append(f'<text x="{(X0 + X1) / 2:.0f}" y="{H - 14}" fill="#b4b2ac" text-anchor="middle">Right Of 0 = Better Than Following The Usual Harvest Trend (Iowa-Fitted Model, Not Refitted)</text>')
     o.append('</svg>')
     (ROOT.parent / 'public' / 'images' / 'validation-counties.svg').write_text('\n'.join(o) + '\n')
 

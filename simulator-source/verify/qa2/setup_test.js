@@ -169,7 +169,7 @@ async function tabTo(page, id, max = 80) { for (let i = 0; i < max; i++) { if (a
   ok(JSON.parse(st.saved).v === 2 && JSON.parse(st.saved).name === 'Sam' && JSON.parse(st.saved).wont.length === 2, 'answers saved in localStorage');
   ok(!/NaN|undefined|Infinity/.test(st.body), 'no NaN / undefined on the page');
   // advice also lands on the matching card lines: compare shows the current (rye) plan's card with the rye notes and the any-plan notes
-  await page.fill('#fs-chat-input', 'compare'); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const t = document.getElementById('fs-chat-tab'), c = document.getElementById('fs-chat'); if (t && c && c.hidden) t.click(); }); await page.fill('#fs-chat-input', 'compare'); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(500);
   const chatText = await page.textContent('#fs-chat-list');
   ok((chatText.match(/short lease/g) || []).length >= 2 && /Check with your adviser:[^]*short lease: look at this season's result/.test(chatText), 'the lease note is also on the card, under "Check with your adviser"');
   ok(page.errs.length === 0, 'no page errors: ' + page.errs.join('|'));
@@ -199,7 +199,7 @@ async function tabTo(page, id, max = 80) { for (let i = 0; i < max; i++) { if (a
   page = await open(ctx5);
   const o5 = await page.textContent('#fs-chat-list .fs-msg');
   ok(/Based on your answers:/.test(o5) && (o5.match(/\u2022/g) || []).length === 4, 'opening message is capped at 4 lines');
-  await page.fill('#fs-chat-input', 'compare Creek'); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(500);
+  await page.evaluate(() => { const t = document.getElementById('fs-chat-tab'), c = document.getElementById('fs-chat'); if (t && c && c.hidden) t.click(); }); await page.fill('#fs-chat-input', 'compare Creek'); await page.press('#fs-chat-input', 'Enter'); await page.waitForTimeout(500);
   const rye = await page.evaluate(() => { const li = [...document.querySelectorAll('#fs-chat-list .fs-msg:last-child li')].filter(l => /rye/i.test(l.firstChild.textContent))[0]; return li ? li.textContent : ''; });
   ok(/Extra work:[^]*roller-crimping[^]*two passes/.test(rye), 'rye card: Extra work has the sprayer and labor notes');
   ok(/Check with your adviser:[^]*\$37 an acre[^]*grazed in spring[^]*you said maybe|Check with your adviser:[^]*maybe[^]*\$30 an acre/i.test(rye) || (/\$37 an acre/.test(rye) && /grazed in spring/.test(rye) && /said maybe/.test(rye)), 'rye card: budget, animals and cost-share-maybe notes under Check with your adviser');

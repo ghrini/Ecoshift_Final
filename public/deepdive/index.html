@@ -5385,7 +5385,7 @@ window.FS = window.FS || {};
   function fieldBars(fields, all) {
     if (!all.length) return '';
     var normal = 100, max = all.reduce(function (n, f) { return Math.max(n, fields[f.id].yieldPctOfNormal); }, normal);
-    return '<h3 class="fs-field-bars-title">Harvest by field</h3><ul class="fs-field-bars" style="--fs-normal-mark:' + (normal / max * 100) + '%">' +
+    return '<h3 class="fs-field-bars-title">Harvest By Field</h3><ul class="fs-field-bars" style="--fs-normal-mark:' + (normal / max * 100) + '%">' +
       all.map(function (f) {
         var yieldPct = fields[f.id].yieldPctOfNormal;
         return '<li><span>' + esc(f.name) + '</span><b>' + Math.round(yieldPct) + '%</b>' +
@@ -8337,7 +8337,7 @@ window.FS = window.FS || {};
   function render() {
     if (!layer) return;
     var keepScroll = layer.scrollTop;
-    var h = '<div class="fs-fm-top"><p class="fs-fm-where"><b>Advanced Near-Real-Time Conditions</b> on your fields' + (st.at ? ' · checked ' + st.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '') + '</p>' +
+    var h = '<div class="fs-fm-top"><p class="fs-fm-where"><b>Field Conditions</b> (advanced near-real-time conditions) on your fields' + (st.at ? ' · checked ' + st.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '') + '</p>' +
       '<button type="button" class="fs-fm-btn" id="fs-cn-refresh"' + (st.busy ? ' disabled' : '') + '>Check again</button></div>';
     if (st.busy) h += '<div class="fs-fm-busy" role="status"><span class="fs-fm-spin" aria-hidden="true"></span>Reading satellites and weather for your fields… ' + Math.round((Date.now() - st.t0) / 1000) + ' s <span class="fs-fm-faint">(10 to 40 s the first time)</span></div>';
     else if (st.err) h += '<p class="fs-fm-msg fs-fm-err">' + esc(st.err) + '</p>';
@@ -8462,7 +8462,7 @@ window.FS = window.FS || {};
   }
 
   function show(on, bodyEl) {
-    if (!layer && on) { layer = document.createElement('section'); layer.className = 'fs-fm fs-cn'; layer.setAttribute('aria-label', 'Advanced Near-Real-Time Conditions'); bodyEl.appendChild(layer); }
+    if (!layer && on) { layer = document.createElement('section'); layer.className = 'fs-fm fs-cn'; layer.setAttribute('aria-label', 'Field Conditions (Advanced Near-Real-Time Conditions)'); bodyEl.appendChild(layer); }
     if (!layer) return;
     open = on; layer.hidden = !on;
     clearInterval(auto); auto = null;
@@ -8688,7 +8688,7 @@ window.FS = window.FS || {};
     var r = FS.farmSetup.use(setup);
     if (!r.ok) { fail('Your fields could not be set up: ' + (r.error || 'unknown error') + '.'); return; }
     say(report(setup.geo, setup));
-    status('ok', 'Imported. The simulation now runs on your fields; the details are in the chat and the Advanced Near-Real-Time Conditions tab.');
+    status('ok', 'Imported. The simulation now runs on your fields; the details are in the chat and the Field Conditions tab.');
     show();
   }
 
