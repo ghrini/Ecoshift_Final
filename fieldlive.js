@@ -208,7 +208,7 @@ function warningsFor(f, x, now, e5, month, fire, wn) {
   for (const p of (x.cover && x.cover.water) || []) {
     const sz = `about ${acres(p.areaM2)} acres (${p.areaM2.toLocaleString("en-US")} m²)`, hole = p.inside ? null : off(p);
     if (p.kind === "water" && p.inside) add("warn", `Open water, ${sz}, in the ${where(f, p.lon, p.lat)} part of ${name} on ${WCMAP}. Crops can't grow under water, so that patch is better left out of the plan; keeping sprayers, manure and fertiliser back from the water's edge protects it (${us ? "state setbacks are often 30 to 60 m" : "local rules often set a strip of 30 to 60 m"}).`, p, "water", "water");
-    else if (p.kind === "water") add("info", `A pond or stream, ${sz}, ${hole || `just off the ${where(f, p.lon, p.lat)} side of ${name}`}, on ${WCMAP}. Runoff and spray drift from this edge reach it: a grass buffer strip along it keeps the water clean and often qualifies for conservation cost-share.`, p, "water", "water");
+    else if (p.kind === "water") add("info", `A pond or stream, ${sz}, ${hole || `just off the ${where(f, p.lon, p.lat)} side of ${name}`}, on ${WCMAP}. Runoff and spray drift from this edge reach it: a grass buffer strip along it keeps the water clean${us ? " and often qualifies for conservation cost-share" : ""}.`, p, "water", "water");
     else if (p.inside) add("warn", `Wet ground (wetland on ${WCMAP}), ${sz}, in the ${where(f, p.lon, p.lat)} part of ${name}. Expect planting delays there in wet springs; planting it last, or leaving it in grass, saves time and seed.` + (us ? " In US farm programs, draining or cropping a wetland can break the wetland conservation rules: check with your NRCS office first." : " Draining or cropping a wetland is often restricted: check the local rules first."), p, "water", "wetland");
     else add("info", `Wetland, ${sz}, ${hole || `beside the ${where(f, p.lon, p.lat)} side of ${name}`}, on ${WCMAP}. It holds water in wet spells; keep chemicals back from it.`, p, "water", "wetland");
   }
@@ -233,7 +233,7 @@ function warningsFor(f, x, now, e5, month, fire, wn) {
   }
   const zones = (sat.summer && sat.summer.weakZones) || [];
   zones.slice(0, 2).forEach((z) => { const w = add(z.areaM2 >= 10000 ? "warn" : "info", `Weak growth zone from last summer's image (${sat.summer.date}, not today's crop), about ${acres(z.areaM2)} acres, in the ${where(f, z.lon, z.lat)} part of ${name}, ${fromMiddle(f, z.lon, z.lat)}: plants there were much less green (NDVI ${z.ndvi}) than the rest of the field (${sat.summer.ndviMedian}). Possible causes (none confirmed): low fertility, an eroded knoll, compaction or a wet spot. Soil-test this zone on its own.`, z, "crop", "weak"); w.imageDate = sat.summer.date; });
-  if (sat.ground && sat.ground.bareSoilPct >= 60 && (month >= 10 || month <= 4)) add("info", `${name} was ${sat.ground.bareSoilPct}% bare soil on ${sat.ground.date}. Bare soil over winter loses topsoil to wind and water; a cover crop or leaving residue protects it, and the simulator can show what a rye cover crop does for this field.`, null, "soil", null, "satellite_indicator", "walk the field: crop residue can read as bare soil from above");
+  if (sat.ground && sat.ground.bareSoilPct >= 60 && Math.abs(f.center[1]) >= 23.5 && (month >= 10 || month <= 4)) add("info", `${name} was ${sat.ground.bareSoilPct}% bare soil on ${sat.ground.date}. Bare soil over winter loses topsoil to wind and water; a cover crop or leaving residue protects it, and the simulator can show what a rye cover crop does for this field.`, null, "soil", null, "satellite_indicator", "walk the field: crop residue can read as bare soil from above");
   const s = x.fertility;
   if (s) {
     if (s.ph != null && s.ph < 5.8) add("warn", `${name}: the SoilGrids map estimates topsoil pH about ${s.ph} (acidic). Corn and soybeans do best near 6.0 to 7.0; a soil test will say whether and how much lime to spread.`, null, "soil", null, "model_estimate", "a soil test for pH; the map is 250 m wide and only an estimate").soilKey = "ph";
@@ -243,13 +243,13 @@ function warningsFor(f, x, now, e5, month, fire, wn) {
   }
   return W;
 }
-function farmWarnings(now, e5, air, month) {
+function farmWarnings(now, e5, air, month, tropic) {
   // all from the ECMWF weather model, ERA5-Land and CAMS: model estimates, not a gauge on the field
   const W = [], add = (level, text, topic, verify) => W.push(Object.assign({ level, text: verify ? `${text} Check first: ${verify}.` : text, topic: topic || "weather", evidence: "model_estimate" }, verify ? { verify, actionEvidence: "verify_in_field" } : {}));
   if (now) {
     if (now.windKmh >= 16) add("warn", `Wind ${now.windKmh} km/h now (gusts ${now.gustKmh}, weather model): probably too windy for most spraying. Many labels allow about 5 to 16 km/h (3 to 10 mph).`, "weather", "the wind at the sprayer with a handheld meter or a flag");
     else if (now.windKmh != null && now.windKmh < 3) add("info", `Almost no wind (${now.windKmh} km/h): spray can hang in the air and drift on calm, still evenings.`, "weather", "the wind at the sprayer before you spray");
-    if (now.minNext3C != null && now.minNext3C <= 0 && [4, 5, 6, 9, 10].includes(month)) add("warn", `Frost likely: down to ${now.minNext3C} °C in the next 3 days. Young or late crops can be damaged.`, "weather", "your local forecast and a thermometer in the field");
+    if (now.minNext3C != null && now.minNext3C <= 0 && (tropic || [4, 5, 6, 9, 10].includes(month))) add("warn", `Frost likely: down to ${now.minNext3C} °C in the next 3 days. Young or late crops can be damaged.`, "weather", "your local forecast and a thermometer in the field");
     if (now.rhPct >= 90 && now.tempC >= 15 && now.tempC <= 30 && month >= 6 && month <= 9) add("warn", `Humid and warm (${now.rhPct}% humidity, ${now.tempC} °C): good weather for leaf diseases such as gray leaf spot in corn. Scout the lower leaves.`, "weather", "the lower leaves for spots: the weather only says conditions favour disease, not that it is there");
     if (now.soilMoist != null && now.soilMoist >= 0.4) add("warn", `Topsoil is very wet (${Math.round(now.soilMoist * 100)}% water by volume): waiting for it to dry before driving on it keeps the soil from compacting.`, "soil", "the squeeze test on the soil itself: a ball that holds together is too wet to drive on");
     else if (now.soilMoist != null && now.soilMoist < 0.15 && now.rainPast7Mm < 3) add("info", `Topsoil is dry (${Math.round(now.soilMoist * 100)}% water) with ${now.rainPast7Mm} mm of rain in the past week: a good window for field work, and rain will be welcome.`, "soil", "the soil at 2 to 4 inches by hand");
@@ -316,7 +316,7 @@ module.exports = function fieldlive({ readBody, send }) {
       if (FB && FB.skipped) gaps.push("NASA fire check did not answer in time for some of the burn-check days.");
     }
     const WN = wetNow(W, E, PW);
-    const out = {}, warnings = farmWarnings(W, E, A, month);
+    const out = {}, warnings = farmWarnings(W, E, A, month, Math.abs(cy) < 23.5);
     fields.forEach((f, i) => {
       const x = { name: f.name, center: [round(f.center[0], 5), round(f.center[1], 5)],
         fertility: val(rest[i], `SoilGrids for ${f.name}`), cover: val(rest[N + i], `ESA WorldCover for ${f.name}`), terrain: val(rest[2 * N + i], `the Copernicus elevation model for ${f.name}`), satellite: SAT ? SAT.fields[f.id] : null };

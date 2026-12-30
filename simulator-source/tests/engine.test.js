@@ -10,6 +10,7 @@ const SRC = path.join(__dirname, '..', 'src');
 require(path.join(SRC, 'data.js'));
 require(path.join(SRC, 'climate.js'));
 require(path.join(SRC, 'store.js'));
+require(path.join(SRC, 'calendar.js'));
 require(path.join(SRC, 'engine.js'));
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -493,7 +494,7 @@ test('23. setFarm with the defaults gives identical results; another site change
   assert.notEqual(B, A, 'another site must change the results');
   assert.equal(FS.data.farm.fields[0].name, 'North 160'); assert.equal(FS.data.initialControls.crops.plans.north, 'corn'); assert.equal(FS.data.initialControls.crops.trialAcres.north, 160);
   const why = bFirst.summary.why.map((w) => w.text).join(' ');
-  if (!FS.engine.site().validated) assert.match(why, /not checked against its own county's harvests/);
+  if (!FS.engine.site().validated) assert.match(why, /checked against their own USDA harvests/);
   const t2 = process.hrtime.bigint(); run(controls('drought2012')); const laterMs = ms(t2);
   console.log('setFarm: first run after setFarm ms', firstMs.toFixed(0), '| later run ms', laterMs.toFixed(1));
   assert.ok(firstMs < 300, 'first run after setFarm < 300 ms, got ' + firstMs);
@@ -775,4 +776,73 @@ test('37. the presets (as listed in scenarios.js) change the weather as describe
   assert.match(FS.scenarios.compareHtml(r1), /Compare With History/);
   assert.match(FS.scenarios.runBanner(r1), /What-if weather[\s\S]*not a prediction/);
   assert.match(FS.scenarios.runBanner(r0), /Based on real past weather/);
+});
+
+// ---------------------------------------------------------------- a farm's own calendar and country
+// Story County's real series stands in for "a farm's own weather" here: only the calendar and the money rules are under test.
+const ownFarm = (extra) => FS.engine.setFarm(Object.assign({ site: 'story-ia', fields: DEFAULT_FIELDS, climate: FS.data.climate && storyClimate }, extra));
+let storyClimate = null;
+const monthOf = (iso) => +iso.slice(5, 7);
+
+test('38. planting-date hook: northern, southern and tropical defaults, and the rains', () => {
+  const P = FS.calendar.plantingFor;
+  assert.deepEqual(P('corn', 48.4, 1.5), { month: 4, day: 28, basis: 'latitude' });
+  assert.deepEqual(P('soybean', 48.4, 1.5), { month: 5, day: 15, basis: 'latitude' });
+  assert.equal(P('corn', -34, -60).month, 10);
+  assert.equal(P('corn', 10, 0).month, 6); assert.equal(P('corn', -10, -55).month, 11);
+  const dry = 5, wet = 200, mo = (months) => ({ rain: Array.from({ length: 12 }, (_, i) => (months.includes(i + 1) ? wet : dry)), et0: Array(12).fill(120) });
+  assert.deepEqual(P('corn', 30.9, 75.9, mo([7, 8, 9])), { month: 7, day: 15, basis: 'rains' }, 'a monsoon decides the season in the subtropics');
+  assert.equal(P('corn', -12.5, -55.7, mo([10, 11, 12, 1, 2, 3, 4])).month, 10);
+  assert.equal(P('corn', 48.4, 1.5, mo([7, 8, 9])).month, 4, 'never from rain alone at high latitude');
+  assert.equal(FS.calendar.offsetFor({ month: 4, day: 28 }), 0);
+});
+
+test('39. southern hemisphere: the crop year runs over the right months and is named 2011-12', () => {
+  storyClimate = storyClimate || JSON.parse(JSON.stringify(FS.data.climate));
+  // southern weather for the test: the same series half a year later, so summer falls in December to February
+  const south = FS.calendar.shift(JSON.parse(JSON.stringify(storyClimate)), -117); delete south.meta.shiftDays;
+  const turned = FS.calendar.shift(south, -65); delete turned.meta.shiftDays;
+  assert.equal(ownFarm({ lat: -34, lon: -60, us: false, state: 'XX', climate: turned }).ok, true);
+  assert.equal(FS.calendar.seasonName(2011), '2011-12');
+  assert.ok(FS.data.climate.meta.years.length < turned.meta.years.length, 'a season that needs days outside the record is left out');
+  const k = FS.data.climate.meta.shiftDays;
+  assert.equal(FS.data.climate.seasons[2011].tmax[0], turned.seasons[2011].tmax[k], 'the weather is the same real days, turned round');
+  const r = run(controls('typical'));
+  assert.ok([4, 5, 6].includes(monthOf(r.weeks[0].date)), 'the timeline starts in the southern autumn: ' + r.weeks[0].date);
+  const planted = r.weeks.find((w) => Object.values(w.fields).some((f) => f.crop === 'corn' || f.crop === 'soybean'));
+  assert.ok([10, 11, 12].includes(monthOf(planted.date)), 'planting in spring: ' + planted.date);
+  r.summary.events.filter((e) => e.type === 'harvest').forEach((e) => assert.ok([1, 2, 3, 4, 5].includes(monthOf(e.date)), e.date));
+  assert.match(FS.engine.scenario('y2011').label, /^2011-12 season$/);
+  FS.engine.setFarm({ site: 'story-ia', fields: DEFAULT_FIELDS });
+  assert.equal(FS.calendar.shiftDays(), 0);
+  assert.equal(run(controls('typical')).weeks[0].date, '2026-11-16');
+});
+
+test('40. money gate: outside the U.S. there are no dollars and no bushels, and nothing is ranked by money', () => {
+  storyClimate = storyClimate || JSON.parse(JSON.stringify(FS.data.climate));
+  assert.equal(ownFarm({ lat: 48.4, lon: 1.5, us: false, state: 'XX' }).ok, true);
+  const c = controls('typical', 0, 0, 'profit'); c.other.costShare = true; c.crops.irrigation = 'july';
+  const r = run(c);
+  const texts = JSON.stringify([r.summary, FS.engine.compare('creek', c), FS.engine.compare('west', c), FS.engine.finance('creek', c).items.map((x) => x.moneyNote)]);
+  assert.doesNotMatch(texts, /\$\s?\d|bu\/acre|bushel(?!s are not)/);
+  assert.ok(FS.engine.finance('creek', c).items.every((x) => x.moneyHidden && !x.net));
+  assert.ok(FS.engine.seasons('creek', c).current.perAcre.every((v) => v === null));
+  assert.match(r.summary.recommendationNote, /not ranked by money/);
+  FS.engine.setFarm({ site: 'story-ia', fields: DEFAULT_FIELDS });
+  assert.match(JSON.stringify(run(controls('typical')).summary), /bu\/acre/);
+});
+
+test('41. a crop that is not modelled is never treated as corn or soybeans; fields under an acre work', () => {
+  storyClimate = storyClimate || JSON.parse(JSON.stringify(FS.data.climate));
+  const geo = { climate: storyClimate, fields: [{ id: 'north', name: 'Paddy', acres: 0.9, lastCrop: '', otherCrop: 'rice' }, { id: 'creek', name: 'Plot', acres: 0.3, lastCrop: 'corn' }] };
+  assert.equal(FS.engine.setFarm({ site: 'story-ia', geo, lat: 30.9, lon: 75.9, us: false, state: 'XX' }).ok, true);
+  assert.equal(FS.data.farm.fields[1].acres, 0.3);
+  const r = run(controls('typical'));
+  assert.equal(r.summary.fields.north.notModelled, 'rice'); assert.equal(r.summary.fields.north.crop, 'none');
+  assert.equal(r.summary.fields.creek.notModelled, null); assert.ok(r.summary.fields.creek.yieldPctOfNormal > 0);
+  assert.deepEqual(FS.engine.compare('north', controls('typical')), []);
+  assert.equal(FS.engine.seasons('north', controls('typical')), null);
+  assert.ok(!r.summary.events.some((e) => e.fieldId === 'north'));
+  assert.ok(!r.summary.recommendations.some((x) => x.fieldId === 'north'));
+  FS.engine.setFarm({ site: 'story-ia', fields: DEFAULT_FIELDS });
 });

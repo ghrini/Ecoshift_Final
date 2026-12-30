@@ -14,8 +14,16 @@
   function srcName(key) { var s = D.sources[key]; return s ? s.label : ''; }
 
   var listEl, runningEl = null, made = {};
+  // whose data the numbers come from, when it is not the farm's own (app.js): shown above the results
+  function notice() {
+    if (!el) return;
+    var box = el.querySelector('#fs-data-note'), n = FS.dataNotice ? FS.dataNotice() : null;
+    if (!box) return;
+    box.hidden = !n; box.textContent = n ? n.text : ''; box.classList.toggle('is-busy', !!(n && n.busy));
+  }
+  function season(y) { return FS.calendar ? FS.calendar.seasonName(y) : String(y); }
   function chrome() {
-    el.innerHTML = '<div class="fs-panel-body" id="fs-analysis-body" aria-live="polite"></div>';
+    el.innerHTML = '<p id="fs-data-note" class="fs-data-note" role="status" hidden></p><div class="fs-panel-body" id="fs-analysis-body" aria-live="polite"></div>';
     listEl = el.querySelector('#fs-analysis-body');
     listEl.addEventListener('click', function (e) {
       var q = e.target.closest && e.target.closest('.fs-sq');
@@ -56,7 +64,7 @@
   }
   FS.weatherPhrase = function (w) { return scen(w.scenario).phrase + shiftWords(w); };
   // the first line says it in plain words: "a typical year (2011 weather)"
-  function scenarioPhrase(r) { return FS.weatherPhrase(r.inputs.weather).replace(/^a typical season's weather \((\d{4})\)/, 'a normal year (like $1)'); }
+  function scenarioPhrase(r) { return FS.weatherPhrase(r.inputs.weather).replace(/^a typical season's weather \(([\d-]+)\)/, 'a normal year (like $1)'); }
   function round10(n) { return Math.round(Math.abs(n) / 10) * 10; }
   function planName(x) { var t = x.planLabel.replace(/\s*\(current plan\)/, ''); return t.charAt(0).toLowerCase() + t.slice(1); }
 
@@ -71,7 +79,9 @@
   function joinAnd(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   // Outside Iowa the costs are still Iowa State budgets (Iowa land rent, Iowa yields), so a farm-wide dollar total would
   // mislead; differences between plans hold up much better and are still shown.
-  FS.absMoneyOk = function () { try { var st = FS.engine && FS.engine.site && FS.engine.site(); return !st || !st.state || st.state === 'IA'; } catch (e) { return true; } };
+  FS.absMoneyOk = function () { try { var st = FS.engine && FS.engine.site && FS.engine.site(); return !st || (st.us !== false && (!st.state || st.state === 'IA')); } catch (e) { return true; } };
+  // Outside the U.S. there is no price or cost data at all, so no dollars and no bushels are shown, not even differences.
+  FS.moneyOk = function () { try { var st = FS.engine && FS.engine.site && FS.engine.site(); return !st || st.us !== false; } catch (e) { return true; } };
   function earns(tot) { var v = round10(tot); return v < 50 ? 'about breaks even' : tot > 0 ? 'makes about ' + money(v) + ' after costs' : 'loses about ' + money(v) + ' after costs'; }
 
   // One line per field in farmer words, from the same past-season table the strip uses: "North 80: keep soybeans · worst season 87% of normal"
@@ -87,7 +97,7 @@
       if (worst == null) return;
       var keep = !plan || plan === cur0[f.id];
       var what = keep ? (CROP_OF[cur0[f.id]] || 'your plan') : 'trying ' + (PLAN_SHORT[plan] || 'a new plan');
-      rows += '<li><b>' + esc(f.name) + '</b> (' + esc(what) + '): in its worst year (' + wy + ') it made <span title="The worst of the ' + data.years.length + ' past seasons">' + Math.round(worst) + '% of a normal crop</span>.</li>';
+      rows += '<li><b>' + esc(f.name) + '</b> (' + esc(what) + '): in its worst year (' + season(wy) + ') it made <span title="The worst of the ' + data.years.length + ' past seasons">' + Math.round(worst) + '% of a normal crop</span>.</li>';
     });
     return rows ? '<ul class="fs-verdicts" aria-label="One line per field">' + rows + '</ul>' : '';
   }
@@ -109,7 +119,9 @@
 
   function runHtml(r) {
     var s = r.summary, delta = s.farm.returnVsBaselineTotal, cur0 = D.initialControls.crops.plans;
-    var all = D.farm.fields.filter(function (f) { return s.fields[f.id]; });
+    var every = D.farm.fields.filter(function (f) { return s.fields[f.id]; });
+    var skipped = every.filter(function (f) { return s.fields[f.id].notModelled; }), all = every.filter(function (f) { return !s.fields[f.id].notModelled; });
+    var skippedLine = skipped.length ? '<p class="fs-result-limit">' + skipped.map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].notModelled) + ', not modelled yet.'; }).join(' ') + ' Only corn and soybeans are modelled.</p>' : '';
     // a field counts as "changed" only if its plan differs AND some acres are actually tried
     var changed = all.filter(function (f) { return r.inputs.crops && r.inputs.crops.plans[f.id] !== cur0[f.id] && s.fields[f.id].trialAcres !== 0; });
     var sc = scenarioPhrase(r), open, h, tot = 0, ac = 0;
@@ -119,24 +131,26 @@
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    var oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
-    var moneyLimit = oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
+    var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
+    var moneyLimit = !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
+      oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
       !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
-    open = 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
+    open = !all.length ? 'None of these fields is corn or soybeans, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
       (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
     h = '<p class="fs-sum-line">' + open + '</p>' +
-      '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' +
+      '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
+      (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
-    if (oats) h += '<p>Money is unavailable for oats because its prices and costs are rough estimates.</p>';
+    if (oats && us) h += '<p>Money is unavailable for oats because its prices and costs are rough estimates.</p>';
     if (!oats && changed.length) {
       var names = changed.map(function (f) { return planPhrase(r.inputs.crops.plans[f.id], s.fields[f.id]) + ' on ' + esc(f.name); });
       h += '<p>With ' + joinAnd(names) + ', you ' +
         (Math.round(delta) === 0 ? 'earn about the same as your current plan' :
           'earn about ' + money(round10(delta)) + (delta < 0 ? ' less' : ' more') + ' than your current plan') + '.</p>';
     }
-    h += verdictsHtml(r, all, cur0) + '<details id="fs-result-years" class="fs-fin-d fs-strip-fold"><summary>See All 44 Years</summary><div class="fs-strip-wrap"></div></details>';
+    h += verdictsHtml(r, all, cur0) + '<details id="fs-result-years" class="fs-fin-d fs-strip-fold"><summary>See All ' + ((D.climate && D.climate.meta && D.climate.meta.years.length) || 44) + ' Years</summary><div class="fs-strip-wrap"></div></details>';
 
     // Details: plain sentences, a farmer can read them top to bottom.
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -167,7 +181,7 @@
     var seen = {};
     ev.forEach(function (e) { var t = plainEvent(e); if (t && !seen[t] && Object.keys(seen).length < 6) { seen[t] = 1; h += '<li>' + esc(t) + '</li>'; } });
     why.forEach(function (w) { h += '<li>' + esc(sentence(w.text)) + '</li>'; });
-    if (!FS.absMoneyOk()) h += '<li>Dollar totals for the whole farm are not shown here, because the costs are Iowa State budgets; differences between plans are shown instead.</li>';
+    if (us && !FS.absMoneyOk()) h += '<li>Dollar totals for the whole farm are not shown here, because the costs are Iowa State budgets; differences between plans are shown instead.</li>';
     if (s.validation && s.validation.text) h += '<li>' + esc(sentence(s.validation.text)) + '</li>';
     if (chips.length) h += '<li>Sources: ' + esc(chips.map(srcName).filter(Boolean).join(', ')) + '.</li>';
     h += '</ul><div class="fs-fin-wrap"></div>' + scenarioCompare(r) + '</div></details>';
@@ -188,7 +202,7 @@
     try { if (FS.engine && FS.engine.seasons) data = FS.engine.seasons(fid, r.inputs); } catch (e) { console.error(e); }
     if (!data || !data.years || !data.years.length || !data.current) { wrap.innerHTML = ''; return; }
     var f = D.farm.fields.filter(function (x) { return x.id === fid; })[0], name = f ? f.name : 'this field';
-    var diff = data.plan && data.plan.plan !== data.current.plan && data.diffPerAcre && data.diffPerAcre.some(function (v) { return v != null; });
+    var diff = FS.moneyOk() && data.plan && data.plan.plan !== data.current.plan && data.diffPerAcre && data.diffPerAcre.some(function (v) { return v != null; });
     var sel = yearOf(r.inputs.weather.scenario), n = data.years.length;
     var planName = PLAN_SHORT[data.plan && data.plan.plan] || 'your plan';
     var h = '<div class="fs-strip" role="group" aria-label="Past seasons on ' + esc(name) + '">';
@@ -196,19 +210,19 @@
       var cl, label, pct = data.plan && data.plan.pct ? data.plan.pct[i] : (data.current.pct || [])[i];
       if (diff) {
         var d = data.diffPerAcre[i];
-        if (d == null) { cl = 'none'; label = y + ': money is not shown for this plan'; }
+        if (d == null) { cl = 'none'; label = season(y) + ': money is not shown for this plan'; }
         else {
           var amt = Math.round(Math.abs(d));
           cl = d >= 10 ? 'up' : d <= -10 ? 'down' : 'same';
-          label = y + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + amt + ' per acre ' + (d > 0 ? 'more' : 'less') + ' than your current plan');
+          label = season(y) + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + amt + ' per acre ' + (d > 0 ? 'more' : 'less') + ' than your current plan');
         }
       } else {
         var pc = pct == null ? null : Math.round(pct);
         cl = pc == null ? 'none' : pc >= 105 ? 'up' : pc <= 90 ? 'down' : 'same';
-        label = y + ': about ' + pc + '% of a normal crop' + (cl === 'up' ? ', a good year' : cl === 'down' ? ', a bad year' : '');
-        if (pc == null) label = y + ': no result';
+        label = season(y) + ': about ' + pc + '% of a normal crop' + (cl === 'up' ? ', a good year' : cl === 'down' ? ', a bad year' : '');
+        if (pc == null) label = season(y) + ': no result';
       }
-      h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + y + '</button>';
+      h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + season(y) + '</button>';
     });
     h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + '. Olive = $10+ an acre more than your plan · Brown = $10+ less · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
     wrap.innerHTML = h;
@@ -224,8 +238,10 @@
   }
 
   FS.analysis = {
+    notice: notice,
     mount: function (mountEl) {
       el = mountEl; chrome(); if (FS.finUI) FS.finUI.bind(listEl);
+      notice();
       var runs = S.get().runs;
       if (!runs.length) listEl.innerHTML = '<p class="fs-empty">Press Run Simulation to see your results.</p>';
       runs.forEach(addRun);

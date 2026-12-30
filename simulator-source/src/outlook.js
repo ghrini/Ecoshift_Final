@@ -66,8 +66,20 @@
     return out;
   }
 
+  // ---------------------------------------------------------------- where the farm is: rules, wording and money depend on it
+  // lat and U.S. or not, and the month the farm's main crop goes in (April for a northern county example)
+  function ground() {
+    var w = where(), e = FS.engine && FS.engine.site ? FS.engine.site() : {}, us = !FS.moneyOk || FS.moneyOk();
+    var plant = e.own && e.plant ? e.plant.month : FS.calendar.plantingFor('corn', w.lat, w.lon).month;
+    return { lat: w.lat, us: us, plant: plant, tropic: Math.abs(w.lat) < 23.5 };
+  }
+  function modelStart() { var d = new Date(FS.calendar.realTime(Date.UTC(2026, 10, 16))); return d.toISOString().slice(5, 10); }
+  // false when the past seasons behind the harvest table are not from the farm's own area
+  function ownHistory() { return !(FS.dataNotice && FS.dataNotice()); }
+
   // ---------------------------------------------------------------- warnings (fixed rules)
-  function warnings(days) {
+  function warnings(days, at) {
+    var g = at || ground();
     var W = [];
     function add(kind, title, text, hit) {
       var first = hit[0];
@@ -81,12 +93,14 @@
       if (cur.length >= minLen) res.push(cur);
       return res;
     }
-    var grow = function (d) { var m = month(d.date); return m >= 4 && m <= 10; };
-    var frost = days.filter(function (d) { return grow(d) && ok(d.tmin) && d.tmin <= 0; });
+    // the growing months run from the planting month for six months (April to October for a northern farm); in the tropics any frost counts
+    var since = function (d) { return (month(d.date) - g.plant + 12) % 12; };
+    var grow = function (d) { return since(d) <= 6; };
+    var frost = days.filter(function (d) { return (g.tropic || grow(d)) && ok(d.tmin) && d.tmin <= 0; });
     if (frost.length) add('frost', 'Frost in the growing season', 'Lows at or below 0 °C on ' + frost.length + ' day' + (frost.length > 1 ? 's' : '') + ' from ' + fmt(frost[0].date) + ' (coldest ' + r1(Math.min.apply(null, frost.map(function (d) { return d.tmin; }))) + ' °C). Protect emerged or unfinished crops.', frost);
     var heat = days.filter(function (d) { return ok(d.tmax) && d.tmax >= 35; });
     if (heat.length) add('heat', 'Heat', 'Highs of 35 °C or more on ' + heat.length + ' day' + (heat.length > 1 ? 's' : '') + ' from ' + fmt(heat[0].date) + '. Hot days at flowering cost the most yield.', heat);
-    runs(function (d) { var m = month(d.date); return m >= 5 && m <= 9 && ok(d.rain) && d.rain < 2; }, 10).forEach(function (r) {
+    runs(function (d) { return since(d) >= 1 && since(d) <= 5 && ok(d.rain) && d.rain < 2; }, 10).forEach(function (r) {
       add('dry', 'Dry spell', r.length + ' days in a row with under 2 mm of rain (' + when(r) + ').', r);
     });
     var heavy = days.filter(function (d) { return ok(d.rain) && d.rain >= 25; });
@@ -104,12 +118,12 @@
     var snow = days.filter(function (d) { return ok(d.snow) && d.snow >= 5; });
     if (snow.length) add('snow', 'Snow', 'Snowfall of 5 cm or more on ' + snow.length + ' day' + (snow.length > 1 ? 's' : '') + ' from ' + fmt(snow[0].date) + ' (most ' + r0(Math.max.apply(null, snow.map(function (d) { return d.snow; }))) + ' cm in a day).', snow);
     runs(function (d) { return ok(d.tmax) && d.tmax < 0; }, 3).forEach(function (r) {
-      add('freeze', 'Ground freezing', r.length + ' days in a row with highs below 0 °C (' + when(r) + '): the top soil will freeze. Finish fall tillage and fall nitrogen before then.', r);
+      add('freeze', 'Ground freezing', r.length + ' days in a row with highs below 0 °C (' + when(r) + '): the top soil will freeze.' + (g.us && g.lat >= 35 ? ' Finish fall tillage and fall nitrogen before then.' : ' Finish field work before then.'), r);
     });
     var cold = days.filter(function (d) { return ok(d.tmin) && d.tmin <= -18; });
     if (cold.length) add('cold', 'Extreme cold', 'Lows of −18 °C or colder from ' + fmt(cold[0].date) + ' (coldest ' + r1(Math.min.apply(null, cold.map(function (d) { return d.tmin; }))) + ' °C). Livestock need shelter, bedding and open water.', cold);
-    // fall nitrogen: the first 5-day stretch (Sep-Dec) whose average temperature is under 10 °C
-    for (var k = 0; k + 4 < days.length; k++) {
+    // fall nitrogen: the first 5-day stretch (Sep-Dec) whose average temperature is under 10 °C. A U.S. Midwest practice, so only there and north of it.
+    for (var k = 0; g.us && g.lat >= 35 && k + 4 < days.length; k++) {
       var five = days.slice(k, k + 5); if (!five.every(function (d) { var m = month(d.date); return (m >= 9 || m === 12) && ok(d.tmax) && ok(d.tmin); })) continue;
       var avg = five.reduce(function (a, d) { return a + (d.tmax + d.tmin) / 2; }, 0) / 5;
       if (avg < 10) { add('nitrogen', 'Cool enough for fall nitrogen', 'From ' + fmt(five[0].date) + ' the 5-day average air temperature is ' + r1(avg) + ' °C, under 10 °C. Check that soil at 4 inches stays below 10 °C (50 °F) before fall anhydrous, and use a stabilizer.', five); break; }
@@ -132,11 +146,13 @@
     model = null;
     if (!data || !FS.engine || !FS.engine.outlook) return;
     try {
-      var o = FS.engine.outlook(modelDays()), year = new Date(t(data.seasonStart)).getUTCFullYear() + 1;
+      var o = FS.engine.outlook(modelDays()), year = new Date(t(data.seasonStart) - FS.calendar.shiftDays() * DAY).getUTCFullYear() + 1;
       model = { year: year, days: o.days || 0, fields: o.normal.map(function (n, i) {
         var f = o.outlook[i], grain = n.crop === 'corn' || n.crop === 'soybean' || n.crop === 'oats';
         var nm = quant(n.bu, 0.5), om = quant(f.bu, 0.5);
-        return { name: n.name, acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, normal: nm, med: om, p10: quant(f.bu, 0.1), p90: quant(f.bu, 0.9),
+        var bu = !FS.moneyOk || FS.moneyOk();   // outside the U.S.: percent of a normal crop, never bushels
+        if (!bu) { nm = quant(n.pct, 0.5); om = quant(f.pct, 0.5); }
+        return { name: n.name, acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
                  pct: nm > 0 ? (om - nm) / nm * 100 : null };
       }) };
     } catch (e) { console.error('[Field Shift] outlook model failed:', e); model = { error: 'The simulator could not replay the seasons with these days.' }; }
@@ -148,9 +164,12 @@
     var key = 'fieldshift.outlooknote.' + data.today + '.' + w.lat.toFixed(2) + ',' + w.lon.toFixed(2) + '.' + (model.fields || []).map(function (f) { return f.plan; }).join('|');
     try { var c = sessionStorage.getItem(key); if (c) { note = JSON.parse(c); render(); return; } } catch (e) { /* no storage: ask again */ }
     var my = seq, body = {
-      place: w.label, today: data.today, season: model.year,
+      place: w.label, today: data.today, season: model.year, us: !FS.moneyOk || FS.moneyOk(),
       warnings: warnList.map(function (x) { return { title: x.title, text: x.text, estimate: x.est }; }),
-      harvest: (model.fields || []).filter(function (f) { return f.grain; }).map(function (f) { return { field: f.name, plan: f.plan, crop: f.crop, normalBu: f.normal && r0(f.normal), withForecastBu: f.med && r0(f.med), changePct: f.pct != null ? r1(f.pct) : null }; }),
+      harvest: !ownHistory() ? [] : (model.fields || []).filter(function (f) { return f.grain; }).map(function (f) {
+        var o = { field: f.name, plan: f.plan, crop: f.crop, changePct: f.pct != null ? r1(f.pct) : null }, bu = !FS.moneyOk || FS.moneyOk();
+        o[bu ? 'normalBu' : 'normalPctOfNormalCrop'] = f.normal && r0(f.normal); o[bu ? 'withForecastBu' : 'withForecastPct'] = f.med && r0(f.med); return o;
+      }),
       next30: strip().map(function (d) { return { date: d.date, tmax: d.tmax, tmin: d.tmin, rain: d.rain, estimate: d.est }; })
     };
     fetch(base + '/api/outlooknote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -215,24 +234,28 @@
   }
   function harvestHTML() {
     if (!model) return '';
+    if (!ownHistory()) return '<p class="fs-ol-faint">The next-harvest table is left out: the past seasons behind it are not from your farm\'s area.</p>';
     if (model.error) return '<p class="fs-ol-err">' + esc(model.error) + '</p>';
-    var m0 = month(data.today), early = m0 >= 10 || m0 <= 2;
+    var m0 = FS.calendar.modelMonth(month(data.today)), early = m0 >= 10 || m0 <= 2;
+    var unit = !FS.moneyOk || FS.moneyOk() ? 'Bushels per acre.' : 'Percent of a normal crop on your farm.';
+    var yn = FS.calendar.seasonName(model.year);
+    function none(f) { return f.other ? esc(f.other) + ' is not modelled yet' : 'No grain harvest on this plan'; }
     var nY = (FS.data.climate.meta.years || []).length;
     if (early) {   // before planting the model does not let these days change the harvest, so no "change" column is shown
       var rowsE = model.fields.map(function (f) {
-        if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="2">No grain harvest on this plan</td></tr>';
+        if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="2">' + none(f) + '</td></tr>';
         return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td></tr>';
       }).join('');
-      return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + model.year + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' Bushels per acre.</p>' +
+      return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
         '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">Range (10th–90th)</th></tr></thead><tbody>' + rowsE + '</tbody></table></div>' +
-        '<p class="fs-ol-plain">Plainly: these 30 days come before planting. In this model, weather before spring does not change the ' + model.year + ' harvest (each season starts from the same spring soil water), so this table is the spread of all ' + nY + ' past seasons on your current plan, not a forecast. Check back in spring.</p></details>';
+        '<p class="fs-ol-plain">Plainly: these 30 days come before planting. In this model, weather before planting does not change the ' + yn + ' harvest (each season starts from the same soil water), so this table is the spread of all ' + nY + ' past seasons on your current plan, not a forecast. Check back after planting.</p></details>';
     }
     var rows = model.fields.map(function (f) {
-      if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="4">No grain harvest on this plan</td></tr>';
+      if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="4">' + none(f) + '</td></tr>';
       var pr = f.pct == null ? null : r1(f.pct), pc = pr == null ? '–' : (pr > 0 ? '+' : pr < 0 ? '−' : '') + Math.abs(pr) + '%';
       return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.med) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
     }).join('');
-    return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + model.year + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' Bushels per acre.</p>' +
+    return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
       '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">With these 30 days (median)</th><th scope="col">Range (10th–90th)</th><th scope="col">Change</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<p class="fs-ol-plain">Only these 30 days are known; the rest of the season comes from replaying every past season (' + nY + ' of them), which is where most of the range comes from.' +
       ' Each field keeps its current plan. Days 17–30 are a rough average of many forecasts, so a single frost, heat wave or downpour on those days will not show.</p></details>';
@@ -272,12 +295,13 @@
     return li.length ? '<ul class="fs-ol-sum">' + li.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '';
   }
   function sourcesHTML(w) {
-    var C = FS.data.climate, ys = (C && C.meta && C.meta.years) || [], loc = FS.engine && FS.engine.site ? FS.engine.site().local : null, site = (FS.farmSetup && FS.farmSetup.site) || {};
+    var C = FS.data.climate, ys = (C && C.meta && C.meta.years) || [];
     var li = (data.sources || []).filter(Boolean).map(function (s) { return '<li>' + esc(s) + '</li>'; });
     if (data.obsGap) li.push('<li>' + esc(data.obsGap) + '</li>');
-    li.push('<li>Normals: the mean of NASA POWER daily weather, ' + (ys.length ? ys[0] + '–' + ys[ys.length - 1] : '') + ', for ' + esc(site.name || 'the county') + (loc ? ', shifted month by month to your farm (NASA POWER climatology)' : '') + '.</li>');
-    li.push('<li>Harvest: the Field Shift crop model' + (loc ? ' fitted to your farm (not checked against your own harvests)' : '') + '; yields measured against the farm\'s normal of ' + r0(FS.data.economics.normalYield.corn) + ' bu corn and ' + r0(FS.data.economics.normalYield.soybean) + ' bu soybeans. Only Story County, Iowa was checked against real harvests.</li>');
-    li.push('<li>Warnings: fixed rules applied to the numbers above (frost in the growing season, heat, dry spell, heavy rain, strong gusts, snow, frozen ground, extreme cold, cool enough for fall nitrogen), not official alerts. Check the National Weather Service for watches and warnings.</li>');
+    var g = ground();
+    li.push('<li>Normals: the mean of the daily weather, ' + (ys.length ? ys[0] + '–' + ys[ys.length - 1] : '') + ', behind these results. ' + esc(FS.sourcesLine ? FS.sourcesLine() : '') + '.</li>');
+    li.push('<li>Harvest: the Field Shift crop model' + (!FS.moneyOk || FS.moneyOk() ? '; yields measured against a normal crop of ' + r0(FS.data.economics.normalYield.corn) + ' bu corn and ' + r0(FS.data.economics.normalYield.soybean) + ' bu soybeans' : '; yields as a percent of a normal crop on your farm') + '. ' + esc(FS.engine.checkText()) + '</li>');
+    li.push('<li>Warnings: fixed rules applied to the numbers above (frost, heat, dry spell, heavy rain, strong gusts, snow, frozen ground, extreme cold' + (g.us && g.lat >= 35 ? ', cool enough for fall nitrogen' : '') + '), not official alerts. Check ' + (g.us ? 'the National Weather Service' : 'your national weather service') + ' for watches and warnings.</li>');
     return '<details class="fs-fold fs-ol-details"><summary>Where These Numbers Come From</summary><ul class="fs-ol-src">' + li.join('') + '</ul></details>';
   }
 
@@ -297,14 +321,14 @@
   // ---------------------------------------------------------------- public
   function refresh() {
     if (!el || !opened) return;
-    var w = where(), key = w.lat.toFixed(3) + ',' + w.lon.toFixed(3), base = apiBase();
+    var w = where(), key = w.lat.toFixed(3) + ',' + w.lon.toFixed(3) + ',' + modelStart(), base = apiBase();
     seq++; note = null; noteErr = null;
     if (!base || !isFinite(w.lat) || !isFinite(w.lon)) { data = null; render(); return; }
     if (data && key === dataKey) {   // same spot: only the model (the farm or its fit changed)
       runModel(); render(); getNote(w); return;
     }
     var my = seq; data = null; err = null; loading = true; dataKey = key; render();
-    fetch(base + '/api/outlook?lat=' + w.lat.toFixed(4) + '&lon=' + w.lon.toFixed(4))
+    fetch(base + '/api/outlook?lat=' + w.lat.toFixed(4) + '&lon=' + w.lon.toFixed(4) + (FS.calendar.shiftDays() ? '&start=' + modelStart() : ''))
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (my !== seq) return;

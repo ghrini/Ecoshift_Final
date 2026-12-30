@@ -51,6 +51,24 @@
       blurb: '2 °C warmer, 10% less rain and 50% bigger swings between wet and dry stretches.',
       basis: 'Assumed. Illustrative, not a projection: a hotter, drier, more erratic season for stress testing. Yield loss from warming: Zhao et al. 2017 (corn 7.4%, soybeans 3.1% per °C, no CO2 gain or adaptation).' }
   ];
+  // A farm outside the U.S. Corn Belt (or on a shifted calendar) has its own drought years and season: the words follow it.
+  function ownWorld() { var e = FS.engine && FS.engine.site ? FS.engine.site() : null; return !!(e && e.own && (e.us === false || FS.calendar.shiftDays())); }
+  function yearOf(id, dflt) { var s = (D.weatherScenarios || []).filter(function (q) { return q.id === id; })[0]; return s && s.year ? s.year : dflt; }
+  function words(p) {
+    var ys = (D.climate && D.climate.meta && D.climate.meta.years) || [], span = ys.length ? ys[0] + '-' + ys[ys.length - 1] : '1982-2025', blurb = p.blurb, basis = p.basis, years = p.years;
+    if (p.id === 'baseline') blurb = 'All ' + (ys.length || 44) + ' observed seasons (' + span + '), exactly as they happened. Nothing is changed.';
+    if (p.id === 'drought') {
+      years = [yearOf('drought1988', 1988), yearOf('drought2012', 2012)];
+      if (ownWorld()) {
+        var a = FS.calendar.seasonName(years[0]), b = FS.calendar.seasonName(years[1]);
+        blurb = 'Two of the driest seasons in this farm\'s record (' + a + ' and ' + b + '), replayed as they happened.';
+        basis = 'Observed: the ' + a + ' and ' + b + ' seasons of daily weather at your farm.';
+      } else if (FS.moneyOk && !FS.moneyOk()) basis = 'Observed: the 1988 and 2012 seasons.';
+    }
+    if (ownWorld() && p.kind === 'assumed') basis = 'Assumed. An illustrative stress test, not a projection for where you farm.' + (p.id === 'combined' ? ' Yield loss from warming: Zhao et al. 2017.' : '');
+    if (ownWorld() && p.id === 'heat') blurb = '1 °C warmer, and mid-season days that reach 30 °C or more get another 3 °C, so very hot days become more common.';
+    return { blurb: blurb, basis: basis, years: years };
+  }
   function byId(id) { return PRESETS.filter(function (p) { return p.id === id; })[0] || null; }
   var SAME = ['scenario', 'tempShift', 'rainChange', 'rainSwing', 'hotDays'];
   function num(v) { return Number(v) || 0; }
@@ -100,7 +118,7 @@
   function stats(s, avg) {
     var t = avg ? mean : median, wi = 0;
     s.pct.forEach(function (v, i) { if (v < s.pct[wi]) wi = i; });
-    return { typPct: t(s.pct), typUsd: t(s.usd), worstPct: s.pct[wi], worstUsd: s.usd[wi], worstYear: s.years[wi], n: s.years.length };
+    return { typPct: t(s.pct), typUsd: t(s.usd), worstPct: s.pct[wi], worstUsd: s.usd[wi], worstYear: FS.calendar.seasonName(s.years[wi]), n: s.years.length };
   }
   var cmpCache = { key: '', val: null };
   // returns null when the weather has nothing assumed and no drought preset (nothing to compare), else { base, scen, preset, moneyOk }
@@ -116,7 +134,7 @@
       var base = series(bc); if (!base) return null;
       var sc, avg = false, label = p ? p.name : 'Your what-if';
       if (p && p.id === 'drought') {
-        var idx = p.years.map(function (y) { return base.years.indexOf(y); }).filter(function (i) { return i >= 0; });
+        var idx = words(p).years.map(function (y) { return base.years.indexOf(y); }).filter(function (i) { return i >= 0; });
         if (!idx.length) return null;
         sc = pick(base, idx); avg = true;
       } else sc = series(controls);
@@ -150,10 +168,10 @@
     var h = '<div class="fs-scn-head"><span class="fs-scn-title" id="fs-scn-title">Try Different Weather</span><span class="fs-scn-state" aria-live="polite"></span></div>' +
       '<div class="fs-scn-list" role="group" aria-labelledby="fs-scn-title">';
     PRESETS.forEach(function (p) {
-      h += '<button type="button" class="fs-scn-btn" data-preset="' + p.id + '" aria-pressed="false" title="' + esc(p.name + ': ' + p.blurb) + '">' + esc(p.short || p.name) + '</button>';
+      h += '<button type="button" class="fs-scn-btn" data-preset="' + p.id + '" aria-pressed="false" title="' + esc(p.name + ': ' + words(p).blurb) + '">' + esc(p.short || p.name) + '</button>';
     });
     h += '</div><details class="fs-scn-det"><summary>What These Mean</summary><ul class="fs-scn-src">' +
-      PRESETS.map(function (p) { return '<li><b>' + esc(p.short || p.name) + '</b> (' + esc(p.name) + '). ' + esc(p.blurb) + ' <i>' + esc(p.basis) + '</i></li>'; }).join('') +
+      PRESETS.map(function (p) { var w_ = words(p); return '<li><b>' + esc(p.short || p.name) + '</b> (' + esc(p.name) + '). ' + esc(w_.blurb) + ' <i>' + esc(w_.basis) + '</i></li>'; }).join('') +
       '<li><b>Labels.</b> ' + Object.keys(KINDS).map(function (k) { return '<b>' + esc(KINDS[k].text) + ':</b> ' + esc(KINDS[k].tip); }).join(' ') +
       ' History shows how a plan did under past conditions, not the chance of any season next year. EcoShift holds no long-term climate projections: the assumed scenarios are what-ifs.</li></ul></details>';
     return h;

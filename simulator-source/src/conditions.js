@@ -27,13 +27,17 @@
     if (g && g.fields.every(function (f) { return Array.isArray(f.ring) && f.ring.length >= 3; })) {
       return { approximate: false, fields: g.fields.filter(function (f) { return F.some(function (x) { return x.id === f.id; }); }).map(function (f) { return { id: f.id, name: f.name, ring: f.ring, holes: Array.isArray(f.holesLL) ? f.holesLL.filter(function (h) { return Array.isArray(h) && h.length >= 3; }) : [], survey: surveyOf(f.id) }; }) };
     }
-    return { approximate: true, fields: F.map(function (f) {
-      var p = f.soil && f.soil.point; if (!p) return null;
+    // a farm with a location but no outlines: example squares laid out around the farm's own point. Otherwise the county's soil points.
+    var at = su && !su.example && su.point ? su.point : null;
+    var CORNER = { north: [1, 1], creek: [-1, 1], west: [-1, -1], south: [1, -1] };
+    return { approximate: true, own: !!at, fields: F.map(function (f) {
+      var p = at ? [at.lon, at.lat] : f.soil && f.soil.point; if (!p) return null;
       var half = Math.sqrt(f.acres * 4046.86) / 2, dy = half / 110574, dx = half / (111320 * Math.cos(p[1] * R));
-      return { id: f.id, name: f.name, ring: [[p[0] - dx, p[1] - dy], [p[0] + dx, p[1] - dy], [p[0] + dx, p[1] + dy], [p[0] - dx, p[1] + dy]], survey: surveyOf(f.id) };
+      var cx = p[0], cy = p[1];
+      if (at) { var c = CORNER[f.id] || [1, 1]; cx += c[0] * (dx + 15 / (111320 * Math.cos(p[1] * R))); cy += c[1] * (dy + 15 / 110574); }
+      return { id: f.id, name: f.name, ring: [[cx - dx, cy - dy], [cx + dx, cy - dy], [cx + dx, cy + dy], [cx - dx, cy + dy]], survey: surveyOf(f.id) };
     }).filter(Boolean) };
   }
-
   var auto = null;
   function load(force, quiet) {
     if (!open || !layer) return;
@@ -53,11 +57,18 @@
 
   // ---------------------------------------------------------------- field health: crop and planting date of the season just grown
   function healthRequest(req) {
-    var F = FS.data.farm.fields, E = FS.data.economics || {}, now = new Date(), lat0 = req.fields[0] && req.fields[0].ring[0][1], south = lat0 < 0, y = now.getUTCMonth() >= (south ? 8 : 2) ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
-    var irr = !!(FS.farmSetup && FS.farmSetup.canIrrigate);
-    return { normalYield: E.normalYield || {}, fields: req.fields.map(function (x) {
-      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, crop = f.lastCrop === 'soybean' ? 'soybean' : 'corn';
-      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: y + (south ? (crop === 'corn' ? '-10-28' : '-11-15') : (crop === 'corn' ? '-04-28' : '-05-15')), irrigable: irr };
+    var F = FS.data.farm.fields, E = FS.data.economics || {}, now = new Date(), r0 = req.fields[0] && req.fields[0].ring[0], lat0 = r0 ? r0[1] : 42, lon0 = r0 ? r0[0] : -93;
+    var irr = !!(FS.farmSetup && FS.farmSetup.canIrrigate), own = FS.engine && FS.engine.site ? FS.engine.site() : {};
+    // the season just grown: the farm's own planting date (calendar.js), in the latest year that is at least a month behind us
+    function planted(crop) {
+      var p = own.own && own.plant ? own.plant : FS.calendar.plantingFor('corn', lat0, lon0), t = Date.UTC(now.getUTCFullYear(), p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
+      if (t > now.getTime() - 30 * 864e5) t = Date.UTC(now.getUTCFullYear() - 1, p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
+      return new Date(t).toISOString().slice(0, 10);
+    }
+    // the county yield guide only exists for U.S. farms
+    return { normalYield: !FS.moneyOk || FS.moneyOk() ? E.normalYield || {} : {}, fields: req.fields.map(function (x) {
+      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, crop = f.otherCrop || (f.lastCrop === 'soybean' ? 'soybean' : 'corn');
+      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: planted(crop), irrigable: irr };
     }) };
   }
   function loadHealth(req, force) {
@@ -201,8 +212,9 @@
       var f = D.fields[id], H = f.health;
       h += '<article class="fs-hl-field"><header><strong>' + esc(f.name) + '</strong> <span class="fs-fm-faint">' + esc(f.crop === 'soybean' ? 'soybeans' : f.crop) + ' · ' + f.observations + ' clear images</span></header>';
       if (f.error) { h += '<p>' + esc(f.error) + '</p></article>'; return; }
+      var bush = !FS.moneyOk || FS.moneyOk();
       var M = f.momentum || {}, Y = f.yieldEstimate || {}, hi = f.healthIndex != null ? f.healthIndex : f.yieldScore;
-      h += '<div class="fs-hl-scores"><span class="fs-hl-big ' + (hi >= 70 ? 'ok' : hi >= 45 ? 'mid' : 'bad') + '">Health <b>' + hi + '</b>/100 ' + evb('model_estimate') + '</span><span>Stage <b>' + esc(f.stage) + '</b> ' + evb('model_estimate') + '</span><span>Growth <b>' + esc(M.word) + '</b> ' + evb('satellite_indicator') + '</span><span>Yield guide <b>' + (Y.bu ? Y.bu + ' bu/acre' : '–') + '</b> ' + evb('model_estimate') + '</span></div>';
+      h += '<div class="fs-hl-scores"><span class="fs-hl-big ' + (hi >= 70 ? 'ok' : hi >= 45 ? 'mid' : 'bad') + '">Health <b>' + hi + '</b>/100 ' + evb('model_estimate') + '</span><span>Stage <b>' + esc(f.stage) + '</b> ' + evb('model_estimate') + '</span><span>Growth <b>' + esc(M.word) + '</b> ' + evb('satellite_indicator') + '</span>' + (bush ? '<span>Yield guide <b>' + (Y.bu ? Y.bu + ' bu/acre' : '–') + '</b> ' + evb('model_estimate') + '</span>' : '') + '</div>';
       h += '<details class="fs-cn-more fs-hl-det"' + (narrow() ? '' : ' open') + '><summary>Details: greenness through the season and scores</summary><div class="fs-hl-grid"><div>' + spark(f.series) + '<p class="fs-hl-key"><i class="g"></i>greenness NDVI <i class="b"></i>leaf water NDMI</p></div><div class="fs-hl-bars">' +
         bar('Canopy', H.canopy.score, 'NDVI ' + H.canopy.ndvi + ', ' + Math.round(H.canopy.cover * 100) + '% cover', 'satellite_indicator') +
         bar('Nitrogen', H.nitrogen.score, H.nitrogen.note ? esc(H.nitrogen.note) : 'red edge ' + Math.round(H.nitrogen.sufficiency * 100) + '% of the field’s best (a hint only)', 'satellite_indicator') +
@@ -215,13 +227,13 @@
         '<p class="fs-hl-line">Quality score <b>' + f.qualityScore + '</b>/100' + (Y.bu ? ' · Yield guide ' + Y.bu + ' bu/acre (range ' + Y.low + ' to ' + Y.high + '; county normal ' + Y.normal + ')' : '') + '</p>' +
         '<div class="fs-hl-bars">' + bar('Phosphorus', null, esc(H.phosphorus.note), 'verify_in_field') + bar('Leaf structure', H.leaf.score, 'red-edge position ' + H.leaf.redEdgeNm + ' nm', 'satellite_indicator') + '</div>' +
         '<p class="fs-fm-faint fs-hl-small">The health index (0 to 100) compares the canopy with a healthy crop’s normal peak, and the nitrogen, leaf structure and evenness with this field’s own best parts.</p>' +
-        (Y.note ? '<p class="fs-fm-faint fs-hl-small">' + esc(Y.note) + '</p>' : '') +
+        (Y.note && bush ? '<p class="fs-fm-faint fs-hl-small">' + esc(Y.note) + '</p>' : '') + (bush ? '' : '<p class="fs-fm-faint fs-hl-small">No yield guide outside the U.S.: it needs a U.S. county normal yield.</p>') +
         '<div class="fs-hl-cols"><div><h5>Possible Causes</h5><ul>' + f.causes.map(function (c) { return '<li><b>' + esc(c.cause) + '</b> ' + evb(c.evidence) + ' <span class="fs-fm-faint">(' + esc(c.confidence) + ' confidence)</span>: ' + (c.observed ? esc(c.observed) + ' ' + evb(c.observedEvidence) + ' ' : '') + esc(c.why) + (c.alternatives && c.alternatives.length ? ' <i>It could also be ' + esc(c.alternatives.join(', ')) + '.</i>' : '') + (c.verify ? ' <i>Check first: ' + esc(c.verify) + '.</i> ' + evb('verify_in_field') : '') + '</li>'; }).join('') + '</ul></div>' +
         '<div><h5>What to do</h5><ul class="fs-hl-adv">' + f.advice.map(function (a) { return '<li><span class="fs-hl-pr fs-hl-' + a.priority + '">' + a.priority + '</span> <b>' + esc(a.topic) + ':</b> ' + esc(a.text) + ' ' + evb(a.evidence) + '</li>'; }).join('') + '</ul></div></div>' +
         '<p class="fs-hl-small"><a download="' + esc((f.name || id).replace(/[^\w-]+/g, '_')) + '_sentinel2.csv" href="' + csvHref(f.series || []) + '">Download this field’s data (CSV)</a>' + (f.csv ? ' · also saved on the server as <code>' + esc(String(f.csv).split(/[\\/]/).pop()) + '</code>' : '') + '</p></details></article>';
     });
     h += '</div>';
-    return h + '<details class="fs-cn-more"><summary>How field health is worked out</summary><p class="fs-fm-note">' + esc((D.sources || []).join(' ')) + ' The health index, the yield guide, causes and advice are rules on published satellite indices (NDVI, NDRE, NDMI, red-edge position), not a model trained on harvests. Crop and planting date come from the farm setup (the last crop on each field; corn 28 April, soybeans 15 May, six months later south of the equator). Sentinel-1 radar and Sentinel-3 are not used: Sentinel-3 pixels (300 m) are bigger than most fields.</p></details>';
+    return h + '<details class="fs-cn-more"><summary>How field health is worked out</summary><p class="fs-fm-note">' + esc((D.sources || []).join(' ')) + ' The health index, the yield guide, causes and advice are rules on published satellite indices (NDVI, NDRE, NDMI, red-edge position), not a model trained on harvests. Crop and planting date come from the farm setup (the last crop on each field, and the farm’s planting date: usually 28 April for corn and 15 May for soybeans in the north, and by the rains or the season elsewhere). Sentinel-1 radar and Sentinel-3 are not used: Sentinel-3 pixels (300 m) are bigger than most fields.</p></details>';
   }
 
   // ---------------------------------------------------------------- the map: fields to scale, located findings as layers, numbered pins
@@ -524,7 +536,7 @@
     var by = function (t) { return list.filter(function (w) { return (w.topic || 'soil') === t; }); };
     var plural = function (k, one, many) { return k + ' ' + (k === 1 ? one : many); };
     var h = '';
-    if (req.approximate) h += '<p class="fs-cn-note">These are the example fields, so each is checked as a square of its size around its soil survey point. Import your real field outlines (press Import Field in the Simulation panel) for checks on your exact fields.</p>';
+    if (req.approximate) h += '<p class="fs-cn-note">' + (req.own ? 'No outlines yet, so each field is checked as a square of its size next to your farm’s location. These are not your real field edges.' : 'These are the example fields, so each is checked as a square of its size around its soil survey point.') + ' Import your real field outlines (press Import Field in the Simulation panel) for checks on your exact fields.</p>';
     h += evLegend();
     h += todayList(d, list);
 

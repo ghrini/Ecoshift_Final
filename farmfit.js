@@ -251,7 +251,6 @@ module.exports = function farmfit({ geminiJSON, hasKey, readBody, send, UserErro
       } else gaps.push(tryUS ? "No soil survey answer for your point, so the county's soils are used." : "No world soil map answer for your point, so the county's soils are used.");
     }
     if (!inUS && !fccFailed) gaps.push(`Outside the US there are no USDA county yields, so ${site.name || "the nearest county"}'s yields are the yardstick: read the bushels as Corn Belt numbers, not your local yield.`);
-    if (lat < 0) gaps.push("The simulator's season runs November to November (a northern-hemisphere calendar), so planting and harvest dates will not match a southern-hemisphere farm.");
 
     // Yields: NASS for the farm's own county.
     if (nass.status === "fulfilled" && nass.value) {
@@ -265,43 +264,52 @@ module.exports = function farmfit({ geminiJSON, hasKey, readBody, send, UserErro
     else gaps.push(`USDA has no recent corn and soybean yields for ${b.county} County, so ${site.name || "the nearest county"}'s yields are used.`);
 
     // Gemini: the farmer's own answers -> small, bounded changes.
-    let ai = null;
-    if (hasKey()) {
-      try {
-        const facts = { farm: { label: local.label, county: b.county, state: b.state, kmToDataCounty: dist }, dataCounty: site.name,
-          soils: local.soils ? Object.fromEntries(Object.entries(local.soils).map(([k, s]) => [k, `${s.name}; ${s.drainage}; ${s.slopePct}% slope; water ${s.awcMmPerM} mm/m`])) : "county soils",
-          normalYield: local.normalYield || "county yields", answers: b.answers || {} };
-        const out = await geminiJSON(FIT_SYSTEM, JSON.stringify(facts), FIT_SCHEMA);
-        ai = {
-          tileDrained: out.tileDrained === true && b.answers?.tile === "yes",
-          drainageClass: FIT_SCHEMA.properties.drainageClass.enum.includes(out.drainageClass) ? out.drainageClass : "keep",
-          awcPct: round(clamp(Number(out.awcPct) || 0, -15, 10), 0),
-          yieldPct: { corn: round(clamp(Number(out.yieldPct?.corn) || 0, -10, 10), 0), soybean: round(clamp(Number(out.yieldPct?.soybean) || 0, -10, 10), 0) },
-          notes: (Array.isArray(out.notes) ? out.notes : []).slice(0, 3).map((s) => String(s).slice(0, 220)),
-          confidence: ["low", "medium", "high"].includes(out.confidence) ? out.confidence : "low",
-        };
-        local.ai = ai;
-      } catch (e) {
-        console.error("localfit gemini:", e.message);
-        gaps.push(e instanceof UserError ? e.message : "The AI helper could not read your answers just now; only the measured data was fitted.");
-      }
-    } else gaps.push("The AI helper is off (no key), so only the measured data was fitted.");
+    const ai = await adjust({ farm: { label: local.label, county: b.county, state: b.state, kmToDataCounty: dist }, dataCounty: site.name,
+      soils: local.soils, normalYield: local.normalYield, answers: b.answers }, gaps);
+    if (ai) local.ai = ai;
 
     send(res, 200, { local, sources, gaps });
   }
 
-  // Season year Y runs 16 Nov (Y-1) .. 15 Nov Y, the simulator's calendar.
-  function seasonStart(today) {
-    const y = today.getUTCFullYear(), s = Date.UTC(y, 10, 16);
-    return today.getTime() >= s ? s : Date.UTC(y - 1, 10, 16);
+  // The farmer's answers -> small, bounded changes (null when there is no AI key or it did not answer; the reason goes into gaps).
+  async function adjust({ farm, dataCounty, soils, normalYield, answers }, gaps) {
+    if (!hasKey()) { gaps.push("The AI helper is off (no key), so only the measured data was fitted."); return null; }
+    try {
+      const facts = { farm, dataCounty,
+        soils: soils ? Object.fromEntries(Object.entries(soils).map(([k, s]) => [k, `${s.name}; ${s.drainage}; ${s.slopePct}% slope; water ${s.awcMmPerM} mm/m`])) : "county soils",
+        normalYield: normalYield || "county yields", answers: answers || {} };
+      const out = await geminiJSON(FIT_SYSTEM, JSON.stringify(facts), FIT_SCHEMA);
+      return {
+        tileDrained: out.tileDrained === true && answers?.tile === "yes",
+        drainageClass: FIT_SCHEMA.properties.drainageClass.enum.includes(out.drainageClass) ? out.drainageClass : "keep",
+        awcPct: round(clamp(Number(out.awcPct) || 0, -15, 10), 0),
+        yieldPct: { corn: round(clamp(Number(out.yieldPct?.corn) || 0, -10, 10), 0), soybean: round(clamp(Number(out.yieldPct?.soybean) || 0, -10, 10), 0) },
+        notes: (Array.isArray(out.notes) ? out.notes : []).slice(0, 3).map((s) => String(s).slice(0, 220)),
+        confidence: ["low", "medium", "high"].includes(out.confidence) ? out.confidence : "low",
+      };
+    } catch (e) {
+      console.error("localfit gemini:", e.message);
+      gaps.push(e instanceof UserError ? e.message : "The AI helper could not read your answers just now; only the measured data was fitted.");
+      return null;
+    }
+  }
+  module.exports.helpers.adjust = adjust;   // used by fieldgeo.js for a typed address
+
+  // Season year Y runs 16 Nov (Y-1) .. 15 Nov Y, the simulator's calendar. A farm that plants at another time of year starts its season
+  // on another day (mmdd, sent by the page).
+  function seasonStart(today, mmdd) {
+    const m = mmdd ? Number(mmdd.slice(0, 2)) - 1 : 10, d = mmdd ? Number(mmdd.slice(3)) : 16;
+    const y = today.getUTCFullYear(), s = Date.UTC(y, m, d);
+    return today.getTime() >= s ? s : Date.UTC(y - 1, m, d);
   }
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
 
   async function handleOutlook(req, res) {
     const q = new URL(req.url, "http://x").searchParams, lat = Number(q.get("lat")), lon = Number(q.get("lon"));
     if (!okLatLon(lat, lon) || !q.get("lat") || !q.get("lon")) return send(res, 400, { error: "Missing farm location." });
+    const start = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(q.get("start") || "") ? q.get("start") : "";
     try {
-      const out = await hourCache(`out${lat.toFixed(2)},${lon.toFixed(2)}`, () => outlook(lat, lon));
+      const out = await hourCache(`out${lat.toFixed(2)},${lon.toFixed(2)},${start}`, () => outlook(lat, lon, start));
       send(res, 200, out);
     } catch (e) {
       console.error("outlook:", e.message);
@@ -309,13 +317,13 @@ module.exports = function farmfit({ geminiJSON, hasKey, readBody, send, UserErro
     }
   }
 
-  async function outlook(lat, lon) {
+  async function outlook(lat, lon, mmdd) {
     const D = "temperature_2m_max,temperature_2m_min,precipitation_sum,et0_fao_evapotranspiration";
     const ll = `latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`;
     const fc = await getJSON(`https://api.open-meteo.com/v1/forecast?${ll}&daily=${D},precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,snowfall_sum&past_days=7&forecast_days=16&timezone=auto`);
     const today = fc.daily.time[7];
     // the season the outlook belongs to is the one that holds tomorrow (on 15 Nov, the season starting 16 Nov)
-    const t0 = Date.parse(today + "T00:00:00Z"), start = seasonStart(new Date(t0 + 864e5));
+    const t0 = Date.parse(today + "T00:00:00Z"), start = seasonStart(new Date(t0 + 864e5), mmdd);
     const day = (j, i) => ({ date: j.daily.time[i], tmax: j.daily.temperature_2m_max[i], tmin: j.daily.temperature_2m_min[i], rain: j.daily.precipitation_sum[i], et0: j.daily.et0_fao_evapotranspiration?.[i] ?? null });
 
     // Observed since the season began: ERA5 archive up to 8 days ago, then the forecast model's own past week.
@@ -363,7 +371,8 @@ module.exports = function farmfit({ geminiJSON, hasKey, readBody, send, UserErro
   }
 
   const NOTE_SYSTEM = `You write a short weather-and-harvest note for one farmer from a simulator's results. Use only the numbers you are given.
-Plain words, short sentences, no hype. summary: 2-3 sentences on what the next 30 days mean for this farm. actions: up to 4 short practical things to do or check, tied to the warnings and the season (for example field work, fall nitrogen timing, cover crop, grain storage, planting). Say plainly that days 17-30 are a rough estimate.`;
+Plain words, short sentences, no hype. summary: 2-3 sentences on what the next 30 days mean for this farm. actions: up to 4 short practical things to do or check, tied to the warnings and the season (for example field work, fall nitrogen timing, cover crop, grain storage, planting). Say plainly that days 17-30 are a rough estimate.
+If us is false the farm is outside the United States: do not mention dollars, bushels, U.S. agencies or programmes, or fall nitrogen.`;
   const NOTE_SCHEMA = { type: "OBJECT", properties: { summary: { type: "STRING" }, actions: { type: "ARRAY", items: { type: "STRING" } } }, required: ["summary", "actions"] };
   async function handleOutlookNote(req, res) {
     // no AI key: a normal answer ("off"), not an error, so the page stays quiet
@@ -403,4 +412,4 @@ Plain words, short sentences, no hype. summary: 2-3 sentences on what the next 3
   return { handleLocalFit, handleOutlook, handleOutlookNote, handleGeocode };
 };
 // shared with fieldgeo.js (GeoJSON fields): the same soil, county and yield lookups, with the same caches
-module.exports.helpers = { soilAt, soilGrids, countyAt, nassCounty, getJSON, okLatLon };
+module.exports.helpers = { soilAt, soilGrids, farmSoils, countyAt, nassCounty, getJSON, okLatLon };

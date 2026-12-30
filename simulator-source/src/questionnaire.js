@@ -43,7 +43,7 @@
     if (!p || typeof p !== 'object') return null;
     var lat = Number(p.lat), lon = Number(p.lon);
     if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, label: text(p.label, 120), county: text(p.county, 60), state: text(p.state, 40) };
+    return { lat: Math.round(lat * 1e5) / 1e5, lon: Math.round(lon * 1e5) / 1e5, label: text(p.label, 120), county: text(p.county, 60), state: text(p.state, 40), cc: /^[A-Z]{2}$/.test(p.cc || '') ? p.cc : '' };
   }
   Q.normPoint = normPoint;
   Q.options = { TENURE: TENURE, LEASE: LEASE, EXPERIENCE: EXPERIENCE, PRACTICES: PRACTICES, LIVESTOCK: LIVESTOCK, WATER: WATER, DRAINAGE: DRAINAGE, YESNO: YESNO, SLOPE: SLOPE, LIMIT_GROUPS: LIMIT_GROUPS, WONT: WONT, BUDGETS: BUDGETS, COST_SHARE: COST_SHARE, PRIORITIES: PRIORITIES, TRIAL: TRIAL, BUYERS: BUYERS };
@@ -56,7 +56,7 @@
   Q.setDefaultFields = function (f) { DEFAULT_FIELDS = f.map(function (x) { return { id: x.id, acres: x.acres, lastCrop: x.lastCrop }; }); };
   function defaultFields() { return clone(DEFAULT_FIELDS || [{ id: 'north', acres: 80, lastCrop: 'corn' }, { id: 'creek', acres: 40, lastCrop: 'corn' }, { id: 'west', acres: 40, lastCrop: 'soybean' }, { id: 'south', acres: 120, lastCrop: 'soybean' }]); }
   Q.blank = function () {
-    return { v: 2, example: false, name: '', site: 'story-ia', point: null, fit: null, fields: defaultFields(), fieldCount: 4, tenure: '', lease: '', experience: '', practices: [], livestock: [], water: '', drainage: '', tile: '', slope: '', soilTest: '',
+    return { v: 2, example: false, name: '', site: 'story-ia', point: null, fit: null, place: null, plantMonth: null, fields: defaultFields(), fieldCount: 4, tenure: '', lease: '', experience: '', practices: [], livestock: [], water: '', drainage: '', tile: '', slope: '', soilTest: '',
       limits: [], limitsNote: '', wont: [], contracted: null, budget: '', costShare: '', priorities: [], trial: '', worries: '', buyers: [], buyersNote: '', other: '' };
   };
   Q.example = function () { var a = Q.blank(); a.example = true; return a; };
@@ -74,12 +74,14 @@
       if (raw.example) { var ex = Q.example(); ex.fieldCount = countOf(raw.fieldCount); return ex; }
       var a = Q.blank();
       if (!siteById(raw.site) || !Array.isArray(raw.fields) || raw.fields.length !== 4) return null;
-      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 10 && f.acres <= 640 && (f.lastCrop === 'corn' || f.lastCrop === 'soybean'); });
+      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 1 && f.acres <= 640 && (f.lastCrop === 'corn' || f.lastCrop === 'soybean'); });
       if (!okF) return null;
       a.site = raw.site;
       a.fieldCount = countOf(raw.fieldCount);
       a.point = normPoint(raw.point);
       a.fit = a.point && raw.fit && typeof raw.fit === 'object' && raw.fit.local && typeof raw.fit.key === 'string' ? raw.fit : null;   // checked again against the answers in app.js
+      a.place = a.point && raw.place && typeof raw.place === 'object' && raw.place.climate && typeof raw.place.key === 'string' ? raw.place : null;   // the point's own weather and soil, checked again in app.js
+      var pm = Math.round(Number(raw.plantMonth)); a.plantMonth = pm >= 1 && pm <= 12 ? pm : null;
       // imported field outlines and the conditions at them (fieldimport.js): kept as they are, checked in app.js and the engine
       a.geo = raw.geo && typeof raw.geo === 'object' && Array.isArray(raw.geo.fields) && raw.geo.fields.length && raw.geo.cond && typeof raw.geo.cond === 'object' ? raw.geo : null;
       a.fields = POS.map(function (p) { var f = raw.fields.filter(function (x) { return x.id === p[0]; })[0]; return { id: p[0], acres: Math.round(f.acres), lastCrop: f.lastCrop }; });
@@ -106,6 +108,7 @@
     var d = { site: a.site, fields: [], canIrrigate: false, irrigation: 'none', exclude: [], contracted: a.contracted, costShare: a.costShare === 'yes', priority: 'balanced', trial: a.trial || '',
       greeting: a.name ? 'Hi ' + a.name + '.' : '', lines: [], notes: [], card: { rye: { work: [], risks: [] }, oats: { work: [], risks: [] }, any: { work: [], risks: [] } }, sim: {}, advice: {} };
     var covers = has(a, 'practices', 'covers'), sim = d.sim, adv = d.advice;
+    var us = Q.usAnswers(a), iowa = Q.iowaAnswers(a), costShareWords = iowa ? 'it pays $30 an acre the first year' : us ? 'check what your state\'s program pays' : 'check whether a program near you pays for it';
     d.fields = a.fields.map(function (f) { var o = { id: f.id, acres: f.acres, lastCrop: f.lastCrop }; if (covers) o.currentPlan = f.lastCrop === 'corn' ? 'rye-soy' : 'rye-corn'; return o; });
     if (covers) sim['practices:covers'] = 1;
     // water
@@ -132,7 +135,7 @@
       srcs.forEach(function (s) { adv[s] = 1; });
     }
     if (first) {
-      var rest = a.priorities.slice(1), pr = PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
+      var rest = a.priorities.slice(1), pr = !us ? 'You put ' + first + ' first. Outside the U.S. money is not shown, so options are ranked by ground cover only.' : PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
       note(pr + (rest.length ? ' Next: ' + rest.join(', ') + '.' : ''), a.priorities.slice(1).map(function (p) { return 'priorities:' + p; }), null);
     }
     if (a.trial === 'half' || a.trial === 'all') note('You would start with ' + (a.trial === 'all' ? 'all of it' : 'about half the farm') + ': the trial covers the whole field, on every field you choose.', ['trial:' + a.trial], null);
@@ -144,21 +147,36 @@
     if ((a.lease === 'short' || a.lease === 'handshake') && a.tenure !== 'own') note("You rent on a short lease: look at this season's result more than the 44-season average. Cover crops pay off slowly.", ['tenure:' + a.tenure, 'lease:' + a.lease], ['any', 'risks']);
     if (has(a, 'limits', 'landlord')) note('Talk to your landlord before changing a field.', ['limits:landlord'], ['any', 'risks']);
     if (a.experience === 'new' || a.experience === 'few') note('You are new to this land, so start small.', ['experience:' + a.experience], ['any', 'risks']);
-    if (!ryeOut && (a.budget === 'none' || a.budget === 'low')) note('Rye costs about $37 an acre (less $30 with first-time cost-share).', ['budget:' + a.budget], ['rye', 'risks']);
+    if (!ryeOut && (a.budget === 'none' || a.budget === 'low')) note(iowa ? 'Rye costs about $37 an acre (less $30 with first-time cost-share).' : us ? 'Rye costs about $37 an acre in Iowa State\'s budgets; check your local price.' : 'Rye adds a seed and seeding cost; check your local price.', ['budget:' + a.budget], ['rye', 'risks']);
     if (!ryeOut && (has(a, 'limits', 'labor') || has(a, 'limits', 'health'))) note('Rye adds two passes: seeding it and ending it.', ['limits:labor', 'limits:health'].filter(function (s) { return has(a, 'limits', s.split(':')[1]); }), ['rye', 'work']);
     if (a.drainage === 'poor' && a.tile !== 'yes') note('Wet springs can delay planting here. The model uses the USDA drainage class for each field.', ['drainage:poor', 'tile:' + a.tile], ['any', 'risks']);
     if (has(a, 'limits', 'storage')) note('With no grain storage you sell at harvest prices. Contracts help.', ['limits:storage'], ['any', 'risks']);
     if (!oatsOut && (has(a, 'buyers', 'nobuyer') || has(a, 'buyers', 'direct'))) note('Oats need a local buyer.', ['buyers:nobuyer', 'buyers:direct'].filter(function (s) { return has(a, 'buyers', s.split(':')[1]); }), ['oats', 'risks']);
-    if (a.soilTest === 'no') note('A soil test (about $15–30 a sample) is a cheap first step before changing fertility.', ['soilTest:no'], ['any', 'risks']);
+    if (a.soilTest === 'no') note('A soil test' + (us ? ' (about $15–30 a sample)' : '') + ' is a cheap first step before changing fertility.', ['soilTest:no'], ['any', 'risks']);
     var animals = a.livestock.filter(function (x) { return x !== 'none'; });
     if (!ryeOut && (animals.length || has({ p: a.priorities }, 'p', 'Feed for my animals'))) note('Rye can be grazed in spring. That value is not counted here.', animals.map(function (x) { return 'livestock:' + x; }).concat(has({ p: a.priorities }, 'p', 'Feed for my animals') ? ['priorities:Feed for my animals'] : []), ['rye', 'risks']);
     if (!ryeOut && has(a, 'practices', 'notill')) note('You already farm no-till, which fits rye. Tillage is not modelled.', ['practices:notill'], ['rye', 'work']);
-    if (!ryeOut && a.costShare === 'maybe') note('You said maybe to cost-share: it pays $30 an acre the first year.', ['costShare:maybe'], ['rye', 'risks']);
+    if (!ryeOut && a.costShare === 'maybe') note('You said maybe to cost-share: ' + costShareWords + '.', ['costShare:maybe'], ['rye', 'risks']);
     if (!ryeOut && has(a, 'limits', 'planter')) note('No drill: rye can be broadcast (spread on the surface) instead.', ['limits:planter'], ['rye', 'work'], false);
     d.notes.forEach(function (n) { if (n.group) d.card[n.group][n.line].push(n.text); if (n.open) d.lines.push(n.text); });
     d.lines = d.lines.slice(0, 4);
     return d;
   };
+
+  // where the answers put the farm: in the U.S. (dollar figures and U.S. programmes apply) or in Iowa (the sourced costs and cost-share apply)
+  Q.usAnswers = function (a) {
+    var g = a.geo && a.geo.cond, p = a.point;
+    if (a.example) return true;
+    if (g) return g.county ? true : g.us === false ? false : g.center && FS.calendar ? FS.calendar.isUS(g.center[1], g.center[0]) : true;
+    if (a.place && (a.place.us === true || a.place.us === false)) return a.place.us;
+    return !p ? true : p.cc ? p.cc === 'US' : !FS.calendar || FS.calendar.isUS(p.lat, p.lon);
+  };
+  Q.iowaAnswers = function (a) {
+    if (!Q.usAnswers(a)) return false;
+    var s = siteById(a.site), st = (a.geo && a.geo.cond && a.geo.cond.state) || (a.place && a.place.state) || (a.point && a.point.state) || '';
+    return st ? /^(IA|Iowa)$/i.test(st) : !!(s && s.state === 'IA');
+  };
+  function builtin(point) { return FS.farmSetup && FS.farmSetup.builtinFor ? FS.farmSetup.builtinFor(point) : null; }
 
   // ---------------------------------------------------------------- review text
   function soilLine(siteId, fid) {
@@ -179,7 +197,8 @@
       row(step, label, used.join(', '), 'sim', adv.join(', '), noted.join(', '));
     }
     row('name', 'Name', a.name, 'advice');
-    row('location', 'Farm', a.point ? (a.point.label || 'Your location') + ' (nearest data: ' + countyName(a.site) + ')' : countyName(a.site), 'sim');
+    row('location', 'Farm', a.point ? (a.point.label || 'Your location') + (a.place || (a.point && !builtin(a.point)) ? ' (its own weather and soil)' : ' (' + countyName(a.site) + ' data, fitted to your spot)') : countyName(a.site), 'sim');
+    if (a.plantMonth && FS.calendar) row('location', 'Usual planting month', FS.calendar.monthName(a.plantMonth), 'sim');
     row('fields', 'Fields', a.fields.map(function (f) { return fieldName(f) + ' acres, ' + (f.lastCrop === 'corn' ? 'corn' : 'soybeans') + ' last year'; }).join('; '), 'sim');
     single('you', 'Own or rent', 'tenure', TENURE); single('you', 'Lease', 'lease', LEASE); single('you', 'Years on this land', 'experience', EXPERIENCE);
     many('you', 'Already doing', 'practices', PRACTICES); many('you', 'Animals', 'livestock', LIVESTOCK);
@@ -188,7 +207,7 @@
     many('limits', 'Limits', 'limits', LIMITS); row('limits', 'Limits, in your words', a.limitsNote, 'noted');
     many('crops', "Won't grow", 'wont', WONT);
     row('contracts', 'Already contracted', a.contracted != null ? a.contracted + '%' : '', 'sim');
-    single('budget', 'Budget to try something new', 'budget', BUDGETS); single('budget', 'Would use cost-share', 'costShare', COST_SHARE);
+    single('budget', 'Budget to try something new', 'budget', budgetsFor(a)); single('budget', 'Would use cost-share', 'costShare', COST_SHARE);
     row('priorities', 'What matters most', a.priorities.slice(0, 1).map(function (p) { return '1. ' + p; }).join(''), 'sim', a.priorities.slice(1).map(function (p, i) { return (i + 2) + '. ' + p; }).join('  '));
     single('priorities', 'Starting size', 'trial', TRIAL); row('priorities', 'Worries', a.worries, 'noted');
     many('buyers', 'Buyers', 'buyers', BUYERS); row('buyers', 'Buyer details', a.buyersNote, 'noted');
@@ -196,6 +215,12 @@
     return rows;
   };
 
+  // the budget choices in dollars are U.S. figures: elsewhere they are worded without money
+  function budgetsFor(a) {
+    if (Q.usAnswers(a)) return BUDGETS;
+    var words = { low: 'A small amount', mid: 'A moderate amount', high: 'A larger amount' };
+    return BUDGETS.map(function (b) { return words[b[0]] ? [b[0], words[b[0]]] : b; });
+  }
   // ---------------------------------------------------------------- the dialog
   function tiles(name, list, type, sel, cls) {
     return '<div class="fs-q-tiles ' + (cls || '') + '">' + list.map(function (o) {
@@ -218,7 +243,7 @@
     { id: 'welcome', title: "Let's Get To Know Your Farm", noSkip: true, next: 'Start',
       hint: function () { return STEPS.filter(function (q) { return !q.noSkip; }).length + ' quick questions. Most are optional. Then the simulator replays ' + years() + ' real seasons of NASA weather on your farm.'; },
       render: function () { return (FS.i18n && /^https?:$/.test(location.protocol) ? '<div class="fs-q-langrow">' + FS.i18n.selectHTML('fs-q-lang') + '<span class="fs-q-langhint" translate="no">Choose your language · Elige tu idioma · Escolha seu idioma · Choisissez votre langue</span></div>' : '') + '<p class="fs-q-plain">EcoShift saves your answers in this browser. Online farm fitting, chat and translation can also send information to our server and other services. See what is shared below.</p>' +
-        '<details class="fs-q-priv"><summary>How We Use Your Answers</summary><p class="fs-q-plain"><strong>Location and farm fitting.</strong> Address searches use Photon (OpenStreetMap) and may also use the US Census geocoder. When you set a farm location, EcoShift sends the location and selected county to its server along with answers about drainage, tile, slope, soil tests, limits and practices. The server uses location to look up data from services such as NASA POWER, USDA, ISRIC SoilGrids, the FCC and Open-Meteo. When AI is available, Google Gemini receives the farm label and county, soil and yield information, and those land answers.</p><p class="fs-q-plain"><strong>Chat, outlook and translation.</strong> If the built-in chat rules cannot answer, EcoShift can send your question, recent messages, farm name and location, field details, settings, results and notes based on your answers to its server and, when AI is available, to Gemini. The AI forecast note uses forecast warnings and harvest estimates. With translation on, displayed text, which can include farm details and chat, and questions sent for translation go to the server and Gemini.</p></details>'; } },
+        '<details class="fs-q-priv"><summary>How We Use Your Answers</summary><p class="fs-q-plain"><strong>Location and farm fitting.</strong> Address searches use Photon (OpenStreetMap) and may also use the US Census geocoder. When you set a farm location, EcoShift sends the location and selected county to its server along with answers about drainage, tile, slope, soil tests, limits and practices. The server uses location to look up data from services such as NASA POWER, USDA, ISRIC SoilGrids, the FCC and Open-Meteo. When AI is available, Google Gemini receives the farm label and county, soil and yield information, and those land answers.</p><p class="fs-q-plain"><strong>Chat, outlook and translation.</strong> If the built-in chat rules cannot answer, EcoShift can send your question, recent messages, farm name and location, field details, settings, results and notes based on your answers to its server and, when AI is available, to Gemini. The AI forecast note uses forecast warnings and harvest estimates. With translation on, displayed text, which can include farm details and chat, and questions sent for translation go to the server and Gemini.</p><p class="fs-q-plain"><strong>Your fields and tests.</strong> If you import field outlines, they are sent to the server, which uses them to look up weather, soil, elevation and satellite images; Field Conditions also sends the outlines, or squares beside your location, each time it checks them. A soil test you enter is kept in this browser and sent with the field health request. The server may save a file of each field\'s satellite readings. A farm map photo you upload is sent to the server.</p></details>'; } },
     { id: 'name', short: 'Name', title: 'What Should We Call You?', hint: 'Optional. Just used to say hello in the chat.',
       render: function (a) { return '<label class="fs-q-label" for="fs-q-name">Name or farm name</label><input type="text" id="fs-q-name" class="fs-q-text" maxlength="40" autocomplete="name" value="' + esc(a.name) + '">'; },
       collect: function (a, r) { a.name = text(val(r, 'fs-q-name'), 40); } },
@@ -233,13 +258,17 @@
           '<ul class="fs-q-hits" id="fs-q-hits" role="listbox" aria-label="Matching addresses" hidden></ul></div>' +
           '<input type="hidden" id="fs-q-point" value="' + esc(p ? JSON.stringify(p) : '') + '">' +
           '<input type="hidden" id="fs-q-site" value="' + esc(a.site || '') + '">' +
-          '<p id="fs-q-geo" class="fs-q-status" role="status" aria-live="polite"></p></div>';
+          '<p id="fs-q-geo" class="fs-q-status" role="status" aria-live="polite"></p>' +
+          '<div id="fs-q-plantrow" class="fs-q-plant" hidden><label class="fs-q-label" for="fs-q-plant">Usual Planting Month (Maize)</label><select id="fs-q-plant" class="fs-select"><option value="">Work it out from my farm\'s weather</option>' +
+          (FS.calendar ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : []).map(function (m) { return '<option value="' + m + '"' + (a.plantMonth === m ? ' selected' : '') + '>' + FS.calendar.monthName(m) + '</option>'; }).join('') +
+          '</select><p class="fs-q-plain" id="fs-q-plantnote"></p></div></div>';
       },
       collect: function (a, r) {
         var v = val(r, 'fs-q-site'); if (v && siteById(v)) a.site = v;
         var raw = val(r, 'fs-q-point'), p = null; try { p = raw ? normPoint(JSON.parse(raw)) : null; } catch (e) { p = null; }
-        if (JSON.stringify(p) !== JSON.stringify(a.point)) a.fit = null;
+        if (JSON.stringify(p) !== JSON.stringify(a.point)) { a.fit = null; a.place = null; }
         a.point = p;
+        var pm = Math.round(Number(val(r, 'fs-q-plant'))); a.plantMonth = p && !builtin(p) && pm >= 1 && pm <= 12 ? pm : null;
       },
       mount: function (r) {
         var out = r.querySelector('#fs-q-geo'), list = r.querySelector('#fs-q-hits'), addr = r.querySelector('#fs-q-addr'), hidden = r.querySelector('#fs-q-point'), siteIn = r.querySelector('#fs-q-site'), loc = r.querySelector('#fs-q-locate');
@@ -251,15 +280,27 @@
           var street = p.street ? (p.housenumber ? p.housenumber + ' ' : '') + p.street : null, town = p.city || p.town || p.village || p.district;
           return [p.name && p.name !== p.street ? p.name : null, street, p.postcode && street ? (town ? town + ' ' + p.postcode : p.postcode) : town, p.county && !town ? p.county : null, p.state, us(p) ? null : p.country].filter(function (x, i, l) { return x && l.indexOf(x) === i; }).join(', ');
         }
-        function toHit(f) { var p = f.properties || {}; return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], label: place(p), county: county(p), state: p.state || '', us: us(p) }; }
+        function toHit(f) { var p = f.properties || {}; return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], label: place(p), county: county(p), state: p.state || '', us: us(p), cc: String(p.countrycode || '').toUpperCase() }; }
         function setPoint(pt) {
           pt = normPoint(pt); if (!pt) return;
           hidden.value = JSON.stringify(pt);
           var n = Q.nearest(pt.lat, pt.lon);
           if (n) siteIn.value = n.site.id;
-          var km = n ? Math.round(n.km) : null;
-          say('✓ ' + (pt.label || pt.lat + ', ' + pt.lon) + (n ? '. Starting from ' + n.site.name + ' (' + km.toLocaleString('en-US') + ' km away), fitted to your exact spot.' : '') +
-            (km != null && km > 400 ? ' That is far: the weather and soils are fitted to your spot, but the crop model and yields come from the US Corn Belt, so read the results as a rough guide.' : ''));
+          var here = builtin(pt), abroad = pt.cc ? pt.cc !== 'US' : FS.calendar && !FS.calendar.isUS(pt.lat, pt.lon);
+          if (here) siteIn.value = here.id;
+          say('✓ ' + (pt.label || pt.lat + ', ' + pt.lon) + (here ? '. Starting from ' + here.name + ' (' + Math.round(n && n.site.id === here.id ? n.km : dist(pt.lat, pt.lon, here.lat, here.lon)) + ' km away), fitted to your exact spot.'
+            : '. We will get weather and soil for your own spot (needs the EcoShift server). The crop model was built on U.S. Corn Belt harvests, so read the results as a rough guide.' +
+              (abroad ? ' Money is not shown outside the U.S.; harvests are shown as a percent of a normal crop.' : '')));
+          plantRow(here ? null : pt);
+        }
+        function plantRow(pt) {
+          var row = r.querySelector('#fs-q-plantrow'); if (!row) return;
+          row.hidden = !pt; if (!pt) return;
+          r.querySelector('#fs-q-plantnote').textContent = Math.abs(pt.lat) < 23.5
+            ? 'In the tropics the season depends on the rains, so set the month you usually plant. If you leave it, EcoShift picks the start of the rainy season in your farm\'s weather record.'
+            : pt.lat < 0 ? 'South of the equator the season is taken to start in spring, around October. Change it if you plant at another time.'
+            : Math.abs(pt.lat) < 35 ? 'If you leave it, EcoShift uses late April, or the start of the rains where one rainy season brings most of the year\'s rain.'
+            : 'Change this if you do not plant in late April or May.';
         }
         function close() { list.hidden = true; list.innerHTML = ''; addr.setAttribute('aria-expanded', 'false'); addr.removeAttribute('aria-activedescendant'); active = -1; }
         function highlight(i) {
@@ -308,7 +349,7 @@
             .catch(function () { if (my === seqN) say('Address search is not answering right now. Use your precise location instead.'); });
         }
         addr.addEventListener('input', function () {
-          if (addr.value !== chosen && hidden.value) { hidden.value = ''; say(''); }   // typing again clears the old pick
+          if (addr.value !== chosen && hidden.value) { hidden.value = ''; say(''); plantRow(null); }   // typing again clears the old pick
           clearTimeout(timer); timer = setTimeout(search, 220);
         });
         addr.addEventListener('keydown', function (e) {
@@ -335,7 +376,7 @@
               // a readable name, county and state (the reverse lookup is optional)
               fetch('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon + '&lang=en').then(function (res) { return res.json(); }).then(function (j) {
                 var p = j.features && j.features[0] && j.features[0].properties; if (!p) return;
-                pt.label = 'Near ' + [p.city || p.town || p.village || p.name, p.state, us(p) ? null : p.country].filter(Boolean).join(', '); pt.county = county(p); pt.state = p.state || '';
+                pt.label = 'Near ' + [p.city || p.town || p.village || p.name, p.state, us(p) ? null : p.country].filter(Boolean).join(', '); pt.county = county(p); pt.state = p.state || ''; pt.cc = String(p.countrycode || '').toUpperCase();
                 addr.value = pt.label; chosen = pt.label; setPoint(pt);
               }).catch(function () { /* the point alone still works */ });
             }, function (err) {
@@ -345,12 +386,12 @@
           } catch (e) { loc.disabled = false; say('We could not get your location. Type your address instead.'); }
         });
       } },
-    { id: 'fields', title: 'Your Four Fields', hint: 'Acres (10 to 640) and last year\'s crop for each.',
+    { id: 'fields', title: 'Your Four Fields', hint: 'Acres (1 to 640) and last year\'s crop for each.',
       render: function (a) {
         return a.fields.map(function (f) {
           var n = labelOf(POS, f.id);
           return '<div class="fs-q-field" role="group" aria-label="' + n + ' field"><span class="fs-q-pos">' + n + '</span>' +
-            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, acres</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" min="10" max="640" step="1" inputmode="numeric" value="' + f.acres + '"><span class="fs-q-unit" aria-hidden="true">acres</span>' +
+            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, acres</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" min="1" max="640" step="1" inputmode="numeric" value="' + f.acres + '"><span class="fs-q-unit" aria-hidden="true">acres</span>' +
             '<label class="fs-sr" for="fs-q-crop-' + f.id + '">' + n + " field, last year's crop</label><select class=\"fs-select fs-q-crop\" id=\"fs-q-crop-" + f.id + '"><option value="corn"' + (f.lastCrop === 'corn' ? ' selected' : '') + '>Corn last year</option><option value="soybean"' + (f.lastCrop === 'soybean' ? ' selected' : '') + '>Soybeans last year</option></select></div>';
         }).join('');
       },
@@ -359,7 +400,7 @@
         for (var i = 0; i < a.fields.length; i++) {
           var f = a.fields[i], v = Number(f.raw);
           if (f.raw === undefined) continue;
-          if (f.raw === '' || !isFinite(v) || v < 10 || v > 640 || Math.round(v) !== v) return { msg: 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 10 to 640.', el: r.querySelector('#fs-q-acres-' + f.id) };
+          if (f.raw === '' || !isFinite(v) || v < 1 || v > 640 || Math.round(v) !== v) return { msg: 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 1 to 640.', el: r.querySelector('#fs-q-acres-' + f.id) };
         }
         a.fields.forEach(function (f) { if (f.raw !== undefined) { f.acres = Math.round(Number(f.raw)); delete f.raw; } });
         return null;
@@ -376,7 +417,7 @@
       collect: function (a, r) { a.water = one(r, 'water'); } },
     { id: 'land', short: 'Land', title: 'Your Land', hint: 'Your best guess is fine. Pick Not sure for anything you do not know.',
       render: function (a) {
-        var soil = a.fields.map(function (f) { var l = soilLine(a.site, f.id); return l ? '<li><strong>' + esc(fieldName(f)) + ':</strong> ' + esc(l) + '</li>' : ''; }).join('');
+        var soil = a.point && !builtin(a.point) ? '' : a.fields.map(function (f) { var l = soilLine(a.site, f.id); return l ? '<li><strong>' + esc(fieldName(f)) + ':</strong> ' + esc(l) + '</li>' : ''; }).join('');
         return (soil ? '<ul class="fs-q-soil" aria-label="USDA soil survey for each field">' + soil + '</ul>' : '') +
           group('How does it drain after heavy rain?', tiles('drainage', DRAINAGE, 'radio', a.drainage)) + group('Is it tile drained?', tiles('tile', YESNO, 'radio', a.tile)) +
           group('Is the land flat or sloped?', tiles('slope', SLOPE, 'radio', a.slope)) + group('Have you had a soil test in the last 3 years?', tiles('soilTest', YESNO, 'radio', a.soilTest));
@@ -399,7 +440,7 @@
       collect: function (a, r) { var v = Number(val(r, 'fs-q-contracted')); a.contracted = isFinite(v) ? v : null; },
       mount: function (r) { var i = r.querySelector('#fs-q-contracted'), o = r.querySelector('#fs-q-contracted-out'); i.addEventListener('input', function () { o.textContent = i.value + '%'; }); } },
     { id: 'budget', short: 'Budget', title: 'What Could You Spend To Try Something New?', hint: 'A rough amount for changes like seed or a cover crop, per acre.',
-      render: function (a) { return tiles('budget', BUDGETS, 'radio', a.budget) + group('Would you use a cost-share payment?', tiles('costShare', COST_SHARE, 'radio', a.costShare)); },
+      render: function (a) { return tiles('budget', budgetsFor(a), 'radio', a.budget) + group('Would you use a cost-share payment?', tiles('costShare', COST_SHARE, 'radio', a.costShare)); },
       collect: function (a, r) { a.budget = one(r, 'budget'); a.costShare = one(r, 'costShare'); } },
     { id: 'priorities', short: 'Priorities', title: 'What Matters Most To You?', hint: 'Tap up to 3, in order of importance. Tap again to remove. The first one decides how options are ranked.',
       render: function (a) {

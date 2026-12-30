@@ -87,8 +87,8 @@ async function tabTo(page, id, max = 80) { for (let i = 0; i < max; i++) { if (a
   await shot(page, 'q-02-location');
   await next(page);
   ok(await title(page) === 'Your Four Fields', 'step 3: fields');
-  await page.fill('#fs-q-acres-north', '5'); await next(page);
-  ok(await title(page) === 'Your Four Fields' && await page.isVisible('#fs-setup-err'), 'acres below 10 is refused with a message');
+  await page.fill('#fs-q-acres-north', '0'); await next(page);
+  ok(await title(page) === 'Your Four Fields' && await page.isVisible('#fs-setup-err'), 'acres below 1 is refused with a message');
   ok(await page.evaluate(() => document.activeElement.id) === 'fs-q-acres-north', 'focus goes to the bad field');
   const acres = { north: 60, creek: 30, west: 200, south: 100 }, crops = { north: 'soybean', creek: 'soybean', west: 'corn', south: 'corn' };
   for (const k of Object.keys(acres)) { await page.fill('#fs-q-acres-' + k, String(acres[k])); await page.selectOption('#fs-q-crop-' + k, crops[k]); }
@@ -163,7 +163,7 @@ async function tabTo(page, id, max = 80) { for (let i = 0; i < max; i++) { if (a
   ok(/Ranked by ground cover, because you put Soil health first\. Next: Profit\./.test(first), 'priorities line');
   ok(/End the rye by roller-crimping, mowing or tillage instead of a herbicide\./.test(first), 'no sprayer note');
   ok(/You rent on a short lease: look at this season's result more than the 44-season average\./.test(first), 'short lease note');
-  ok(/Rye costs about \$37 an acre \(less \$30 with first-time cost-share\)\./.test(first), 'low budget note');
+  ok(/Rye costs about \$37 an acre in Iowa State's budgets; check your local price\./.test(first) && !/cost-share\)/.test(first), 'low budget note (no Iowa cost-share outside Iowa)');
   ok(!/oats need a local buyer/i.test(first), 'no oats-buyer note when oats are excluded');
   ok(!/Hi Sam/.test(st.chatMsgs.slice(1).join(' ')), 'greeting only once');
   ok(JSON.parse(st.saved).v === 2 && JSON.parse(st.saved).name === 'Sam' && JSON.parse(st.saved).wont.length === 2, 'answers saved in localStorage');

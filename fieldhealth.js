@@ -42,7 +42,7 @@ const CROPS = {
   oats: { label: "oats", peak: 0.8, dryNdmi: 0.12, stages: [[0, "planted"], [80, "emerged"], [350, "tillering"], [600, "heading"], [900, "grain fill"], [1150, "mature"]],
     nStages: ["tillering"], waterStages: ["heading", "grain fill"] },
 };
-CROPS.other = CROPS.corn;
+const MODELLED = (crop) => crop === "corn" || crop === "soybean";
 
 function dataDir() {
   for (const d of [path.join(__dirname, "data"), path.join(os.tmpdir(), "fieldshift-data")]) {
@@ -114,10 +114,16 @@ module.exports = function fieldhealth({ readBody, send }) {
     const fields = (Array.isArray(b && b.fields) ? b.fields : []).slice(0, 4).map((x) => {
       const ring = G.cleanRing(x && x.ring); if (!ring) return null;
       const f = { id: String(x.id || "").replace(/\W/g, "").slice(0, 20), name: String(x.name || x.id || "field").slice(0, 40), ring, holes: [],
-        soilTest: EV.cleanSoilTest(x.soilTest), crop: CROPS[x.crop] ? x.crop : "other", plant: /^\d{4}-\d\d-\d\d$/.test(x.plantDate || "") ? x.plantDate : null, irrigable: !!x.irrigable };
+        soilTest: EV.cleanSoilTest(x.soilTest), crop: MODELLED(x.crop) ? x.crop : "other", cropName: String(x.crop || "").replace(/[^\p{L}\p{N} -]/gu, "").slice(0, 30), plant: /^\d{4}-\d\d-\d\d$/.test(x.plantDate || "") ? x.plantDate : null, irrigable: !!x.irrigable };
       f.center = G.interiorPoint(f); return f;
     }).filter(Boolean);
     if (!fields.length) return send(res, 400, { error: "No fields to check." });
+    // only corn and soybeans are modelled: any other crop gets no health score and no yield guide, and is never read as one of them
+    const skipped = fields.filter((f) => !MODELLED(f.crop));
+    const notModelled = Object.fromEntries(skipped.map((f) => [f.id, { name: f.name, crop: f.cropName || "other", notModelled: true,
+      error: `${f.cropName ? f.cropName.charAt(0).toUpperCase() + f.cropName.slice(1) : "This crop"} is not modelled yet, so there is no health score or yield guide.` }]));
+    if (skipped.length === fields.length) return send(res, 200, { season: null, images: 0, fields: notModelled, sources: [], evidence: EV.legend() });
+    fields.splice(0, fields.length, ...fields.filter((f) => MODELLED(f.crop)));
     const normal = b.normalYield || {}, now = Date.now(), d = new Date(now);
     // growing season starts 1 April (north) or 1 October (south of the equator, 6 months later)
     const south = fields.reduce((s, f) => s + f.center[1], 0) / fields.length < 0, m0 = south ? 8 : 2;
@@ -126,7 +132,9 @@ module.exports = function fieldhealth({ readBody, send }) {
     try {
       // the Sentinel-2 reading is cached per field outline, crop and date; the scores and advice are worked out again each time (a new soil test changes the advice, not the images)
       if (!memo.has(key)) { const p = run(fields, start, now, seasonYear); memo.set(key, p); p.catch(() => memo.delete(key)); if (memo.size > 50) memo.delete(memo.keys().next().value); }
-      send(res, 200, finish(await memo.get(key), fields, normal, now));
+      const done = finish(await memo.get(key), fields, normal, now);
+      Object.assign(done.fields, notModelled);
+      send(res, 200, done);
     } catch (e) { if (process.env.ECO_DEBUG) console.error(e.stack); send(res, 502, { error: "Could not read the Sentinel-2 images: " + e.message }); }
   }
 
@@ -284,7 +292,7 @@ function advice(o, C, f) {
   const tp = T && (T.pPpm != null || T.kPpm != null);
   if (!tp) add("Nutrition", post ? "medium" : "low", "verify_in_field", "Phosphorus and potassium cannot be read from satellite, and you have not entered a soil test for this field: " + (post ? "now, after harvest, is the time to soil-sample (every 2.5 acres or by zone)." : "rely on your last soil test, or sample after harvest."), "your last lab soil test for P and K (enter it in the Soil Health card)");
   // soil moisture
-  if (post) add("Soil moisture", "low", "verify_in_field", "Keep heavy equipment off wet ground this fall to avoid compaction; keep residue or plant a cover crop to hold soil water and topsoil over winter.", "the squeeze test (a handful that holds a ball and does not crumble is too wet to drive on)");
+  if (post) add("Soil moisture", "low", "verify_in_field", "Keep heavy equipment off wet ground after harvest to avoid compaction; keep residue or plant a cover crop to hold soil water and topsoil until the next crop.", "the squeeze test (a handful that holds a ball and does not crumble is too wet to drive on)");
   else if (H.moisture.latest != null && H.moisture.latest > 0.4) add("Soil moisture", "medium", "verify_in_field", "Leaves show plenty of water; if the ground is saturated, stay off it with heavy machinery.", "the squeeze test on the soil before driving on it");
   else if (H.moisture.score < 40) add("Soil moisture", "medium", "verify_in_field", "Conserve soil water: no tillage, keep residue on the surface.", "soil moisture at 6 to 12 inches");
   else add("Soil moisture", "low", "satellite_indicator", "Leaf water looks adequate for the crop, which usually goes with adequate soil water (it does not measure the soil).");

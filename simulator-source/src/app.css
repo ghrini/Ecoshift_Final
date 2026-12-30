@@ -1476,3 +1476,9 @@ body :is(button, summary) { min-height: 48px; }
   #fs-right > .fs-panel > .fs-panel-body { padding: 14px; }
   #fs-chat .fs-chat-form { margin-inline: 8px; }
 }
+
+/* ---------------------------------------------------------------- a farm's own data: the note on whose numbers these are, the sources line, the planting month */
+#fs-analysis .fs-data-note { flex: none; margin: 10px 14px 0; padding: 10px 12px; border: 1px solid var(--umber); border-radius: var(--radius-md); background: var(--panel-2); color: var(--text); font-weight: 600; }
+#fs-analysis .fs-data-note.is-busy { border-color: var(--border-strong); font-weight: 400; }
+#fs-analysis .fs-run-msg .fs-src-line { margin-top: 6px; font-size: 14px; color: var(--text-muted); }
+#fs-setup .fs-q-plant { margin-top: 12px; }

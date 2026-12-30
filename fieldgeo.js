@@ -417,9 +417,48 @@ function cleanRing(r) {
 }
 
 module.exports = function fieldgeo({ readBody, send }) {
+  // One typed address (no outlines): the same weather path as imported fields, and the soil at the point (USDA soil survey in the US,
+  // ISRIC SoilGrids elsewhere). Nothing is borrowed from another place without saying so.
+  async function handlePoint(b, res) {
+    const lat = Number(b.point.lat), lon = Number(b.point.lon);
+    if (!H.okLatLon(lat, lon)) return send(res, 400, { error: "Missing farm location." });
+    let fccFailed = false;
+    const [wx, where] = await Promise.allSettled([farmWeather(lat, lon), H.countyAt(lat, lon).catch((e) => { fccFailed = true; throw e; })]);
+    if (wx.status !== "fulfilled") return send(res, 502, { error: "Could not get the weather for your farm: " + (wx.reason && wx.reason.message || "no answer") + "." });
+    const county = where.status === "fulfilled" && where.value && where.value.county ? where.value : null;
+    const sources = [], gaps = [], C = wx.value;
+    sources.push(`Weather: ${C.meta.years.length} seasons (${C.meta.years[0]}-${C.meta.years[C.meta.years.length - 1]}) of ${C.meta.source} at ${round(lat, 2)}, ${round(lon, 2)}.`);
+    if (C.meta.fallback) gaps.push(C.meta.fallback);
+    if (C.meta.filledDays) gaps.push(`${C.meta.filledDays} missing days in the weather series were filled with the day before.`);
+    let soils = county || fccFailed ? await H.farmSoils(lat, lon).catch(() => null) : null;
+    if (soils && Object.keys(soils).length) sources.push("Soil: USDA NRCS soil survey at points on your farm.");
+    else {
+      // a town centre has no soil, so then tries about 2 and 5 km out (ISRIC allows about 5 calls a minute: three tries at most)
+      const sgTry = (la, lo) => H.soilGrids(la, lo).catch(() => H.soilGrids(la, lo)).catch((e) => { console.warn("soilgrids:", e.message); return undefined; });
+      let sg = await sgTry(lat, lon);
+      if (sg === null) sg = await sgTry(lat - 0.015, lon + 0.015);
+      if (sg === null) sg = await sgTry(lat + 0.04, lon - 0.05);
+      soils = sg ? { north: sg, creek: sg, west: sg, south: sg } : null;
+      if (sg) {
+        // the map has no value under towns and water: say so when the answer comes from a spot nearby
+        const off = Math.hypot((sg.point[1] - lat) * 111, (sg.point[0] - lon) * 111 * Math.cos(lat * R));
+        sources.push(`Soil: ISRIC SoilGrids (250 m world soil map) ${off > 0.5 ? `about ${Math.round(off)} km from your point, the nearest spot tried that has soil data` : "at your farm"}; the same soil is used on all your fields.`);
+        gaps.push(`SoilGrids has no drainage class, so "${sg.drainage.toLowerCase()}" is a rough guess from the soil texture, and slope is set to 2%.`);
+      } else gaps.push("No soil map answer for your point just now, so the soils of the nearest built-in county are used.");
+    }
+    const nass = county ? await H.nassCounty(county.state, county.county).catch(() => null) : null;
+    const normalYield = nass ? Object.fromEntries(["corn", "soybean"].filter((c) => nass[c]).map((c) => [c, nass[c].mean])) : null;
+    if (nass) sources.push(`Normal yields: USDA NASS, ${county.county} County, ${county.state}.`);
+    const ai = H.adjust && b.answers ? await H.adjust({ farm: { label: String(b.label || "").slice(0, 120), county: county?.county || "", state: county?.state || "" },
+      dataCounty: "the farm's own point", soils, normalYield, answers: b.answers }, gaps) : null;
+    send(res, 200, { point: [round(lon, 4), round(lat, 4)], us: county ? true : fccFailed ? null : false, county: county ? `${county.county} County, ${county.state}` : "",
+      state: county ? county.state : "", climate: C, soils, normalYield, ai, sources, gaps });
+  }
+
   async function handleFieldConditions(req, res) {
     let b;
     try { b = JSON.parse(await readBody(req, 400000)); } catch (e) { return send(res, e.status === 413 ? 413 : 400, { error: e.status === 413 ? "That file has too many points. Simplify the outlines and try again." : "Bad request." }); }
+    if (b && b.point) return handlePoint(b, res);
     const list = (Array.isArray(b && b.fields) ? b.fields : []).slice(0, MAX_FIELDS);
     const fields = [];
     let pts = 0;
@@ -432,8 +471,8 @@ module.exports = function fieldgeo({ readBody, send }) {
     }
     if (!fields.length) return send(res, 400, { error: "No field outlines found in that file." });
     if (pts > MAX_POINTS) return send(res, 413, { error: "Those outlines have too many points. Simplify them and try again." });
-    const bad = fields.find((f) => f.acres < 1 || f.acres > 5000);
-    if (bad) return send(res, 400, { error: `${bad.name || "One field"} is ${round(bad.acres, 1)} acres. Each field must be between 1 and 5000 acres.` });
+    const bad = fields.find((f) => f.acres < 0.25 || f.acres > 5000);
+    if (bad) return send(res, 400, { error: `${bad.name || "One field"} is ${round(bad.acres, 2)} acres. Each field must be between 0.25 and 5000 acres.` });
     // the farm's middle: the area-weighted mean of the field centres
     let A = 0, cx = 0, cy = 0;
     for (const f of fields) { const bb = bboxOf(f.ring); f.center = interiorPoint(f); A += f.acres; cx += (bb.x0 + bb.x1) / 2 * f.acres; cy += (bb.y0 + bb.y1) / 2 * f.acres; }
@@ -452,6 +491,7 @@ module.exports = function fieldgeo({ readBody, send }) {
     const terr = rest.slice(0, fields.length), soils = rest.slice(fields.length);
     const county = where.status === "fulfilled" && where.value && where.value.county ? where.value : null;
     const nass = county ? await H.nassCounty(county.state, county.county).catch(() => null) : null;
+    const us = county ? true : where.status === "fulfilled" ? false : null;   // null: the county lookup did not answer
 
     const out = {};
     for (let i = 0; i < fields.length; i++) {
@@ -460,7 +500,7 @@ module.exports = function fieldgeo({ readBody, send }) {
       if (!soil && !county) soil = await H.soilGrids(f.center[1], f.center[0]).catch(() => null);
       if (soil) soil = { ...soil };
       if (soil && t) { soil.surveySlopePct = soil.slopePct; soil.slopePct = Math.round(t.slopePct); soil.slopeFrom = "Copernicus DEM"; }
-      out[f.id] = { name: f.name, acres: round(f.acres, 1), center: [round(f.center[0], 5), round(f.center[1], 5)], terrain: t, soil };
+      out[f.id] = { name: f.name, acres: round(f.acres, 2), center: [round(f.center[0], 5), round(f.center[1], 5)], terrain: t, soil };
       if (!t) gaps.push(`No Copernicus elevation for ${f.name || f.id}, so its slope comes from the soil survey.`);
       if (!soil) gaps.push(`No soil survey answer inside ${f.name || f.id}, so the county's soil is used there.`);
     }
@@ -471,10 +511,8 @@ module.exports = function fieldgeo({ readBody, send }) {
     if (nass) sources.push(`Normal yields: USDA NASS, ${county.county} County, ${county.state}.`);
     if (C.meta.fallback) gaps.push(C.meta.fallback);
     if (C.meta.filledDays) gaps.push(`${C.meta.filledDays} missing days in the weather series were filled with the day before.`);
-    if (cy < 0) gaps.push("The simulator's season runs November to November (a northern-hemisphere calendar), so planting and harvest dates will not match a southern-hemisphere farm.");
-
     send(res, 200, {
-      center: [round(cx, 5), round(cy, 5)], county: county ? `${county.county} County, ${county.state}` : "",
+      us, state: county ? county.state : "", center: [round(cx, 5), round(cy, 5)], county: county ? `${county.county} County, ${county.state}` : "",
       climate: C, fields: out, normalYield: nass ? Object.fromEntries(["corn", "soybean"].filter((c) => nass[c]).map((c) => [c, nass[c].mean])) : null,
       sources, gaps,
     });

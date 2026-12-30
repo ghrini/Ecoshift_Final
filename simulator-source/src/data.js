@@ -45,13 +45,15 @@ FS.data = {
                     sequence: [ { crop: 'none', from: '2026-11-16' }, { crop: 'corn', from: '2027-04-28', harvest: '2027-10-15' }, { crop: 'none', from: '2027-10-16' } ] },
     'rye-corn':   { label: 'Cereal rye cover, then corn', after: 'soybean',
                     sequence: [ { crop: 'rye', from: '2026-11-16', end: '2027-04-20' }, { crop: 'corn', from: '2027-05-02', harvest: '2027-10-15' }, { crop: 'none', from: '2027-10-16' } ] },
+    'other':      { label: 'Crop not modelled yet', after: 'other', sequence: [ { crop: 'none', from: '2026-11-16' } ] },
     'soy-soy':    { label: 'Soybean after soybean', after: 'soybean',
                     sequence: [ { crop: 'none', from: '2026-11-16' }, { crop: 'soybean', from: '2027-05-15', harvest: '2027-10-05' }, { crop: 'none', from: '2027-10-06' } ] }
   },
   // which plans each field may choose (by its last crop)
   planOptions: {
     corn: ['soy', 'rye-soy', 'corn-corn', 'oats-cover'],
-    soybean: ['corn', 'rye-corn', 'soy-soy']
+    soybean: ['corn', 'rye-corn', 'soy-soy'],
+    other: ['other']
   },
 
   // Weather to replay on next season: the NAMED list shown first in the dropdown (API_V2.md section 1). Any season can also be replayed
@@ -108,6 +110,7 @@ FS.data = {
 
   sources: {
     power: { label: 'NASA POWER', url: 'https://power.larc.nasa.gov/docs/services/api/temporal/' },
+    soilgrids: { label: 'ISRIC SoilGrids', url: 'https://soilgrids.org/' },
     openmeteo: { label: 'Open-Meteo archive (ERA5)', url: 'https://open-meteo.com/en/docs/historical-weather-api' },
     nrcs: { label: 'NRCS Soil Data Access', url: 'https://sdmdataaccess.sc.egov.usda.gov/WebServiceHelp.aspx' },
     isu: { label: 'Iowa State A1-20 crop budgets', url: 'https://www.extension.iastate.edu/agdm/crops/pdf/a1-20.pdf' },

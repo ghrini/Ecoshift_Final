@@ -94,6 +94,13 @@
     var v = String(p.lastCrop || p.last_crop || p.crop || p.Crop || p.CROP || '').toLowerCase();
     return /corn|maize/.test(v) ? 'corn' : /soy/.test(v) ? 'soybean' : '';
   }
+  // a crop named in the file that is not corn or soybeans: kept by name, so it is never treated as either
+  function otherCrop(p) {
+    p = p || {};
+    var v = String(p.lastCrop || p.last_crop || p.crop || p.Crop || p.CROP || '').trim().toLowerCase();
+    return v && !pickCrop(p) && !/^(none|unknown|n\/a|-)$/.test(v) ? v.replace(/[^\p{L}\p{N} -]/gu, '').slice(0, 24) : '';
+  }
+  function ac(a) { return a < 10 ? Math.round(a * 100) / 100 : Math.round(a); }
   function parse(text) {
     var j;
     try { j = JSON.parse(text); } catch (e) { throw new Error('the file is not valid JSON'); }
@@ -123,7 +130,7 @@
         if (!best || a > best.area) best = { ring: ring, holes: holes, area: a };
       });
       if (polys.length > 1) multi++;
-      if (best && best.area > 0) fields.push({ name: pickName(x.p), lastCrop: pickCrop(x.p), ring: best.ring, holes: best.holes, area: best.area });
+      if (best && best.area > 0) fields.push({ name: pickName(x.p), lastCrop: pickCrop(x.p), otherCrop: otherCrop(x.p), ring: best.ring, holes: best.holes, area: best.area });
     });
     if (!fields.length) throw new Error('none of its outlines has an area');
     var total = fields.length;
@@ -154,17 +161,17 @@
     try { P = parse(text); } catch (e) { fail('I could not read ' + (fileName || 'that file') + ': ' + e.message + '.'); return; }
     var srv = base();
     if (!srv) { fail('Reading the conditions on your fields needs the EcoShift server (run npm start and open http://localhost:8787).'); return; }
-    var fields = P.fields.map(function (f, i) { return { id: IDS[i], name: f.name || ('Field ' + (i + 1)), lastCrop: f.lastCrop, ring: f.ring, holes: f.holes, acres: f.area / ACRE }; });
+    var fields = P.fields.map(function (f, i) { return { id: IDS[i], name: f.name || ('Field ' + (i + 1)), lastCrop: f.lastCrop, otherCrop: f.otherCrop, ring: f.ring, holes: f.holes, acres: f.area / ACRE }; });
     var rnd6 = function (r) { return r.map(function (p) { return [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]; }); };   // about 0.1 m
     function sized(maxRing, maxHole) { return fields.map(function (f) { return { id: f.id, name: f.name, ring: rnd6(thin(f.ring, maxRing)), holes: f.holes.map(function (h) { return rnd6(thin(h, maxHole)); }) }; }); }
     var sendRing = 1200, sendHole = 300, payload = sized(sendRing, sendHole);
     while (JSON.stringify({ fields: payload }).length > 90000 && sendRing > 60) { sendRing = Math.round(sendRing * 0.7); sendHole = Math.max(12, Math.round(sendHole * 0.7)); payload = sized(sendRing, sendHole); }
     fields.forEach(function (f, i) { f.ring = payload[i].ring; f.holes = payload[i].holes; });
-    var small = fields.filter(function (f) { return f.acres < 1 || f.acres > 5000; })[0];
-    if (small) { fail(small.name + ' is ' + Math.round(small.acres * 10) / 10 + ' acres. Each field must be between 1 and 5000 acres.'); return; }
+    var small = fields.filter(function (f) { return f.acres < 0.25 || f.acres > 5000; })[0];
+    if (small) { fail(small.name + ' is ' + Math.round(small.acres * 100) / 100 + ' acres. Each field must be between 0.25 and 5000 acres.'); return; }
     var polys = toView(fields);
     busy = true; setBusy(true);
-    say('Reading ' + fields.length + ' field' + (fields.length === 1 ? '' : 's') + ' from ' + (fileName || 'your file') + ': ' + fields.map(function (f) { return f.name + ' (' + Math.round(f.acres) + ' ac)'; }).join(', ') + '.' +
+    say('Reading ' + fields.length + ' field' + (fields.length === 1 ? '' : 's') + ' from ' + (fileName || 'your file') + ': ' + fields.map(function (f) { return f.name + ' (' + ac(f.acres) + ' ac)'; }).join(', ') + '.' +
       (P.total > MAX ? ' The file has ' + P.total + ' outlines; the simulator takes four, so I kept the four largest.' : '') +
       ' Getting 44 seasons of NASA POWER weather and the Copernicus elevation model for them. This takes 10 to 40 seconds.');
     fetch(srv + '/api/fieldconditions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -197,12 +204,12 @@
     // the questionnaire keeps four acre answers: the imported fields' own, kept in its range
     setup.fields.forEach(function (q) {
       var f = fields.filter(function (x) { return x.id === q.id; })[0];
-      if (f) { q.acres = Math.max(10, Math.min(640, Math.round(f.acres))); if (f.lastCrop) q.lastCrop = f.lastCrop; }
+      if (f) { q.acres = Math.max(1, Math.min(640, Math.round(f.acres))); if (f.lastCrop) q.lastCrop = f.lastCrop; }
     });
     setup.geo = {
       before: before, file: String(fileName || '').slice(0, 80), at: new Date().toISOString().slice(0, 10),
       fields: fields.map(function (f, i) {
-        return { id: f.id, name: f.name, acres: Math.round(f.acres * 10) / 10, lastCrop: f.lastCrop || '', poly: polys[i].poly, holes: polys[i].holes,
+        return { id: f.id, name: f.name, acres: Math.round(f.acres * 100) / 100, lastCrop: f.lastCrop || '', otherCrop: f.otherCrop || '', poly: polys[i].poly, holes: polys[i].holes,
           ring: thin(f.ring, 400).map(function (p) { return [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]; }),
           holesLL: (f.holes || []).map(function (h) { return thin(h, 80).map(function (p) { return [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]; }); }) };   // the holes in longitude/latitude, for the live conditions (holes above is in view units)   // for the live conditions   // no crop in the file: the questionnaire's answer
       }),
@@ -219,14 +226,14 @@
     var c = g.cond, t = [], crop = function (id) { var f = (FS.data.farm.fields || []).filter(function (x) { return x.id === id; })[0]; return f ? f.lastCrop : 'corn'; };
     t.push('Your fields are in the simulator, drawn from their real outlines.');
     g.fields.forEach(function (f) {
-      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [Math.round(f.acres) + ' acres', 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : 'corn')];
+      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [ac(f.acres) + ' acres', f.otherCrop ? f.otherCrop + ', not modelled yet (it stays on the map, with no harvest or health estimate)' : 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : 'corn')];
       if (tr) bits.push(tr.slopePct + '% average slope, ' + tr.elevationM + ' m high (' + tr.minM + ' to ' + tr.maxM + ' m)');
       if (so) bits.push(so.name + ', ' + String(so.drainage || '').toLowerCase() + ', holds ' + so.awcMmPerM + ' mm of water per metre');
       t.push(f.name + ': ' + bits.join('; ') + '.');
     });
     if (c.sources && c.sources.length) t.push('Used: ' + c.sources.join(' '));
     if (c.gaps && c.gaps.length) t.push('Gaps: ' + c.gaps.join(' '));
-    t.push('Set each field\'s last crop with a "crop" property in the file (corn or soybean), or change it under "Your farm · Change". This farm has not been checked against its own harvests.');
+    t.push('Set each field\'s last crop with a "crop" property in the file (corn or soybean are modelled), or change it under "Your farm · Change". This farm has not been checked against its own harvests.');
     return t.join('\n');
   }
 
@@ -298,7 +305,7 @@
     var b = $('fs-imp-btn'); if (b) b.classList.toggle('is-on', !!g);
     if (g) {
       $('fs-imp-what').textContent = 'Simulating your ' + g.fields.length + ' imported field' + (g.fields.length === 1 ? '' : 's') + (g.file ? ' from ' + g.file : '') + ': ' +
-        g.fields.map(function (f) { return f.name + ' (' + Math.round(f.acres) + ' ac)'; }).join(', ') + '.';
+        g.fields.map(function (f) { return f.name + ' (' + ac(f.acres) + ' ac)'; }).join(', ') + '.';
       var st = $('fs-imp-status'); if (st && /wait/.test(st.className)) status('', '');
       setOpen(true);   // imported fields are active: keep Reset Simulation easy to find
     }
@@ -334,8 +341,8 @@
         '<details class="fs-imp-more"><summary>Which Files Work?</summary>' +
           '<p id="fs-imp-types"><b>Files that work:</b> ' + TYPES_WORDS + '. Other files (shapefiles, KMZ, CSV, images) are not accepted.</p>' +
           '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), as exported by geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView.</li>' +
-          '<li>Up to 4 fields (the largest 4 if there are more), each 1 to 5000 acres; 5 MB at most.</li>' +
-          '<li>Optional: a <code>name</code> for each field and a <code>crop</code> (corn or soybean).</li>' +
+          '<li>Up to 4 fields (the largest 4 if there are more), each 0.25 to 5000 acres; 5 MB at most.</li>' +
+          '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn and soybeans are modelled; other crops stay on the map as not modelled yet.</li>' +
           '<li>Download the samples to see the format: <a href="sample-fields.geojson" download>Iowa</a>, <a href="california-fields.geojson" download>California</a>.</li></ul>' +
         '</details>' +
         '<p id="fs-imp-status" class="fs-imp-status" role="status" hidden></p>' +

@@ -115,6 +115,11 @@ window.FS = window.FS || {};
     GEO[f.id] = { bb: b, lp: labelPoint(f.poly), dry: dry, wet: wet, dir: ROW_DIR[f.id] || (idx % 2 ? 'v' : 'h') };
   }
   buildGeo();
+  function cropName(c) { c = String(c || ''); return c.charAt(0).toUpperCase() + c.slice(1); }
+  // "weather and soils are real" only when they are this farm's (or its county's); otherwise say whose they are
+  function dataWords() { return FS.dataNotice && FS.dataNotice() ? 'weather and soils are from the nearest built-in county, not your farm' : 'weather and soils are real'; }
+  // a farm on its own data, or far from every built-in county: a county's aerial map would be someone else's land
+  function farFromCounty() { var s = FS.farmSetup && FS.farmSetup.setup; return !!(s && !s.example && s.point && FS.farmSetup.builtinFor && !FS.farmSetup.builtinFor(s.point)); }
   function imported() { return !!DATA.farm.imported; }   // the farmer's own outlines (GeoJSON): no drawn farmstead, roads or creek
   // the weather behind an imported farm: NASA POWER, or the Copernicus ERA5 fallback when NASA POWER did not answer
   function importedWeatherName() { try { var g = FS.engine && FS.engine.site && FS.engine.site().geo; return (g && g.weather) || 'NASA POWER'; } catch (e) { return 'NASA POWER'; } }
@@ -572,7 +577,7 @@ window.FS = window.FS || {};
       FIELDS.forEach(function (f) {
         var s = w ? w.fields[f.id] : null, r = rows[f.id], c = s ? s.crop : 'none';
         r.chip.style.background = 'var(--crop-' + (T.crop[c] ? c : 'none') + ')';
-        r.crop.textContent = s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
+        r.crop.textContent = f.otherCrop ? cropName(f.otherCrop) + ' · not modelled yet' : s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
         r.btn.classList.toggle('fv-flagged', !!(s && s.flags.length));
       });
       updateLegendDetails();
@@ -613,7 +618,7 @@ window.FS = window.FS || {};
       var fl = s.flags.length ? '<div class="fv-tip-flags">' + s.flags.map(function (q) { return '<span>' + (FLAG_LABEL[q] || q) + '</span>'; }).join('') + '</div>' : '';
       box.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
       box.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
-      box.querySelector('.fv-tip-sub').textContent = weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
+      box.querySelector('.fv-tip-sub').textContent = f.otherCrop ? cropName(f.otherCrop) + ', not modelled yet' : weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
       var mg = mode === 'map' && mapGeo && mapGeo[id];
       if (mg) {
         var ex = document.createElement('div'); ex.className = 'fv-tip-map';
@@ -726,8 +731,8 @@ window.FS = window.FS || {};
       var src = rec.source === 's2' ? 's2' : 'usgs', words = SOURCE_WORDS[src] || 'aerial photos', cr = rec.credit ? String(rec.credit) : (CREDIT_SHORT[src] || '');
       var short = CREDIT_SHORT[rec.source] || (cr.length > 110 ? cr.slice(0, 107) + '…' : cr);
       var lead = own ? 'Your farm from above, drawn from ' + words : 'Example farm near ' + (rec.name || siteName()) + ', drawn from ' + words;
-      capFull = lead + ' · fields found automatically; the simulation uses your answers for size and crops · weather and soils are real · Imagery: ' + short;
-      capShort = lead + ' · fields found automatically · weather and soils are real'; capTitle = (cr ? 'Imagery: ' + cr + '. ' : '') + 'Fields found automatically; the simulation uses your answers for size and crops.';
+      capFull = lead + ' · fields found automatically; the simulation uses your answers for size and crops · ' + dataWords() + ' · Imagery: ' + short;
+      capShort = lead + ' · fields found automatically · ' + dataWords(); capTitle = (cr ? 'Imagery: ' + cr + '. ' : '') + 'Fields found automatically; the simulation uses your answers for size and crops.';
       showCaption();
     }
     function useMap(rec, own, kind, url) {     // kind 'live' | 'county'; the image must load before the map replaces what is shown
@@ -741,10 +746,10 @@ window.FS = window.FS || {};
       }, function () { if (my !== mapSeq) return; fallBack(my, own, kind); });
     }
     function fallBack(my, own, kind) {
-      if (kind === 'live') { var c = countyRec(); if (c) { liveSt.status = 'err'; useMap(c, false, 'county', c.img); return; } }
+      if (kind === 'live') { var c = farFromCounty() ? null : countyRec(); if (c) { liveSt.status = 'err'; useMap(c, false, 'county', c.img); return; } }
       mapSeq++; mode = 'old'; mapGeo = null; mapRec = null; mapImg = null; el.classList.remove('fv-realmap'); setNote('');
       canvas.setAttribute('aria-label', 'Aerial illustration of the four fields');
-      credEl.textContent = 'Illustrative field layout · weather and soils are real' + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : ''); credEl.title = '';
+      credEl.textContent = 'Illustrative field layout · ' + dataWords() + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : ''); credEl.title = '';
       layout();
     }
     function fetchLive(pt, key) {
@@ -753,9 +758,9 @@ window.FS = window.FS || {};
         .then(function (x) {
           if (liveSt.key !== key) return;
           var d = x.j || {};
-          if (!x.ok || !d.map || !d.fields) { liveSt.status = 'err'; setNote('Your own map could not be drawn just now; showing the county map.'); return; }
+          if (!x.ok || !d.map || !d.fields) { liveSt.status = 'err'; setNote(farFromCounty() ? 'Your own map could not be drawn just now; showing a simple drawing.' : 'Your own map could not be drawn just now; showing the county map.'); return; }
           offerLive(pt.lat, pt.lon, d, true);
-        }).catch(function () { if (liveSt.key !== key) return; liveSt.status = 'err'; setNote('Could not reach the server to draw your own map; showing the county map.'); });
+        }).catch(function () { if (liveSt.key !== key) return; liveSt.status = 'err'; setNote('Could not reach the server to draw your own map; showing ' + (farFromCounty() ? 'a simple drawing.' : 'the county map.')); });
     }
     // the Farm map switch (farmmap.js) hands over what it already fetched for the same point
     function offerLive(lat, lon, d, fromFetch) {
@@ -766,14 +771,14 @@ window.FS = window.FS || {};
     }
     function pickMap() {
       if (imported()) { liveSt = { key: '', status: '', rec: null }; fallBack(0, false, 'county'); credEl.textContent = 'Your own field outlines · ' + importedWeatherName() + ' weather · Copernicus terrain'; return; }
-      var pt = ownPoint(), base = serverBase(), c = countyRec();
+      var pt = ownPoint(), base = serverBase(), c = farFromCounty() ? null : countyRec();
       if (pt && base) {
         var key = pt.lat.toFixed(3) + ',' + pt.lon.toFixed(3);
         if (liveSt.key === key && liveSt.status === 'ok' && liveSt.rec) { useMap(liveSt.rec, true, 'live', liveSt.rec.img); return; }
         if (liveSt.key !== key) fetchLive(pt, key);
         if (c) useMap(c, false, 'county', c.img); else fallBack(0, false, 'county');
         if (liveSt.status === 'busy') setNote('Drawing your farm\u2019s own map from aerial photos\u2026');
-        else if (liveSt.status === 'err') setNote('Your own map could not be drawn just now; showing the county map.');
+        else if (liveSt.status === 'err') setNote(c ? 'Your own map could not be drawn just now; showing the county map.' : 'Your own map could not be drawn just now; showing a simple drawing.');
         return;
       }
       liveSt = { key: '', status: '', rec: null };
@@ -792,7 +797,7 @@ window.FS = window.FS || {};
         r.btn.querySelector('.fv-fname').textContent = f.name; r.btn.querySelector('.fv-acres').textContent = f.acres + ' ac';
         labelEls[f.id].textContent = f.name;
       });
-      credEl.textContent = 'Illustrative field layout · weather and soils are real' + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : '');
+      credEl.textContent = 'Illustrative field layout · ' + dataWords() + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : '');
       pickMap();
       tip.hidden = true; hover = null; dirty = true; kick();
     }

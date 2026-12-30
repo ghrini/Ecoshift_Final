@@ -27,10 +27,11 @@
   function events(c) { var e = c && c.weather && c.weather.events; return Array.isArray(e) ? e : []; }
   function dflt(path) { return path === 'crops.plantShiftDays' || path === 'weather.rainSwing' || path === 'weather.hotDays' ? 0 : path === 'other.priority' ? 'balanced' : path === 'crops.irrigation' ? 'none' : undefined; }
   // Irrigation (API_V4 section 3): one inch a week, spread over the season months chosen.
-  var IRRIG = [['none', 'None'], ['july', 'In July'], ['july-aug', 'July and August'], ['jun-aug', 'June to August']];
-  var IRRIG_SAY = { july: 'an inch a week in July', 'july-aug': 'an inch a week in July and August', 'jun-aug': 'an inch a week from June to August' };
-  FS.irrigationPhrase = function (v) { return IRRIG_SAY[v] || ''; };                       // '' for none
-  FS.irrigationWords = function (v) { return IRRIG_SAY[v] ? 'irrigating ' + IRRIG_SAY[v] : ''; };
+  // the months are the farm's own (the model's June to August is mid-season wherever the farm is)
+  function mon(m) { return FS.calendar.name(m); }
+  function irrigOptions() { return [['none', 'None'], ['july', 'In ' + mon(7)], ['july-aug', mon(7) + ' and ' + mon(8)], ['jun-aug', mon(6) + ' to ' + mon(8)]]; }
+  FS.irrigationPhrase = function (v) { return v === 'july' ? 'an inch a week in ' + mon(7) : v === 'july-aug' ? 'an inch a week in ' + mon(7) + ' and ' + mon(8) : v === 'jun-aug' ? 'an inch a week from ' + mon(6) + ' to ' + mon(8) : ''; };   // '' for none
+  FS.irrigationWords = function (v) { var p = FS.irrigationPhrase(v); return p ? 'irrigating ' + p : ''; };
   FS.farmSetup = FS.farmSetup || {};
 
   var FMT = {
@@ -90,7 +91,7 @@
 
   function scenarioOptions() {
     return D.weatherScenarios.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('') +
-      (years().length ? '<optgroup label="Any past season">' + years().filter(function (y) { return !namedFor(y); }).map(function (y) { return '<option value="y' + y + '">' + y + ' season</option>'; }).join('') + '</optgroup>' : '');
+      (years().length ? '<optgroup label="Any past season">' + years().filter(function (y) { return !namedFor(y); }).map(function (y) { return '<option value="y' + y + '">' + FS.calendar.seasonName(y) + ' season</option>'; }).join('') + '</optgroup>' : '');
   }
   function fieldOptions() { return D.farm.fields.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + ' · ' + f.acres + ' ac</option>'; }).join(''); }
 
@@ -119,7 +120,7 @@
         '<div id="fs-acres-slot"></div>' +
         slider('fs-crops-plant', 'Planting date, all fields', 'crops.plantShiftDays', -21, 21, 7, 'plant') +
         '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation, 1 inch a week</label></div>' +
-        '<select id="fs-crops-irrigation" class="fs-select">' + IRRIG.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
+        '<select id="fs-crops-irrigation" class="fs-select">' + irrigOptions().map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
 
     root.other.innerHTML = head('Prices &amp; Costs', 'fs-reset-other') + '<div class="fs-panel-body">' +
       slider('fs-other-price', 'Crop price', 'other.priceChange', -40, 40, 5, 'pct') +
@@ -128,7 +129,7 @@
       more('fs-more-other',
         slider('fs-other-nitrogen', 'Fertilizer (nitrogen) price', 'other.nitrogenChange', -30, 80, 5, 'pct') +
         slider('fs-other-contracted', 'Already contracted', 'other.contracted', 0, 100, 5, 'plain') +
-        '<div class="fs-row" data-path="other.costShare"><label class="fs-check" for="fs-other-costshare">' +
+        '<div class="fs-row" data-path="other.costShare"' + (FS.moneyOk && !FS.moneyOk() ? ' hidden' : '') + '><label class="fs-check" for="fs-other-costshare">' +
         '<input type="checkbox" id="fs-other-costshare"><span>Iowa cover-crop cost-share ($30/acre, Iowa farms only)</span></label></div>') + '</div>';
   }
 
@@ -142,7 +143,7 @@
       return '<option value="' + pid + '">' + esc(name) + (pid === current ? ' (current)' : '') + '</option>';
     }).join('');
     root.crops.querySelector('#fs-acres-slot').innerHTML =
-      slider('fs-crops-acres', 'Acres to try', 'crops.trialAcres.' + id, 0, f.acres, 5, 'acres');
+      slider('fs-crops-acres', 'Acres to try', 'crops.trialAcres.' + id, 0, f.acres, f.acres < 10 ? 0.01 : f.acres < 40 ? 1 : 5, 'acres');
     shownField = id;
   }
 

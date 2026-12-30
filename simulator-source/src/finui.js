@@ -12,6 +12,7 @@
   function planName(p) { return NAME[p] || p; }
   function moneyOk() { return !FS.absMoneyOk || FS.absMoneyOk(); }
 
+  function season(y) { return FS.calendar ? FS.calendar.seasonName(y) : String(y); }
   // ---- finance() with a small cache (the engine call is cheap but the panel and every card ask for it)
   var cache = {};
   function fin(fieldId, controls) {
@@ -93,7 +94,7 @@
       { head: 'Price Swing' },
       { label: 'Net at a low price', get: function (it) { return it.band ? usd(it.band.low) : null; } }, { label: 'Net at a high price', get: function (it) { return it.band ? usd(it.band.high) : null; } }
     ];
-    var h = '<p class="fs-fin-note">Dollars per acre, ' + f.years[0] + '–' + f.years[f.years.length - 1] + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
+    var h = '<p class="fs-fin-note">Dollars per acre, ' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
     var sf = f.safer ? 'Safer Choice on ' + esc(f.fieldName) + ': ' + esc(planName(f.safer)) + '.' : 'No option on ' + esc(f.fieldName) + ' qualifies as a Safer Choice.';
     h += '<p><b>' + sf + '</b> ' + esc(ruleText(f)) + '</p>';
     var v = f.volatility, lowHigh = [];
@@ -132,13 +133,13 @@
   function aboutHtml(f) {
     var v = f.validation, E = D.economics, src = D.sources, links = ['power', 'nrcs', 'isu', 'wasde', 'rma', 'idals', 'nass'].map(function (k) { return src[k] ? '<a href="' + esc(src[k].url) + '" target="_blank" rel="noopener">' + esc(src[k].label) + '</a>' : ''; }).filter(Boolean).join(', ');
     var c = v.corn, s = v.soybean, li = [];
-    li.push('<li><b>What this is:</b> a replay of ' + f.nSeasons + ' past seasons (' + f.years[0] + '–' + f.years[f.years.length - 1] + ') of real weather on this field’s soil, using today’s prices and costs. It is not a forecast of next season.</li>');
+    li.push('<li><b>What this is:</b> a replay of ' + f.nSeasons + ' past seasons (' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ') of real weather on this field’s soil, ' + (moneyOk() ? 'using today’s prices and costs. ' : '') + 'It is not a forecast of next season.</li>');
     li.push('<li><b>How the model was checked:</b> each season’s yield was predicted with that season left out, then compared with USDA NASS Iowa state yields' + (c && s ? ': typical one-season error ' + c.rmsePct.toFixed(1) + ' points for corn and ' + s.rmsePct.toFixed(1) + ' for soybean, against ' + c.rmseTrendPct.toFixed(1) + ' and ' + s.rmseTrendPct.toFixed(1) + ' for just using the yield trend' : '') + '. It catches the 1988 and 2012 droughts, no better than the yield trend in ordinary years. Details are in VALIDATION.md in the project files.</li>');
-    li.push('<li><b>Uncertainty:</b> one season is uncertain by about ' + Math.round(Math.max(f.err.corn.points, f.err.soybean.points)) + ' points of a normal crop (about ' + usd(f.err.corn.dollars) + ' an acre of corn, ' + usd(f.err.soybean.dollars) + ' of soybean). No interval is put on the ' + f.nSeasons + '-season average, because averaging does not remove a bias shared by all seasons.</li>');
-    li.push('<li><b>Validated on:</b> Iowa corn and soybean yields. Other counties use the same model but were not checked; oats and cover crops have no validation, and oats money is not shown.</li>');
-    li.push('<li><b>Assumptions:</b> corn ' + '$' + E.price.corn.toFixed(2) + ' and soybean $' + E.price.soybean.toFixed(2) + ' a bushel (USDA WASDE, Nov 2026) in every season; costs from Iowa State’s 2026 crop budgets, including land rent (' + usd(E.costParts.corn.landRent) + ') and labor (' + usd(E.wagePerHour) + ' an hour); the cover crop cost is an example value; cost-share only if you tick it (Iowa program, 160-acre cap); irrigation counts pumping energy only; insurance is a simplified approximation.</li>');
-    li.push('<li><b>Data sources:</b> ' + links + '. Prices and costs as of ' + esc(f.asOf) + '.</li>');
-    li.push('<li><b>Limits:</b> prices do not change with the weather (in real droughts prices rise, so drought losses here are overstated); weather is one 50 km grid cell; tile drainage, disease, hail and machinery breakdowns are not modelled; the Iowa budgets are not your farm’s records, so put in your own rent, wage and costs.</li>');
+    li.push('<li><b>Uncertainty:</b> one season is uncertain by about ' + Math.round(Math.max(f.err.corn.points, f.err.soybean.points)) + ' points of a normal crop' + (moneyOk() ? ' (about ' + usd(f.err.corn.dollars) + ' an acre of corn, ' + usd(f.err.soybean.dollars) + ' of soybean)' : '') + '. No interval is put on the ' + f.nSeasons + '-season average, because averaging does not remove a bias shared by all seasons.</li>');
+    li.push('<li><b>Checked on:</b> Iowa state corn and soybean yields, and each of the 14 built-in counties against its own USDA yields, with modest skill. Farms outside those counties are less tested. Oats and cover crops have no check.</li>');
+    if (moneyOk()) li.push('<li><b>Assumptions:</b> corn ' + '$' + E.price.corn.toFixed(2) + ' and soybean $' + E.price.soybean.toFixed(2) + ' a bushel (USDA WASDE, Nov 2026) in every season; costs from Iowa State’s 2026 crop budgets, including land rent (' + usd(E.costParts.corn.landRent) + ') and labor (' + usd(E.wagePerHour) + ' an hour); the cover crop cost is an example value; cost-share only if you tick it (Iowa program, 160-acre cap); irrigation counts pumping energy only; insurance is a simplified approximation.</li>');
+    li.push('<li><b>Data sources:</b> ' + (FS.sourcesLine ? esc(FS.sourcesLine()) + (moneyOk() ? '. ' + links + '. Prices and costs as of ' + esc(f.asOf) : '') : links) + '.</li>');
+    if (moneyOk()) li.push('<li><b>Limits:</b> prices do not change with the weather (in real droughts prices rise, so drought losses here are overstated); weather is one 50 km grid cell; tile drainage, disease, hail and machinery breakdowns are not modelled; the Iowa budgets are not your farm’s records, so put in your own rent, wage and costs.</li>');
     return '<ul class="fs-detail-list">' + li.join('') + '</ul>';
   }
 
@@ -149,10 +150,11 @@
     var plan = planId && itemOf(f, planId) ? planId : f.items[0].plan, it = itemOf(f, plan);
     var h = '<div class="fs-fin"><p class="fs-fin-line"><b>' + esc(f.fieldName) + '</b> (' + esc(planName(plan).toLowerCase()) + '), over ' + f.nSeasons + ' past years: ' + esc(lineText(f, it)) + badge(f, it) + '</p>' + rangeBar(it.pct);
     var pts = it.crop === 'soybean' ? f.err.soybean : f.err.corn;
-    var rangeNote = '<p class="fs-fin-note">Typical model error for one season: about ' + Math.round(pts.points) + ' points of a normal crop' + (!it.moneyHidden && moneyOk() ? ' (about ' + usd(pts.dollars) + ' an acre)' : '') + '. Worst season ' + it.pct.worstYear + ', best ' + it.pct.bestYear + '.' + (!it.moneyHidden && moneyOk() ? ' Net return range: worst ' + usd(it.net.worst) + ', typical ' + usd(it.net.median) + ', best ' + usd(it.net.best) + ' an acre; a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.' : '') + '</p>';
+    var rangeNote = '<p class="fs-fin-note">Typical model error for one season: about ' + Math.round(pts.points) + ' points of a normal crop' + (!it.moneyHidden && moneyOk() ? ' (about ' + usd(pts.dollars) + ' an acre)' : '') + '. Worst season ' + season(it.pct.worstYear) + ', best ' + season(it.pct.bestYear) + '.' + (!it.moneyHidden && moneyOk() ? ' Net return range: worst ' + usd(it.net.worst) + ', typical ' + usd(it.net.median) + ', best ' + usd(it.net.best) + ' an acre; a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.' : '') + '</p>';
     function det(id, title, body) { return '<details class="fs-fin-d" data-fin="' + id + '"' + (openMap[id] ? ' open' : '') + '><summary>' + title + '</summary><div class="fs-fin-body">' + body + '</div></details>'; }
     h += det('range', 'About This Range', rangeNote);
-    if (!moneyOk()) h += '<p class="fs-fin-note">Dollar figures are not shown outside Iowa, because the costs are Iowa State budgets.</p>';
+    if (FS.moneyOk && !FS.moneyOk()) h += '<p class="fs-fin-note">Dollar figures are not shown outside the U.S., because the prices and costs here are U.S. figures.</p>';
+    else if (!moneyOk()) h += '<p class="fs-fin-note">Dollar figures are not shown outside Iowa, because the costs are Iowa State budgets.</p>';
     else if (f.items.some(function (x) { return !x.moneyHidden; })) { h += det('money', 'Costs And Profit', breakdownHtml(f)); h += det('ins', 'Crop Insurance', insuranceHtml(f)); }
     h += det('about', 'Where These Numbers Come From', aboutHtml(f)) + '</div>';
     return h;

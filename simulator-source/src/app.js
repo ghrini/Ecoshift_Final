@@ -136,28 +136,103 @@
       soils: soils, normalYield: c.normalYield || null };
   }
   function apiBase() { return /^https?:$/.test(location.protocol) ? location.origin : null; }
-  var fitting = '';
-  var farTold = '';
-  function maybeFit(setup) {
-    if (!setup || setup.example || !setup.point || fitOf(setup) || geoOf(setup)) return;
-    var key = fitKey(setup), base = apiBase(), site = siteById(setup.site) || STORY(), p = setup.point;
-    if (!base) { guard('fit note', function () { FS.actions.addChat({ role: 'assistant', text: 'Your farm\'s spot is saved, but fitting ' + site.name + '\'s data to it needs the EcoShift server (run npm start and open http://localhost:8787). For now the county\'s data is used as it is.' }); }); return; }
-    if (fitting === key) return;
-    var lat = site.lat, lon = site.lon;
-    if (lat == null) { var x = (FS.data.sites || []).filter(function (q) { return q.id === site.id; })[0]; if (x) { lat = x.lat; lon = x.lon; } }
-    if (lat == null && site.id === 'story-ia') { lat = 42.03; lon = -93.47; }
-    // far from every county we have (or south of the equator): the fit would stretch Corn Belt data too far, so it is not applied
-    var R = Math.PI / 180, km = lat == null ? 0 : 6371 * 2 * Math.asin(Math.sqrt(Math.pow(Math.sin((p.lat - lat) * R / 2), 2) + Math.cos(p.lat * R) * Math.cos(lat * R) * Math.pow(Math.sin((p.lon - lon) * R / 2), 2)));
-    if (p.lat < 0 || km > 400) {
-      if (farTold === key) return; farTold = key;
-      guard('fit far', function () { FS.actions.addChat({ role: 'assistant', text: 'Your farm is about ' + Math.round(km / 10) * 10 + ' km from ' + site.name + ', the nearest county this simulator has. The model is built for the US Corn Belt, so I am using ' + site.name + '\'s weather and soils as they are rather than stretching them to your spot. Read the results as a rough guide for your farm.' }); });
-      return;
+
+  // ---------------------------------------------------------------- where the farm is, and whose data it gets
+  function norm(s) { return String(s || '').toLowerCase().replace(/\s+county$/, '').replace(/[^a-z]/g, ''); }
+  function kmBetween(a, b, c, d) { var R = Math.PI / 180; return 6371 * 2 * Math.asin(Math.sqrt(Math.pow(Math.sin((c - a) * R / 2), 2) + Math.cos(a * R) * Math.cos(c * R) * Math.pow(Math.sin((d - b) * R / 2), 2))); }
+  function isUSPoint(p) { return p.cc ? p.cc === 'US' : FS.calendar.isUS(p.lat, p.lon); }
+  // the built-in county the farm's point is in (its data ships with the page), or null
+  function builtinFor(point) {
+    if (!point || !isUSPoint(point)) return null;
+    var list = sites(), i, s, parts;
+    for (i = 0; i < list.length; i++) {
+      s = list[i]; if (s.lat == null) continue;
+      parts = String(s.name).split(',');
+      var km = kmBetween(point.lat, point.lon, s.lat, s.lon);
+      if (point.county) { if (norm(point.county) === norm(parts[0]) && km < 80) return s; }
+      else if (km < 15) return s;
     }
+    return null;
+  }
+  FS.farmSetup.builtinFor = builtinFor;
+  // the data fetched for this point (/api/fieldconditions with a point), if it still belongs to it
+  function placeKey(s) { var p = s && s.point; return p ? p.lat.toFixed(4) + ',' + p.lon.toFixed(4) : ''; }
+  function placeOf(s) { var P = s && !s.example && s.place; return P && P.climate && P.key === placeKey(s) ? P : null; }
+  function usFarm(s) {
+    if (!s || s.example) return true;
+    var g = geoOf(s), P = placeOf(s), c = s.point;
+    if (g) return g.cond.county ? true : g.cond.us === false ? false : g.cond.center ? FS.calendar.isUS(g.cond.center[1], g.cond.center[0]) : true;
+    if (P && (P.us === true || P.us === false)) return P.us;
+    return c ? isUSPoint(c) : true;
+  }
+  function stateOf(s, us) {
+    var g = geoOf(s), P = placeOf(s), st = (g && g.cond.state) || (P && P.state) || (s.point && s.point.state) || '';
+    return !us ? 'XX' : /^(IA|Iowa)$/i.test(st) ? 'IA' : st ? 'US' : null;
+  }
+  // the planting month the farmer chose (null: worked out from the farm's place and rain)
+  function plantOf(s) { return s && s.plantMonth ? { month: s.plantMonth, day: 15, basis: 'farmer' } : null; }
+  var waiting = '', failed = null;   // the point being fetched, and the last failure: { key, why }
+  // What the farmer must be told about whose data the numbers come from. null when they come from the farm itself or from its own county.
+  FS.dataNotice = function () {
+    var s = FS.farmSetup.setup;
+    if (!s || s.example || !s.point || geoOf(s) || placeOf(s) || builtinFor(s.point)) return null;
+    var site = FS.farmSetup.site || STORY(), km = Math.round(kmBetween(s.point.lat, s.point.lon, siteLat(site).lat, siteLat(site).lon));
+    var far = km > 100 ? ', about ' + km.toLocaleString('en-US') + ' km away' : '';
+    if (waiting === placeKey(s)) return { busy: true, text: 'Getting weather and soil for your farm. Until they arrive, these results use ' + site.name + '\'s weather and soils' + far + '.' };
+    var why = failed && failed.key === placeKey(s) ? failed.why : apiBase() ? 'they have not been fetched yet' : 'this page was opened without the EcoShift server';
+    return { text: 'These results use ' + site.name + '\'s weather and soils' + far + ', not your farm\'s, because we could not get your farm\'s own data (' + String(why).replace(/\.$/, '') + '). Treat them as an example only.' };
+  };
+  function siteLat(site) { var x = sites().filter(function (q) { return q.id === site.id; })[0] || site; return { lat: x.lat != null ? x.lat : 42.03, lon: x.lon != null ? x.lon : -93.47 }; }
+  function notice() { guard('data note', function () { if (FS.analysis && FS.analysis.notice) FS.analysis.notice(); }); }
+
+  // ---------------------------------------------------------------- the farm's own data: its point, or (in a built-in county) the county fitted to it
+  var fitting = '';
+  function answersOf(s) { return { drainage: s.drainage, tile: s.tile, slope: s.slope, soilTest: s.soilTest, limits: s.limits, limitsNote: s.limitsNote, practices: s.practices }; }
+  function say(text) { guard('data message', function () { FS.actions.addChat({ role: 'assistant', text: text }); }); }
+  function post(path, body) {
+    return fetch(apiBase() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); });
+  }
+  function fetchPlace(setup) {
+    var key = placeKey(setup), p = setup.point;
+    var asked = JSON.stringify(answersOf(setup)), have = placeOf(setup);
+    if (waiting === key || (have && have.asked === asked)) return;   // fetched already, for these land answers
+    if (!apiBase()) { notice(); say(FS.dataNotice().text + ' To use your own, open EcoShift through its server (run npm start and open http://localhost:8787).'); return; }
+    waiting = key; failed = null; notice();
+    post('/api/fieldconditions', { point: { lat: p.lat, lon: p.lon }, label: p.label || '', answers: answersOf(setup) })
+      .then(function (x) {
+        var cur = FS.farmSetup.setup;
+        if (waiting === key) waiting = '';
+        if (!cur || cur.example || placeKey(cur) !== key) return;   // the farm changed while we waited
+        var j = x.j || {};
+        if (!x.ok || !j.climate) throw new Error(j.error || 'the server did not answer');
+        cur.place = { key: key, asked: asked, climate: j.climate, soils: j.soils || null, normalYield: j.normalYield || null, ai: j.ai || null, us: j.us, state: j.state || '', county: j.county || '',
+          sources: j.sources || [], gaps: j.gaps || [], at: new Date().toISOString().slice(0, 10) };
+        saveSetup(cur);
+        var r = applySetup(cur);
+        if (!r.ok) throw new Error(r.error || 'the data could not be set up');
+        notice();
+        say('Your farm near ' + shortLabel(p.label) + ' now runs on its own data. ' + (j.sources || []).join(' ') + (j.ai && j.ai.notes && j.ai.notes.length ? ' From your answers (Gemini): ' + j.ai.notes.join(' ') : '') + (j.gaps && j.gaps.length ? ' Gaps: ' + j.gaps.join(' ') : '') + ' This farm has not been checked against its own harvests.');
+      })
+      .catch(function (e) {
+        if (waiting === key) waiting = '';
+        var cur = FS.farmSetup.setup; if (!cur || placeKey(cur) !== key) return;
+        var why = e && e.message;
+        failed = { key: key, why: /fetch|network/i.test(why || '') ? 'the EcoShift server could not be reached' : why || 'the server did not answer' };
+        notice(); if (FS.dataNotice()) say(FS.dataNotice().text + ' It will try again the next time you open the page.');
+      });
+  }
+  function maybeFit(setup) {
+    if (!setup || setup.example || !setup.point || geoOf(setup)) { notice(); return; }
+    var county = builtinFor(setup.point);
+    if (!county) { fetchPlace(setup); return; }
+    if (fitOf(setup)) return;
+    var key = fitKey(setup), site = siteById(setup.site) || county, p = setup.point;
+    if (!apiBase()) { say('Your farm\'s spot is saved, but fitting ' + site.name + '\'s data to it needs the EcoShift server (run npm start and open http://localhost:8787). For now the county\'s data is used as it is.'); return; }
+    if (fitting === key) return;
+    var at = siteLat(site);
     fitting = key;
-    var body = { lat: p.lat, lon: p.lon, label: p.label || '', county: p.county || '', state: p.state || '', site: { id: site.id, name: site.name, lat: lat, lon: lon },
-      answers: { drainage: setup.drainage, tile: setup.tile, slope: setup.slope, soilTest: setup.soilTest, limits: setup.limits, limitsNote: setup.limitsNote, practices: setup.practices } };
-    fetch(base + '/api/localfit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }, function () { return { ok: false, j: {} }; }); })
+    post('/api/localfit', { lat: p.lat, lon: p.lon, label: p.label || '', county: p.county || '', state: p.state || '', site: { id: site.id, name: site.name, lat: at.lat, lon: at.lon }, answers: answersOf(setup) })
       .then(function (x) {
         if (fitting === key) fitting = '';
         var cur = FS.farmSetup.setup;
@@ -167,13 +242,29 @@
         saveSetup(cur);
         var r = applySetup(cur);
         if (!r.ok) throw new Error(r.error || 'the fitted farm could not be set up');
-        guard('fit message', function () { FS.actions.addChat({ role: 'assistant', text: fitMessage(cur.fit, site) }); });
+        say(fitMessage(cur.fit, site));
       })
       .catch(function (e) {
         if (fitting === key) fitting = '';
-        guard('fit failed', function () { FS.actions.addChat({ role: 'assistant', text: 'I couldn\'t fit the data to your farm (' + String(e && e.message || e) + '). The simulator uses ' + site.name + '\'s data as it is; it will try again next time you open it.' }); });
+        say('I couldn\'t fit the data to your farm (' + String(e && e.message || e) + '). The simulator uses ' + site.name + '\'s data as it is; it will try again next time you open it.');
       });
   }
+
+  // ---------------------------------------------------------------- one line naming the real sources (Results, the footer and the chat use it)
+  function coords(lat, lon) { return lat == null || lon == null ? '' : ' (' + Math.abs(lat).toFixed(2) + '° ' + (lat < 0 ? 'S' : 'N') + ', ' + Math.abs(lon).toFixed(2) + '° ' + (lon < 0 ? 'W' : 'E') + ')'; }
+  FS.sourcesLine = function () {
+    var s = FS.farmSetup.setup, site = FS.farmSetup.site || STORY(), e = FS.engine && FS.engine.site ? FS.engine.site() : {}, m = (FS.data.climate && FS.data.climate.meta) || {};
+    var soilName = e.soilKind === 'soilgrids' ? 'ISRIC SoilGrids' : 'USDA NRCS soil survey';
+    var g = geoOf(s), P = placeOf(s), fit = fitOf(s), out;
+    var wx = e.own ? m.short || 'NASA POWER' : 'NASA POWER';
+    var surveyed = g && Object.keys(g.cond.fields || {}).some(function (id) { return g.cond.fields[id] && g.cond.fields[id].soil; });
+    if (g) out = 'Weather: ' + wx + ' at your fields' + coords(g.cond.center && g.cond.center[1], g.cond.center && g.cond.center[0]) + ' · Soil: ' + (surveyed ? soilName : 'USDA soils, ' + site.name + ' (no soil answer inside your fields)');
+    else if (P) out = 'Weather: ' + wx + ' at your farm' + coords(s.point.lat, s.point.lon) + ' · Soil: ' + (P.soils ? soilName : site.name + '\'s USDA soils (no soil map answer at your farm)');
+    else if (fit) out = 'Weather: NASA POWER for ' + site.name + ', shifted to your farm\'s climate' + coords(s.point.lat, s.point.lon) + ' · Soil: ' + (fit.soils ? soilName + ' at your farm' : 'USDA soils, ' + site.name);
+    else { var at = siteLat(site); out = 'Weather: NASA POWER for ' + site.name + coords(at.lat, at.lon) + ' · Soil: USDA NRCS soil survey, ' + site.name; }
+    if (e.own && e.plant) out += ' · Maize planting: ' + (e.plant.basis === 'farmer' ? '' : 'about ') + e.plant.day + ' ' + FS.calendar.monthName(e.plant.month) + (e.plant.basis === 'farmer' ? ' (your month)' : e.plant.basis === 'rains' ? ' (from your farm\'s rain record)' : '');
+    return out;
+  };
   function fitMessage(fit, site) {
     var L = fit.local, ai = L.ai, t = [];
     function sg(x) { return (x > 0 ? '+' : '') + (x || 0); }
@@ -196,21 +287,17 @@
   function wireFooter() {
     var el = $('fs-foot'); if (!el) return;
     var site = FS.farmSetup.site || STORY(), m = FS.data.climate && FS.data.climate.meta, ys = (m && m.years) || [], span = ys.length ? ys[0] + '–' + ys[ys.length - 1] : '1982–2025';
-    var demo = fromEco || FS.farmSetup.example, checked = site.validated !== false, loc = localOf();
-    if (loc && !demo) {
-      el.textContent = 'NASA POWER weather ' + span + ' and USDA soils · your farm near ' + loc.label + ', fitted to your spot (not checked against your own harvests; see Results, Where These Numbers Come From) · supports, not replaces, your judgment.';
-      try { document.title = 'EcoShift · ' + loc.label; } catch (e) { /* ignore */ }
-      return;
-    }
-    el.textContent = 'NASA POWER weather ' + span + ' and USDA soils · ' + site.name + (checked ? '' : ' (yield check was done for Story County, Iowa only)') + ' · supports, not replaces, your judgment.';
-    try { document.title = 'EcoShift · ' + site.name; } catch (e) { /* ignore */ }
+    var demo = fromEco || FS.farmSetup.example, s = FS.farmSetup.setup, own = !demo && s && s.point, name = own ? shortLabel(s.point.label) : site.name;
+    el.textContent = FS.sourcesLine() + ' · seasons ' + span + (own ? ' · not checked against your own harvests' : '') + ' · supports, not replaces, your judgment.';
+    try { document.title = 'EcoShift · ' + name; } catch (e) { /* ignore */ }
   }
   function wireFarmLine() {
     var b = $('fs-farm-btn'); if (!b) return;
     var site = FS.farmSetup.site || STORY(), loc = localOf(), p = FS.farmSetup.setup && !FS.farmSetup.example && FS.farmSetup.setup.point;
     var dataName = String(site.name).split(',')[0];
     var g = geoOf(FS.farmSetup.setup), gs = g && FS.engine && FS.engine.site ? FS.engine.site().geo : null;
-    var txt = gs ? 'Your ' + gs.fields + ' field' + (gs.fields === 1 ? '' : 's') + (g.cond.county ? ' in ' + g.cond.county : '') + ' · ' + ((g.cond.climate && g.cond.climate.meta && g.cond.climate.meta.short) || 'NASA POWER') + ' weather · Copernicus terrain' : loc ? 'Your farm near ' + shortLabel(loc.label) + ' · data from ' + dataName + ' (' + loc.km + ' km)'
+    var mine = placeOf(FS.farmSetup.setup);
+    var txt = mine ? 'Your farm near ' + shortLabel(p && p.label) + ' · its own weather and soil' : gs ? 'Your ' + gs.fields + ' field' + (gs.fields === 1 ? '' : 's') + (g.cond.county ? ' in ' + g.cond.county : '') + ' · ' + ((g.cond.climate && g.cond.climate.meta && g.cond.climate.meta.short) || 'NASA POWER') + ' weather · Copernicus terrain' : loc ? 'Your farm near ' + shortLabel(loc.label) + ' · data from ' + dataName + ' (' + loc.km + ' km)'
       : p ? 'Your farm near ' + shortLabel(p.label) + ' · data from ' + dataName : 'Your farm: ' + siteShort(site);
     b.querySelector('.fs-farm-name').textContent = txt;
     b.setAttribute('aria-label', txt + '. Change');
@@ -224,8 +311,15 @@
     if (!skipEngine) {
       if (FS.engine && FS.engine.setFarm) {
         var res;
-        var g = geoOf(setup);
-        try { res = FS.engine.setFarm({ site: site.id, fields: d.fields, count: setup.fieldCount, local: g ? geoLocal(g) : fitOf(setup), geo: g ? { fields: g.fields, climate: g.cond.climate } : null }); }
+        var g = geoOf(setup), P = g ? null : placeOf(setup), us = usFarm(setup), o2 = { site: site.id, fields: d.fields, count: setup.fieldCount, us: us, state: stateOf(setup, us), local: g ? geoLocal(g) : fitOf(setup), geo: g ? { fields: g.fields, climate: g.cond.climate } : null };
+        if (g) { o2.plant = plantOf(setup); if (g.cond.center) { o2.lat = g.cond.center[1]; o2.lon = g.cond.center[0]; } }
+        if (P) {
+          o2.climate = P.climate; o2.lat = setup.point.lat; o2.lon = setup.point.lon; o2.plant = plantOf(setup);
+          o2.local = { label: setup.point.label || 'Your farm', lat: setup.point.lat, lon: setup.point.lon, km: 0, soils: P.soils, normalYield: P.normalYield, ai: P.ai };
+        }
+        // a typed point far from its county, with no data of its own: the county's numbers, with the county's state for programmes
+        if (!g && !P && !us) o2.state = 'XX';
+        try { res = FS.engine.setFarm(o2); }
         catch (e) { console.error(e); res = { ok: false, error: String(e && e.message || e) }; }
         if (res && res.ok === false) return { ok: false, error: res.error || 'That farm could not be set up.' };
       } else if (site.id !== 'story-ia') return { ok: false, error: 'This location is not available yet.' };
@@ -240,7 +334,7 @@
     st.farm = FS.data.farm; st.controls = clone(ic); st.selectedField = ff[Math.min(1, ff.length - 1)].id; st.dirty = true;
     if (d.trial === 'patch') {   // a small test patch: 10% of the selected field, at least 5 acres
       var sf = FS.data.farm.fields.filter(function (f) { return f.id === st.selectedField; })[0];
-      if (sf) st.controls.crops.trialAcres[sf.id] = Math.min(sf.acres, Math.max(5, Math.round(sf.acres * 0.1)));
+      if (sf) st.controls.crops.trialAcres[sf.id] = Math.min(sf.acres, Math.max(sf.acres < 10 ? 1 : 5, Math.round(sf.acres * 0.1)));
     }
     FS.farmSetup.site = site; FS.farmSetup.canIrrigate = !!d.canIrrigate; FS.farmSetup.example = !!setup.example; FS.farmSetup.setup = setup;
     guard('advice', function () { if (FS.chat && FS.chat.setAdvice) FS.chat.setAdvice(setup.example ? null : { greeting: d.greeting, lines: d.lines, card: d.card }); });
@@ -249,6 +343,7 @@
     guard('controls', function () { FS.controls.rebuild(); });
     guard('map', function () { FS.fieldView.refresh(); });
     guard('footer', function () { wireFooter(); wireFarmLine(); });
+    notice();
     guard('chat reset', function () { FS.chat.reset(); });
     guard('select', function () { FS.store.emit('field:select', { id: st.selectedField, source: 'setup' }); });
     guard('run', function () { FS.actions.runSimulation('setup', 'Typical season · current plans'); });
@@ -318,7 +413,7 @@
   // site=<id> and acres=<n> change the farm itself, so they are applied before anything is mounted.
   function hashSetup(P, base) {
     var site = P.site && Object.prototype.hasOwnProperty.call(P, 'site') && (FS.data.sites || []).filter(function (x) { return x.id === P.site; })[0] ? P.site : null;
-    var n = P.acres != null && P.acres !== '' ? Number(P.acres) : null; n = n != null && isFinite(n) ? Math.max(10, Math.min(640, Math.round(n))) : null;
+    var n = P.acres != null && P.acres !== '' ? Number(P.acres) : null; n = n != null && isFinite(n) ? Math.max(1, Math.min(640, Math.round(n))) : null;
     if (!site && n == null) return null;
     var setup = base ? clone(base) : exampleSetup();
     if (site) { setup.site = site; setup.example = false; }
@@ -408,6 +503,7 @@
     guard('fieldView', function () { FS.fieldView.mount($('fs-view')); FS.fieldView.refresh(); });
     mounted = true;
     guard('footer', function () { wireFooter(); wireFarmLine(); });
+    notice();
     guard('farm button', function () { var b = $('fs-farm-btn'); if (b) b.addEventListener('click', function () { openPanel(false, 'review'); }); });
     guard('link', function () { parseHash(); if (fromEco) wireBack(); });
     guard('first run', function () { FS.actions.runSimulation('boot', 'Typical season · current plans'); });
@@ -416,7 +512,7 @@
     guard('link line', function () {
       if (fromCounty) {
         var cs = FS.farmSetup.site || STORY();
-        FS.actions.addChat({ role: 'assistant', text: 'This is the example farm near ' + cs.name + ': four example fields on that county\'s own NASA weather (44 seasons), USDA soils and county harvests. It is not a real farmer\'s farm. To set up your own, press "Your farm · Change".' + (cs.validated === false ? ' Only Story County, Iowa has been checked against real harvests so far.' : '') });
+        FS.actions.addChat({ role: 'assistant', text: 'This is the example farm near ' + cs.name + ': four example fields on that county\'s own NASA weather (44 seasons), USDA soils and county harvests. It is not a real farmer\'s farm. To set up your own, press "Your farm · Change".' + ' ' + FS.engine.checkText() });
       }
       if (fromEco) {
         var site = FS.farmSetup.site || STORY(), story = site.id === 'story-ia';
