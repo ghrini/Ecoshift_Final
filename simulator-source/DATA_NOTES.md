@@ -104,7 +104,7 @@ Files are in `data/global/`. The scripts that build them are in `tools/global/`.
 
 ### Before using any of it
 - **Calendars are gap-filled.** A planting date in a cell does not mean the crop is grown there.
-- **Calendars cover only the cells where GDHY has a yield** for at least one crop (22,008 cells of 0.5 degrees). A farm outside them has no calendar in these files. There is no calendar here for chickpea, lentil, oats or rye.
+- **Calendars cover all land cells in the source** (67,420 cells of 0.5 degrees, from 55.75 S to 83.75 N, no Antarctica), including deserts and ice where nothing is grown. There is no calendar here for chickpea, lentil or oats.
 - **GDHY is an estimate, not a field measurement.** It combines satellite vegetation data with national statistics from FAO. It ends in 2016, and many cells are empty in 1981 and 2016. Its harvested areas are fixed at the year 2000 pattern. Do not present a cell value as a farm's or a district's measured yield.
 - **FAOSTAT prices are national farm-gate averages** for a year. They are not the price a farmer will get at a local market, and not today's price.
 - **FAOSTAT yields are national averages.** Each row carries FAO's flag: A official, E estimated, I imputed, X from another organisation.
@@ -129,24 +129,25 @@ Files are in `data/global/`. The scripts that build them are in `tools/global/`.
 **GGCMI Phase 3 crop calendar** (`calendar_*.json.gz`)
 - Jaegermeyr et al. 2021, version 1.01. https://doi.org/10.5281/zenodo.5062513 , license CC BY 4.0.
 - 0.5 degree cells. A typical planting and maturity day of year, rainfed and irrigated; it is not a yearly series.
-- Processing (`build.py`): day numbers rounded, kept only for the GDHY cells. The downloaded netCDF files matched the MD5 sums in the Zenodo record.
-  - `d2c4af6142bc5e844bb1a0fb5ed68f0fc49204566f52bce01226065f69b62176` calendar_barley.json.gz
-  - `8444948f4d315f7a1e1bcba7fb4d56bf2dc44fce8f6f66d129a94fcac7e254b4` calendar_beans.json.gz
-  - `7d51dc9a294f353ebc764dba151d92300b7848648318e69a43e63bde5f24a031` calendar_cassava.json.gz
-  - `507ba58c687292de58995551822cbcfdaa30adaeac4d088f86a0ec2c849f0862` calendar_cotton.json.gz
-  - `c84d693275f0eb52a5f436a23502413fb93620abf210461c29fb662b255bdd47` calendar_groundnut.json.gz
-  - `4cca814e44b9ba440979022874028ae65c380dc1758a7a25a4316b210bc41a13` calendar_maize.json.gz
-  - `551afa09492a56b971c8f21f8fd29e31efd19fc37d6b6d03b38973f6554f598c` calendar_millet.json.gz
-  - `1484857efcde745354bc53854eb9dde61959d129df53317d5df825a25225d9a6` calendar_peas.json.gz
-  - `a100d8a98b8c1d814d7f6ad9a265884b6cdc517960e371f75231719b5f1c059d` calendar_potato.json.gz
-  - `ec3a27bc72e4fa12c485b1716cccea17fa199aeb051aa6295672e6cdbad2d12b` calendar_rapeseed.json.gz
-  - `2dca2f1ac5ffc9bef627b7da1a2e0ad30a8d7e92773c0ad9042cf1f62b68e4a1` calendar_rice.json.gz
-  - `0bad9ff6b892feeec6b5e9cf10f34f67a8c1787abc7daf1939135f59da220c61` calendar_sorghum.json.gz
-  - `64ec17a3ffac3c6400de92c4d71f2f02c74add178ef3c9768108f4da9666f013` calendar_soybean.json.gz
-  - `a5713764d9cc333ad8eb311097cb21f8bd6d65558fadc21438798ee7b2e308a3` calendar_spring_wheat.json.gz
-  - `40eebda0b77a9a6c9ca6efdf25822092d1a8a74c9f051abb593d0c2f968fbee5` calendar_sugarcane.json.gz
-  - `ec7cd4aab860347669286ceaf206f7c98ae72f6954eb7eb3850aac33bde1c065` calendar_sunflower.json.gz
-  - `dd48228560634d078d4ebcc2f07c62cc3cf51eeb49445be855c44ecd8a693dff` calendar_winter_wheat.json.gz
+- Processing (`build.py`): day numbers rounded; every cell with a value in the source is kept (the source has no values over ocean, so no mask of ours is applied). Each file carries a `warning` that values are gap-filled. The downloaded netCDF files matched the MD5 sums in the Zenodo record.
+  - `d6e66e2d1c4176bc202eae2d226132ab218cb1da3c8824156ea3653eee945606` calendar_barley.json.gz
+  - `e2a3a1d23b2e900ed1b399e56baf155c6d7a7a2cfcf1a9c9886fe2f0b91bf6dc` calendar_beans.json.gz
+  - `245efa0e45e3f2f53634fb12ebf7b144bb1adc2d3eafec26fdcd23c4b68c357e` calendar_cassava.json.gz
+  - `4e008d83cb68f1c99a99ac0c2fa4545d61cc9bd3823ac8c0f7a99f0e9b522a31` calendar_cotton.json.gz
+  - `e2f647185f96f4b01689a99e3c80da30943aadc522c5e3545c6188bb86a6f92c` calendar_groundnut.json.gz
+  - `4be1f75c5c1c7cb60e9fd454071cf9e3bcebcc8db44f78611ee41807ee999864` calendar_maize.json.gz
+  - `347e28dac0182d4eb83fd45745cc8a123f90aa8b839ef152169c66354b814057` calendar_millet.json.gz
+  - `3b2cd7bb96c8141a691f5aafb375a1cd089f5a186bfb2590175c69a1a1143a12` calendar_peas.json.gz
+  - `ebe43a4aebe09abf6f77410d9b92d536c0e39f64750936407266c9e610011bb1` calendar_potato.json.gz
+  - `a56a0d00b2cb859d56c970a248f05fb892f45022c444065d4d5884f77186f5fb` calendar_rapeseed.json.gz
+  - `90d28760e4670be417b5cea0f4453e8008fcea2647dbad88b4718e7af853f3e4` calendar_rice.json.gz
+  - `c56a1831fd8a0fb85ce94a7ff2346c4d95ce4f27a5ccc4e672d2a9caf7f9214f` calendar_rye.json.gz
+  - `1dabdd5b1a40f80f72f5fdcc9616e47676e8d4f8d504bf63b00a293322a42e27` calendar_sorghum.json.gz
+  - `62c7091910fec17a57abf231ddc8c206041b4bae7a6182051c3a8284dc7ab0ea` calendar_soybean.json.gz
+  - `d3f37cf56998ea50d14980b0bf9f3d6b2821d1828094efa55ca0fab2caf420f0` calendar_spring_wheat.json.gz
+  - `d52ad74a4bbd5eb437e5a1502707f31f9e838c263eb3aff50d30e50dcd571a80` calendar_sugarcane.json.gz
+  - `588c9db45dd0756e3f9e92764c0cb1324cd2ab7d8d1dea7e398e29bc0c25eebf` calendar_sunflower.json.gz
+  - `5d7adc1924cba76432a0efdb608383b626dc74e55cbff0965f06e4ad92062d96` calendar_winter_wheat.json.gz
 
 **FAO-56 crop tables** (`fao56_crops.csv`)
 - Allen et al. 1998, FAO Irrigation and Drainage Paper 56, tables 11, 12, 22 and 24. https://www.fao.org/4/x0490e/x0490e0b.htm and https://www.fao.org/4/x0490e/x0490e0e.htm
@@ -180,4 +181,4 @@ Files are in `data/global/`. The scripts that build them are in `tools/global/`.
   - `761aca560dbb083c6e81a8c999c0940dc8af71290226f17db679ad237c397b9d` iso_country_codes.csv
 
 ### Finding a farm's country
-Photon (`https://photon.komoot.io/reverse?lat=..&lon=..`) returns a two-letter `countrycode`; turn it into ISO3 with `iso_country_codes.csv`. Checked on 30 December 2026 for France, India, Kenya, Brazil and Australia: all correct. A remote point in the Australian outback returned nothing until `&radius=500` (km) was added. If it still returns nothing, ask the farmer to pick the country. The data is from OpenStreetMap, which requires attribution.
+Photon (`https://photon.komoot.io/reverse?lat=..&lon=..`) returns a two-letter `countrycode`; turn it into ISO3 with `iso_country_codes.csv`. Checked on 30 December 2026 for France, India, Kenya, Brazil and Australia: all correct. A remote point in the Australian outback returned nothing until `&radius=500` (km) was added; `src/questionnaire.js` now sends it. The built page `public/deepdive/index.html` changes only when it is rebuilt. If it still returns nothing, ask the farmer to pick the country. The data is from OpenStreetMap, which requires attribution.

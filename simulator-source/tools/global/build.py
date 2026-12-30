@@ -16,19 +16,17 @@ def dump(name,obj):
     json.dump(obj,open(O+name,"w"),separators=(",",":"),allow_nan=False)
 # folders in the PANGAEA zip; rice and maize use the main-season folder
 G={"maize":"maize_major","rice":"rice_major","maize_second":"maize_second","rice_second":"rice_second","winter_wheat":"wheat_winter","spring_wheat":"wheat_spring","soybean":"soybean"}
-mask=np.zeros((360,720),bool)
 cubes={}
 for c,d in G.items():
     cubes[c]=np.stack([grid(f"{R}gdhy_pangaea/{d}/yield_{y}.nc4","var") for y in Y])
 for c,a in cubes.items():
-    have=~np.all(np.isnan(a),axis=0); mask|=have
+    have=~np.all(np.isnan(a),axis=0)
     cells={key(i,j):[None if np.isnan(v) else round(float(v),2) for v in a[:,i,j]] for i,j in zip(*np.nonzero(have))}
     dump(f"gdhy_{c}.json",{"crop":c,"unit":"t/ha","years":[1981,2016],"cell_deg":0.5,"key":"lat,lon of cell centre",
         "source":f"GDHY v1.2+v1.3 aligned version (Iizumi & Sakai 2020), folder {G[c]}, https://doi.org/10.1594/PANGAEA.909132","license":"CC BY 4.0","cells":cells})
     print("gdhy",c,len(cells))
-np.save(R+"mask.npy",mask); print("mask cells",int(mask.sum()))
 C={"spring_wheat":["swh"],"winter_wheat":["wwh"],"maize":["mai"],"rice":["ri1","ri2"],"sorghum":["sor"],"millet":["mil"],"barley":["bar"],"soybean":["soy"],
-"groundnut":["nut"],"beans":["bea"],"peas":["pea"],"potato":["pot"],"cassava":["cas"],"cotton":["cot"],"sugarcane":["sgc"],"sunflower":["sun"],"rapeseed":["rap"]}
+"groundnut":["nut"],"beans":["bea"],"peas":["pea"],"potato":["pot"],"cassava":["cas"],"cotton":["cot"],"sugarcane":["sgc"],"sunflower":["sun"],"rapeseed":["rap"],"rye":["rye"]}
 for c,codes in C.items():
     fields=[];layers=[]
     for n,code in enumerate(codes):
@@ -40,9 +38,9 @@ for c,codes in C.items():
     s=np.stack(layers)
     assert np.nanmin(s)>=1 and np.nanmax(s)<=366,(c,np.nanmin(s),np.nanmax(s))
     cells={}
-    for i,j in zip(*np.nonzero(mask)):
+    for i,j in zip(*np.nonzero(~np.all(np.isnan(s),axis=0))):   # every cell the source has a value for
         v=[None if np.isnan(x) else int(round(float(x))) for x in s[:,i,j]]
-        if any(x is not None for x in v): cells[key(i,j)]=v
+        cells[key(i,j)]=v
     dump(f"calendar_{c}.json",{"crop":c,"fields":fields,"cell_deg":0.5,"key":"lat,lon of cell centre",
       "warning":"Gap-filled and extrapolated by the source: a value does not mean the crop is grown in the cell. maturity < planting means the season crosses the new year.",
       "source":"GGCMI Phase 3 crop calendar v1.01 (Jaegermeyr et al. 2021), https://doi.org/10.5281/zenodo.5062513","license":"CC BY 4.0","cells":cells})

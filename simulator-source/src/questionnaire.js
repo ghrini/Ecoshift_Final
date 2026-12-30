@@ -374,7 +374,7 @@
               var lat = pos.coords.latitude, lon = pos.coords.longitude, pt = { lat: lat, lon: lon, label: 'Your location' };
               addr.value = ''; chosen = ''; close(); setPoint(pt);
               // a readable name, county and state (the reverse lookup is optional)
-              fetch('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon + '&lang=en').then(function (res) { return res.json(); }).then(function (j) {
+              fetch('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon + '&lang=en&radius=500').then(function (res) { return res.json(); }).then(function (j) {
                 var p = j.features && j.features[0] && j.features[0].properties; if (!p) return;
                 pt.label = 'Near ' + [p.city || p.town || p.village || p.name, p.state, us(p) ? null : p.country].filter(Boolean).join(', '); pt.county = county(p); pt.state = p.state || ''; pt.cc = String(p.countrycode || '').toUpperCase();
                 addr.value = pt.label; chosen = pt.label; setPoint(pt);
