@@ -1524,6 +1524,14 @@ body :is(button, summary) { min-height: 48px; }
 #fs-analysis .fs-run-msg .fs-src-line { margin-top: 6px; font-size: 14px; color: var(--text-muted); }
 #fs-setup .fs-q-plant { margin-top: 12px; }
 
+/* ---------------- Global crops: this year's crops in the questionnaire, per-crop figures in Results and Prices and Costs ---------------- */
+.fs-q-plan { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 6px 0; }
+.fs-lib-field { margin: 8px 0 0; }
+.fs-lib-field p { margin: 4px 0; }
+.fs-lib-input { display: grid; grid-template-columns: minmax(0, 1fr) 8em; align-items: center; gap: 8px; margin: 4px 0; }
+.fs-lib-input input { width: 100%; box-sizing: border-box; font: inherit; color: inherit; }
+@media (max-width: 640px) { .fs-q-plan { grid-template-columns: minmax(0, 1fr); } }
+
 /* Bird's-eye view styles. Every selector is scoped under #fs-view or starts with .fv- (tokens only for color). */
 #fs-view { position: relative; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--panel); color: var(--text); font-family: var(--font-sans); }
 #fs-view .fv-stage { position: relative; flex: 1 1 auto; min-height: 0; outline: none; background: var(--panel); touch-action: pan-y; }
@@ -1838,7 +1846,10 @@ FS.data = {
     idals: { label: 'Iowa cover crop cost-share', url: 'https://iowaagriculture.gov/news/cover-crop-cost-share-program-2026' },
     fao56: { label: 'FAO Paper 56 (ET0)', url: 'https://www.fao.org/4/x0490e/x0490e0e.htm' },
     fao33: { label: 'FAO Paper 33 (Ky)', url: 'https://fao.org/4/i2800e/i2800e02.pdf' },
-    nass: { label: 'USDA NASS Quick Stats (Iowa yields)', url: 'https://quickstats.nass.usda.gov/' }
+    nass: { label: 'USDA NASS Quick Stats (Iowa yields)', url: 'https://quickstats.nass.usda.gov/' },
+    ggcmi: { label: 'GGCMI Phase 3 crop calendar', url: 'https://doi.org/10.5281/zenodo.5062513' },
+    gdhy: { label: 'GDHY gridded yields', url: 'https://doi.org/10.1594/PANGAEA.909132' },
+    faostat: { label: 'FAOSTAT yields and prices', url: 'https://www.fao.org/faostat/' }
   },
 
   initialControls: {
@@ -2005,10 +2016,17 @@ window.FS = window.FS || {};
     return { start: best, share: all > 0 ? sum / all : 0 };
   }
 
-  // THE ONE PLACE the default planting date comes from. Replace the body with a global crop calendar (planting dates by crop and place)
-  // when one is available; everything else (the model's season, dates on screen, field health) follows what this returns.
-  // Returns { month: 1-12, day, basis: 'latitude' | 'rains' }. monthly (optional) is C.monthly() of the farm's own weather.
-  C.plantingFor = function (crop, lat, lon, monthly) {
+  // THE ONE PLACE the default planting date comes from: the GGCMI Phase 3 crop calendar of the farm's 0.5 degree square when the server
+  // has answered for it (croplib.js holds the answer), else the rule of thumb below. basis says which: 'ggcmi' | 'latitude' | 'rains'.
+  C.plantingFor = function (crop, lat, lon, monthly, irrigated) {
+    var d = FS.lib && FS.lib.data, id = crop === 'corn' ? 'maize' : crop;
+    var same = d && d.point && Math.abs(d.point.lat - lat) < 0.26 && Math.abs(d.point.lon - lon) < 0.26;
+    var cal = same && d.crops[id] && d.crops[id].calendar, hit = cal && ((irrigated ? cal.ir : cal.rf) || cal.rf || cal.ir);
+    if (hit) { var t = FS.lib.dayOfDoy(Math.min(365, hit.plant)); return { month: t.month, day: t.day, basis: 'ggcmi' }; }
+    return C.ruleFor(crop, lat, lon, monthly);
+  };
+  // the rule of thumb: { month: 1-12, day, basis: 'latitude' | 'rains' }. monthly (optional) is C.monthly() of the farm's own weather.
+  C.ruleFor = function (crop, lat, lon, monthly) {
     var south = lat < 0, tropic = Math.abs(lat) < TROPIC, later = crop === 'soybean' ? 17 : 0;
     function at(month, day, basis) { var t = new Date(Date.UTC(2027, month - 1, day) + later * DAY); return { month: t.getUTCMonth() + 1, day: t.getUTCDate(), basis: basis }; }
     if (monthly && Math.abs(lat) < 35) {
@@ -2065,6 +2083,424 @@ window.FS = window.FS || {};
     return lat >= 18.9 && lat <= 22.3 && lon >= -160.3 && lon <= -154.8;
   };
   C.TROPIC = TROPIC;
+})();
+
+</script>
+<script>
+/* Units: hectares and tonnes per hectare by default outside the U.S., acres and bushels for U.S. farms; the farmer can switch.
+   The model keeps acres and t/ha (library crops) or bu/acre (Iowa corn and soybean model) inside; only what is shown changes.
+   Bushel weights are the U.S. standard bushel weights (DATA_NOTES.md, "Global Method"). */
+(function () {
+  'use strict';
+  var FS = window.FS = window.FS || {};
+  var AC_PER_HA = 2.47105, KEY = 'fieldshift.units';
+  var BUSHEL_KG = { corn: 25.4012, maize: 25.4012, soybean: 27.2155, wheat_spring: 27.2155, wheat_winter: 27.2155, sorghum: 25.4012, rye: 25.4012, barley: 21.7724, oats: 14.515 };
+  var U = FS.units = { AC_PER_HA: AC_PER_HA, BUSHEL_KG: BUSHEL_KG, choice: null };
+  try { var c = window.localStorage && localStorage.getItem(KEY); if (c === 'metric' || c === 'us') U.choice = c; } catch (e) { /* storage blocked */ }
+  U.set = function (v) {
+    U.choice = v === 'metric' || v === 'us' ? v : null;
+    try { if (U.choice) localStorage.setItem(KEY, U.choice); else localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
+  };
+  U.get = function () {
+    if (U.choice) return U.choice;
+    var s = null; try { s = FS.engine && FS.engine.site && FS.engine.site(); } catch (e) { s = null; }
+    return s && s.us === false ? 'metric' : 'us';
+  };
+  U.metric = function () { return U.get() === 'metric'; };
+  function num(v, d) { return Number(v).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 }); }
+  U.haOf = function (acres) { return acres / AC_PER_HA; };
+  U.areaValue = function (acres) { return U.metric() ? acres / AC_PER_HA : acres; };
+  // "3.2 ha" or "8 ac"
+  U.area = function (acres) { var v = U.areaValue(acres); return num(v, v < 10 ? 2 : v < 100 ? 1 : 0) + (U.metric() ? ' ha' : ' ac'); };
+  U.areaWord = function () { return U.metric() ? 'hectare' : 'acre'; };
+  // a harvest in t/ha, shown in the farmer's units
+  U.yield = function (tHa, crop) {
+    if (U.metric()) return num(tHa, tHa < 10 ? 2 : 1) + ' t/ha';
+    var bu = BUSHEL_KG[crop];
+    if (bu) return num(tHa * 1000 / bu / AC_PER_HA, 0) + ' bu/acre';
+    return num(tHa * 1000 / 0.45359237 / AC_PER_HA, 0) + ' lb/acre';
+  };
+  // the other way round, for numbers the farmer types
+  U.yieldIn = function (v, crop) { if (U.metric()) return v; var bu = BUSHEL_KG[crop]; return v * (bu || 0.45359237) * AC_PER_HA / 1000; };
+  U.yieldOut = function (t, crop) { if (U.metric()) return t; var bu = BUSHEL_KG[crop]; return t * 1000 / (bu || 0.45359237) / AC_PER_HA; };
+  U.yieldUnit = function (crop) { return U.metric() ? 't/ha' : BUSHEL_KG[crop] ? 'bu/acre' : 'lb/acre'; };
+  // an amount of money per hectare, in the farmer's area unit
+  U.perArea = function (perHa) { return U.metric() ? perHa : perHa / AC_PER_HA; };
+  U.perAreaIn = function (v) { return U.metric() ? v : v * AC_PER_HA; };
+  // Sentences written in U.S. units by the Iowa corn and soybean model, turned into metric ones. Does nothing in U.S. units.
+  U.prose = function (s) {
+    if (!U.metric() || typeof s !== 'string') return s;
+    return s
+      .replace(/\$(\d[\d,]*(?:\.\d+)?) (?:per|an) acre(?!-inch)/g, function (m, n) { return '$' + num(Math.round(Number(n.replace(/,/g, '')) * AC_PER_HA), 0) + ' per hectare'; })
+      .replace(/(\d[\d,]*(?:\.\d+)?) lb N (?:per|an) acre/g, function (m, n) { return num(Number(n.replace(/,/g, '')) * 1.12085, 0) + ' kg N per hectare'; })
+      .replace(/(\d[\d,]*(?:\.\d+)?)[ -]acres\b/g, function (m, n) { var v = Number(n.replace(/,/g, '')) / AC_PER_HA; return num(v, v < 10 ? 1 : 0) + ' hectares'; })
+      .replace(/\b1 acre\b/g, '0.4 hectares')
+      .replace(/(\d[\d,]*(?:\.\d+)?) ac\b/g, function (m, n) { return U.area(Number(n.replace(/,/g, ''))); })
+      .replace(/\bper acre(?!-inch)/g, 'per hectare').replace(/\ban acre\b/g, 'a hectare');
+  };
+})();
+
+</script>
+<script>
+/* The crop library: any of 20 crops at any place, on the farm's own daily weather and soil.
+   FAO-56 daily soil-water balance with the crop's FAO-56 coefficients, stage lengths stretched to the cell's GGCMI season, and the FAO-33
+   yield response Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season. Water is the only stress: heat, frost, waterlogging, pests and nutrients
+   are NOT modelled for these crops and nothing here has been fitted to harvests. Every number is cited in DATA_NOTES.md ("Global Crops",
+   "Global Method") or marked DESIGN (a choice made by the team).
+   Iowa corn and soybeans keep their own fitted model in engine.js; this file is used for every other crop and for farms outside the U.S. */
+(function () {
+  'use strict';
+  var FS = window.FS = window.FS || {};
+  var L = FS.lib = {};
+  var N = 365, YEAR0 = 319;   // model day 0 is 16 November = day 320 of a 365-day year
+  var WHEAT_ROWS = [[15, 25, 50, 30], [20, 25, 60, 30], [15, 30, 65, 40], [40, 30, 40, 20], [40, 60, 60, 40], [20, 50, 60, 30]];   // FAO-56 Table 11, Barley/Oats/Wheat
+  var WINTER_ROWS = [[20, 60, 70, 30], [30, 140, 40, 30], [160, 75, 75, 25]];                                                   // FAO-56 Table 11, Winter Wheat
+  var LENTIL_ROWS = [[20, 30, 60, 40], [25, 35, 70, 40]], SUN_ROWS = [[25, 35, 45, 25]];
+  // kc: [initial, mid-season, end] FAO-56 Table 12; zr: rooting depth m [min, max] and p: Table 22; ky: Table 24 (FAO I&D 33), null = not in that
+  // table (then 1 is used, DESIGN). Where Table 12 gives a range (for example 0.25-0.4) the middle of it is used (DESIGN).
+  // `borrow` says which values come from another crop because FAO-56 has none for this one (DESIGN).
+  var C = L.CROPS = {
+    maize:        { name: 'maize', many: 'maize', kc: [0.3, 1.2, 0.475], zr: [1.0, 1.7], p: 0.55, ky: 1.25, stages: [[30, 50, 60, 40], [25, 40, 45, 30], [20, 35, 40, 30], [30, 40, 50, 30], [30, 40, 50, 50]], group: 'cereal', gdhy: true, id: 'corn' },
+    wheat_spring: { name: 'wheat (spring type)', many: 'wheat', kc: [0.3, 1.15, 0.325], zr: [1.0, 1.5], p: 0.55, ky: 1.15, stages: WHEAT_ROWS, group: 'cereal', gdhy: true },
+    wheat_winter: { name: 'wheat (winter type)', many: 'winter wheat', kc: [0.7, 1.15, 0.325], kcIniFrozen: 0.4, zr: [1.5, 1.8], p: 0.55, ky: 1.05, stages: WINTER_ROWS, group: 'cereal', gdhy: true },
+    rice:         { name: 'rice', many: 'rice', kc: [1.05, 1.2, 0.75], zr: [0.5, 1.0], p: 0.20, ky: null, stages: [[30, 30, 60, 30], [30, 30, 80, 40]], group: 'cereal', gdhy: true, paddy: true },
+    sorghum:      { name: 'sorghum', many: 'sorghum', kc: [0.3, 1.05, 0.55], zr: [1.0, 2.0], p: 0.55, ky: 0.9, stages: [[20, 35, 40, 30], [20, 35, 45, 30]], group: 'cereal' },
+    millet:       { name: 'millet', many: 'millet', kc: [0.3, 1.0, 0.3], zr: [1.0, 2.0], p: 0.55, ky: null, stages: [[15, 25, 40, 25], [20, 30, 55, 35]], group: 'cereal' },
+    barley:       { name: 'barley', many: 'barley', kc: [0.3, 1.15, 0.25], zr: [1.0, 1.5], p: 0.55, ky: null, stages: WHEAT_ROWS, group: 'cereal' },
+    oats:         { name: 'oats', many: 'oats', kc: [0.3, 1.15, 0.25], zr: [1.0, 1.5], p: 0.55, ky: null, stages: WHEAT_ROWS, group: 'cereal' },
+    rye:          { name: 'cereal rye', many: 'cereal rye', kc: [0.7, 1.15, 0.325], kcIniFrozen: 0.4, zr: [1.5, 1.8], p: 0.55, ky: null, stages: WINTER_ROWS, group: 'cereal', borrow: 'FAO-56 has no cereal rye crop coefficients, so winter wheat values are used' },
+    soybean:      { name: 'soybeans', many: 'soybeans', kc: [0.4, 1.15, 0.5], zr: [0.6, 1.3], p: 0.50, ky: 0.85, stages: [[15, 15, 40, 15], [20, 32.5, 60, 25], [20, 25, 75, 30]], group: 'legume', gdhy: true },
+    groundnut:    { name: 'groundnuts', many: 'groundnuts', kc: [0.4, 1.15, 0.6], zr: [0.5, 1.0], p: 0.50, ky: 0.70, stages: [[25, 35, 45, 25], [35, 35, 35, 35], [35, 45, 35, 25]], group: 'legume' },
+    beans:        { name: 'dry beans', many: 'dry beans', kc: [0.4, 1.15, 0.35], zr: [0.6, 0.9], p: 0.45, ky: 1.15, stages: [[20, 30, 40, 20], [15, 25, 35, 20], [25, 25, 30, 20]], group: 'legume' },
+    peas:         { name: 'dry peas', many: 'dry peas', kc: [0.4, 1.15, 0.3], zr: [0.6, 1.0], p: 0.40, ky: 1.15, stages: [[15, 25, 35, 15], [20, 30, 35, 15], [35, 25, 30, 20]], group: 'legume' },
+    lentil:       { name: 'lentils', many: 'lentils', kc: [0.4, 1.10, 0.3], zr: [0.6, 0.8], p: 0.50, ky: null, stages: LENTIL_ROWS, group: 'legume' },
+    chickpea:     { name: 'chickpeas', many: 'chickpeas', kc: [0.4, 1.0, 0.35], zr: [0.6, 1.0], p: 0.50, ky: null, stages: LENTIL_ROWS, group: 'legume', borrow: 'FAO-56 has no stage lengths for chickpeas, so the lentil shares are used' },
+    potato:       { name: 'potatoes', many: 'potatoes', kc: [0.5, 1.15, 0.75], zr: [0.4, 0.6], p: 0.35, ky: 1.1, stages: [[25, 30, 37.5, 30], [25, 30, 45, 30], [30, 35, 50, 30], [45, 30, 70, 20], [30, 35, 50, 25]], group: 'root' },
+    cassava:      { name: 'cassava', many: 'cassava', kc: [0.3, 0.8, 0.3], zr: [0.5, 0.8], p: 0.35, ky: null, stages: [[20, 40, 90, 60]], group: 'root' },
+    cotton:       { name: 'cotton', many: 'cotton', kc: [0.35, 1.175, 0.6], zr: [1.0, 1.7], p: 0.65, ky: 0.85, stages: [[30, 50, 60, 55], [45, 90, 45, 45], [30, 50, 55, 45]], group: 'fibre' },
+    sunflower:    { name: 'sunflowers', many: 'sunflowers', kc: [0.35, 1.075, 0.35], zr: [0.8, 1.5], p: 0.45, ky: 0.95, stages: SUN_ROWS, group: 'oilseed' },
+    rapeseed:     { name: 'canola (rapeseed)', many: 'canola', kc: [0.35, 1.075, 0.35], zr: [1.0, 1.5], p: 0.60, ky: null, stages: SUN_ROWS, group: 'oilseed', borrow: 'FAO-56 has no stage lengths for rapeseed, so the sunflower shares are used' }
+  };
+  var ORDER = L.ORDER = Object.keys(C);
+  L.GDHY_WORDS = 'maize, rice, wheat and soybeans';
+  var KY_NEUTRAL = 1;                        // DESIGN: no Table 24 value
+  var KC_BARE = 0.30, ZR_BARE = 1.0, ZR_START = 0.2, P_BARE = 0.55, P_ADJ = 0.04, PROFILE_MIN = 1.5;   // as in engine.js
+  var START_DEPLETION = 0.25, SPIN_DAYS = 365;                                                          // DESIGN
+  var RUNOFF_P0 = 5, RUNOFF_FLAT = 0.10, RUNOFF_STEEP = 0.25, STEEP = 6, SURPLUS_CAP = 0.30;           // as in engine.js
+  var LOW_WATER = 0.2;                       // DESIGN: if a middle season yields under 20% of the no-stress yield, no harvest figure is given
+  var PCT_CAP = 125;                         // DESIGN, as in engine.js
+  var DRY_WEEK_KS = 0.85;                    // DESIGN, as in engine.js
+  var TREND_MIN_YEARS = 10, TREND_RECENT = 2012, CHECK_MIN_YEARS = 15;                                  // DESIGN
+  var GROUPS = {                             // DESIGN: which library crops each group word in rotation_effects.csv stands for
+    'cereals': ['maize', 'wheat_spring', 'wheat_winter', 'rice', 'sorghum', 'millet', 'barley', 'oats', 'rye'],
+    'main crops': ['maize', 'wheat_spring', 'wheat_winter', 'rice', 'sorghum', 'millet', 'barley', 'oats', 'rye'],
+    'grain legumes': ['soybean', 'groundnut', 'beans', 'peas', 'lentil', 'chickpea'],
+    'legumes': ['soybean', 'groundnut', 'beans', 'peas', 'lentil', 'chickpea'],
+    'temperate grain legumes': ['peas', 'lentil', 'chickpea'],
+    'temperate oilseeds': ['rapeseed'],
+    'non-legume': ['maize', 'wheat_spring', 'wheat_winter', 'rice', 'sorghum', 'millet', 'barley', 'oats', 'rye', 'potato', 'cassava', 'cotton', 'sunflower', 'rapeseed']
+  };
+  var WORDS = [['maize', /\b(?:maize|corn|mielies)\b/], ['wheat_winter', /\bwinter wheat\b/], ['wheat_spring', /\b(?:spring )?wheat\b/], ['rice', /\b(?:rice|paddy)\b/], ['sorghum', /\b(?:sorghum|milo|jowar)\b/],
+    ['millet', /\b(?:millet|bajra)\b/], ['barley', /\bbarley\b/], ['oats', /\boats?\b/], ['rye', /\brye\b/], ['soybean', /\bsoy(?:a)?(?:[ -]?beans?)?\b/], ['groundnut', /\b(?:groundnuts?|peanuts?)\b/],
+    ['chickpea', /\b(?:chick[ -]?peas?|garbanzos?)\b/], ['peas', /\b(?:dry )?peas?\b/], ['beans', /\b(?:dry |kidney |common )?beans?\b/], ['lentil', /\blentils?\b/], ['potato', /\bpotato(?:es)?\b/], ['cassava', /\b(?:cassava|manioc|yuca)\b/],
+    ['cotton', /\bcotton\b/], ['sunflower', /\bsunflowers?\b/], ['rapeseed', /\b(?:canola|rapeseed|oilseed rape)\b/]];
+  // the library id for a word a farmer or a map file used, or null. 'wheat' becomes the spring type unless "winter" is said.
+  L.fromWord = function (s) {
+    var t = String(s || '').toLowerCase().replace(/_/g, ' ').trim();
+    if (C[t.replace(/ /g, '_')]) return t.replace(/ /g, '_');
+    for (var i = 0; i < WORDS.length; i++) if (WORDS[i][1].test(t)) return WORDS[i][0];
+    return null;
+  };
+  // every library crop named in a sentence, in the order they appear
+  L.wordsIn = function (s) {
+    var t = String(s || '').toLowerCase(), out = [];
+    WORDS.forEach(function (w) {
+      var m = w[1].exec(t);
+      if (!m) return;
+      out.push({ id: w[0], at: m.index });
+      t = t.slice(0, m.index) + new Array(m[0].length + 1).join(' ') + t.slice(m.index + m[0].length);
+    });
+    return out.sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.id; });
+  };
+  L.has = function (id) { return Object.prototype.hasOwnProperty.call(C, id); };
+  L.name = function (id) { return L.has(id) ? C[id].name : String(id || 'no crop'); };
+  L.cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  L.planLabel = function (crops) { return L.cap(crops.map(L.name).join(', then ')); };
+  L.planId = function (crops) { return 'g:' + crops.join('+'); };
+  L.cropsOf = function (planId) { return /^g:/.test(String(planId)) ? String(planId).slice(2).split('+').filter(L.has) : []; };
+
+  // ---------------------------------------------------------------- what the server knows about the farm's cell (/api/cropdata)
+  L.data = null;
+  L.setData = function (d) { L.data = d && d.crops ? d : null; cache = {}; };
+  function info(id) { return (L.data && L.data.crops && L.data.crops[id]) || null; }
+  // numbers the farmer typed: costs and prices per hectare / per tonne in local money, usual harvest in t/ha, per crop
+  L.inputs = { cost: {}, price: {}, normal: {} };
+  L.KEY = 'fieldshift.lib.v1';
+  L.load = function () {
+    try { var j = JSON.parse(localStorage.getItem(L.KEY) || 'null'); if (j) ['cost', 'price', 'normal'].forEach(function (k) { L.inputs[k] = j[k] || {}; }); } catch (e) { /* none saved */ }
+  };
+  L.save = function () { try { localStorage.setItem(L.KEY, JSON.stringify(L.inputs)); } catch (e) { /* storage blocked */ } };
+  L.setInput = function (kind, crop, value) {
+    var v = value === '' || value == null ? null : Number(value);
+    if (v != null && isFinite(v) && v >= 0) L.inputs[kind][crop] = v; else delete L.inputs[kind][crop];
+    L.save();
+  };
+  L.load();
+
+  // ---------------------------------------------------------------- normal yield, price, preceding crop
+  // GDHY: straight line (least squares) through the yearly values 1981-2016 at this cell, read off at the last year with a value.
+  L.trend = function (g) {
+    if (!g || !g.yields) return null;
+    var xs = [], ys = [], i;
+    for (i = 0; i < g.yields.length; i++) if (g.yields[i] != null) { xs.push(g.first + i); ys.push(g.yields[i]); }
+    if (xs.length < TREND_MIN_YEARS || xs[xs.length - 1] < TREND_RECENT) return null;
+    var n = xs.length, mx = mean(xs), my = mean(ys), num = 0, den = 0;
+    for (i = 0; i < n; i++) { num += (xs[i] - mx) * (ys[i] - my); den += (xs[i] - mx) * (xs[i] - mx); }
+    var slope = den ? num / den : 0, at = xs[n - 1], v = my + slope * (at - mx);
+    return v > 0 ? { t: v, year: at, first: xs[0], n: n, slope: slope } : null;
+  };
+  L.normalYield = function (id) {
+    var own = L.inputs.normal[id];
+    if (own > 0) return { t: own, kind: 'farmer', source: 'your usual harvest, as you entered it' };
+    var d = info(id), tr = d && L.trend(d.gdhy);
+    if (tr) return { t: tr.t, kind: 'gdhy', source: 'GDHY satellite-based record for your 0.5 degree square: straight-line trend of ' + tr.first + '-' + tr.year + ' read at ' + tr.year };
+    var y = d && d.fao && d.fao.yield;
+    if (y && y.length) {
+      var last = y.slice(-5);
+      return { t: mean(last.map(function (r) { return r.t_ha; })), kind: 'fao', source: 'FAOSTAT national average yield for ' + countryName() + ', ' + last[0].year + '-' + last[last.length - 1].year };
+    }
+    return null;
+  };
+  function countryName() { var c = L.data && L.data.country; if (!c) return 'your country'; if (c.name) return c.name; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c.cc); } catch (e) { return c.cc; } }
+  L.countryName = countryName;
+  L.price = function (id) {
+    var own = L.inputs.price[id], d = info(id), p = d && d.fao && d.fao.price && d.fao.price.length ? d.fao.price[d.fao.price.length - 1] : null;
+    var cur = (p && p.currency) || '';
+    if (own > 0) return { v: own, currency: cur, source: 'your own price' };
+    return p ? { v: p.value, currency: cur, year: p.year, source: 'FAOSTAT national farm-gate average for ' + countryName() + ' in ' + p.year } : null;
+  };
+  L.money = function (v, currency) { var r = Math.round(v); return (r < 0 ? '−' : '') + (currency ? currency + ' ' : '') + Math.abs(r).toLocaleString('en-US') + (currency ? '' : ' (local currency)'); };
+
+  // ---------------------------------------------------------------- the crop before
+  // Effects come only from rows of rotation_effects.csv marked verified=yes (the server reads the file; no number is kept here).
+  // Each study is used with its own comparison only:
+  //   "legume pre-crop vs non-legume pre-crop" (Zhao et al. 2022): after a legume, against after a non-legume.
+  //   "rotation vs monoculture" (Mudare et al. 2025): after a different crop, against after the same crop.
+  // Regional and sub-group rows are not applied (their spread is quoted); a row whose interval reaches zero counts as no effect.
+  var LEGUMES = GROUPS.legumes, CEREALS = GROUPS.cereals;
+  var OTHERS = ['potato', 'cassava', 'cotton', 'sunflower', 'rapeseed'];   // "non-legume, non-cereal groups (tubers, oil, grass fodder, fibre)"
+  L.isLegume = function (id) { return LEGUMES.indexOf(id) >= 0; };
+  function sameCrop(a, b) { return a === b || (/^wheat/.test(a || '') && /^wheat/.test(b || '')); }
+  function followScore(word, crop) {
+    var w = String(word).toLowerCase().trim();
+    if (w === 'all main crops' || w === 'subsequent crop') return 1;
+    if (w === 'cereals') return CEREALS.indexOf(crop) >= 0 ? 2 : 0;
+    var d = L.fromWord(w);
+    return d && sameCrop(d, crop) ? 3 : 0;
+  }
+  function precedeScore(word, prev) {
+    var w = String(word).toLowerCase().trim(), leg = LEGUMES.indexOf(prev) >= 0;
+    if (w === 'any different crop') return 1;
+    if (w === 'legumes') return leg ? 3 : 0;
+    if (w === 'non-legumes') return leg ? 0 : 2;
+    if (/^non-legume, non-cereal/.test(w)) return OTHERS.indexOf(prev) >= 0 ? 3 : 0;
+    if (w === 'common bean') return prev === 'beans' ? 4 : 0;
+    if (w === 'pea') return prev === 'peas' ? 4 : 0;
+    return 0;                                    // fodder legumes, pigeon pea, mucuna, mixtures: not crops of this library
+  }
+  function familyOf(r) { var c = String(r.comparison || '').toLowerCase(); return /vs non-legume/.test(c) ? 'legume' : /monoculture/.test(c) ? 'rotation' : null; }
+  function allRows(rows) { return rows || (L.data && L.data.rotation && L.data.rotation.rows) || []; }
+  function verified(r) { return String(r.verified || '').toLowerCase() === 'yes'; }
+  function general(r) { return !/subset|sites|monoculture, no n/i.test(String(r.conditions || '')); }
+  // the best verified row of one family for crop `crop` after `prev`
+  L.effect = function (family, prev, crop, rows) {
+    if (!prev || !L.has(prev) || !L.has(crop) || sameCrop(prev, crop)) return null;
+    if (family === 'legume' && (!L.isLegume(prev) || L.isLegume(crop))) return null;
+    var best = null, score = 0;
+    allRows(rows).forEach(function (r) {
+      if (!verified(r) || familyOf(r) !== family || !general(r) || String(r.unit).toLowerCase() !== 'percent') return;
+      var f = followScore(r.following_crop, crop), p = precedeScore(r.preceding_crop_group, prev), v = parseFloat(r.effect);
+      if (!f || !p || !isFinite(v)) return;
+      if (f * 10 + p > score) {
+        score = f * 10 + p;
+        var lo = parseFloat(r.ci_low), hi = parseFloat(r.ci_high);
+        best = { pct: v, lo: lo, hi: hi, clear: !(lo <= 0 && hi >= 0), family: family, row: r };
+      }
+    });
+    return best;
+  };
+  function factorOf(hit) { return hit && hit.clear ? 1 + hit.pct / 100 : 1; }
+  // Harvest of `crop` after `prev`, relative to how the field is normally run: the current plan's first crop `refCrop` after `refPrev`.
+  L.relative = function (prev, crop, refPrev, refCrop, rows) {
+    var none = { factor: 1, hit: null };
+    if (!prev || !L.has(prev) || !L.has(refPrev)) return none;
+    var same = sameCrop(prev, crop), refSame = sameCrop(refPrev, refCrop), h;
+    if (same && !refSame) {                       // the same crop twice, where the field is normally rotated
+      h = L.effect('rotation', sameCrop(refPrev, crop) ? refCrop : refPrev, crop, rows);
+      return h ? { factor: 1 / factorOf(h), hit: h } : none;
+    }
+    if (!same && refSame) { h = L.effect('rotation', prev, crop, rows); return h ? { factor: factorOf(h), hit: h } : none; }
+    if (same) return none;
+    var leg = L.isLegume(prev), refLeg = L.isLegume(refPrev);
+    if (leg && !refLeg) { h = L.effect('legume', prev, crop, rows); return h ? { factor: factorOf(h), hit: h } : none; }
+    if (!leg && refLeg) { h = L.effect('legume', refPrev, crop, rows); return h ? { factor: 1 / factorOf(h), hit: h } : none; }
+    return none;
+  };
+  // the published finding for this pair, in words
+  L.rotationText = function (prev, crop, rows) {
+    if (!prev || !L.has(prev)) return 'No crop before ' + L.name(crop) + ' is known, so no preceding-crop effect is used.';
+    var same = sameCrop(prev, crop), family = !same && L.isLegume(prev) && !L.isLegume(crop) ? 'legume' : 'rotation';
+    var other = same ? (crop === 'maize' ? 'soybean' : 'maize') : prev;
+    var h = L.effect(family, other, crop, rows);
+    if (!h && family === 'legume') { family = 'rotation'; h = L.effect(family, other, crop, rows); }
+    var head = L.cap(L.name(crop)) + ' after ' + L.name(prev) + ': ';
+    if (!h) return head + 'no published effect used for this pair.';
+    var r = h.row, ci = isFinite(h.lo) && isFinite(h.hi) ? ' (likely range ' + h.lo + '% to ' + h.hi + '%)' : '';
+    if (!h.clear) return head + 'trials found no clear effect' + ci + ', so none is used. Source: ' + r.paper + '.';
+    var subs = allRows(rows).filter(function (x) { return verified(x) && familyOf(x) === family && /subset/i.test(x.conditions) && x.paper === r.paper && x.preceding_crop_group === r.preceding_crop_group; }).map(function (x) { return parseFloat(x.effect); }).filter(isFinite);
+    var words = same ? 'the same crop again. In trials, putting a different crop first gave about ' + h.pct + '% more' + ci
+      : family === 'legume' ? 'trials found about ' + h.pct + '% more than after a crop that is not a legume' + ci : 'trials found about ' + h.pct + '% more than after ' + L.name(crop) + ' again' + ci;
+    var text = head + words + '. A world average from field trials, not a result for your field' + (subs.length ? '; for all crops together, regional averages in the same study run from ' + Math.min.apply(null, subs) + '% to ' + Math.max.apply(null, subs) + '%' : '') + '. Source: ' + r.paper + '.';
+    if (family === 'legume') {
+      var slope = allRows(rows).filter(function (x) { return verified(x) && /50 kg n/i.test(x.comparison); })[0], zero = allRows(rows).filter(function (x) { return verified(x) && /n rate above which/i.test(x.comparison) && x.paper === r.paper; })[0];
+      if (slope) text += ' The gain shrinks by about ' + Math.abs(parseFloat(slope.effect)) + ' points for each extra 50 kg of nitrogen per hectare on the ' + L.name(crop) + (zero ? ', and is gone above about ' + parseFloat(zero.effect) + ' kg' : '') + '.';
+    }
+    return text;
+  };
+
+  // ---------------------------------------------------------------- planting date and season length
+  function lengthOf(cal) { return ((cal.maturity - cal.plant) % N + N) % N || N; }
+  function doyOf(month, day) { return Math.round((Date.UTC(2027, month - 1, day) - Date.UTC(2027, 0, 1)) / 864e5) + 1; }
+  function dayOfDoy(doy) { var t = new Date(Date.UTC(2027, 0, 1) + (doy - 1) * 864e5); return { month: t.getUTCMonth() + 1, day: t.getUTCDate() }; }
+  L.dayOfDoy = dayOfDoy;
+  // { plant (day of year), length (days), basis: 'ggcmi' | 'farmer' | 'rule' }
+  // fallback(lat, lon) is the old rule of thumb (calendar.js); `month` is a planting month the farmer chose.
+  L.calendarFor = function (id, irrigated, month, fallback) {
+    var d = info(id), c = d && d.calendar, hit = c && ((irrigated ? c.ir : c.rf) || c.rf || c.ir);
+    var rows = C[id].stages, mid = rows[Math.floor(rows.length / 2)], tableLen = Math.round(mid[0] + mid[1] + mid[2] + mid[3]);
+    var out = hit ? { plant: Math.min(N, hit.plant), length: lengthOf(hit), basis: 'ggcmi' } : null;
+    if (!out) {
+      var f = fallback || { month: 4, day: 28 };
+      if (id === 'wheat_winter' || id === 'rye') f = f.south ? { month: 5, day: 15 } : { month: 10, day: 15 };   // DESIGN: autumn-sown
+      out = { plant: doyOf(f.month, f.day), length: tableLen, basis: 'rule' };
+    }
+    if (month >= 1 && month <= 12) { out.plant = doyOf(month, 15); out.basis = 'farmer'; }
+    return out;
+  };
+  // the FAO-56 stage row whose total is closest to this season, stretched to it: [initial, development, mid, late] days
+  L.stagesFor = function (id, length) {
+    var rows = C[id].stages, best = rows[0], d = Infinity, i;
+    for (i = 0; i < rows.length; i++) { var t = rows[i][0] + rows[i][1] + rows[i][2] + rows[i][3]; if (Math.abs(t - length) < d) { d = Math.abs(t - length); best = rows[i]; } }
+    var tot = best[0] + best[1] + best[2] + best[3];
+    return best.map(function (x) { return x * length / tot; });
+  };
+  L.kcAt = function (kc, st, j) {          // FAO-56 crop coefficient curve: flat, rising, flat, falling
+    var a = st[0], b = a + st[1], c = b + st[2], e = c + st[3];
+    if (j < a) return kc[0];
+    if (j < b) return kc[0] + (kc[1] - kc[0]) * (j - a) / st[1];
+    if (j < c) return kc[1];
+    return kc[1] + (kc[2] - kc[1]) * Math.min(1, (j - c) / Math.max(1, e - c));
+  };
+  L.kyOf = function (id) { return C[id].ky == null ? KY_NEUTRAL : C[id].ky; };
+  L.yieldFactor = function (ky, etc, eta) { return etc > 0 ? Math.max(0, Math.min(1, 1 - ky * (1 - eta / etc))) : 1; };
+
+  // ---------------------------------------------------------------- the daily soil-water balance over one cycle of crops
+  // W: { tx, tn, P, et0, irr (mm/day or null), k (calendar shift in days) } as one long series. crops: [{ id, plant, length }].
+  // prev: { id, plant, length } of last year's crop or null. soil: { awc, slope, kdr }. anchor: first day of the season searched from.
+  function doyAt(W, t) { return (((YEAR0 + t + W.k) % N) + N) % N + 1; }
+  function nextDay(W, from, doy) { return from + (((doy - doyAt(W, from)) % N) + N) % N; }
+  L.run = function (W, crops, prev, soil, irrigated, anchor, detail) {
+    var seg = [], t = anchor, i, n = W.P.length;
+    for (i = 0; i < crops.length; i++) {
+      var at = nextDay(W, t, crops[i].plant);
+      seg.push({ c: crops[i], from: at, to: at + crops[i].length, own: true });
+      t = at + crops[i].length;
+    }
+    var first = seg[0].from, last = seg[seg.length - 1].to;
+    if (last > n) return null;                                   // the record ends before this cycle does
+    var start = Math.max(0, first - SPIN_DAYS);
+    if (prev) {
+      var p0 = nextDay(W, Math.max(0, first - prev.length - SPIN_DAYS + 1), prev.plant), pick = null;
+      while (p0 + prev.length <= first) { pick = p0; p0 = nextDay(W, p0 + 1, prev.plant); }
+      if (pick != null && pick >= start) seg.unshift({ c: prev, from: pick, to: pick + prev.length, own: false });
+    }
+    var zmaxAll = PROFILE_MIN;
+    seg.forEach(function (s) {
+      var c = C[s.c.id];
+      s.st = L.stagesFor(s.c.id, s.c.length); s.zmax = c.zr[irrigated ? 0 : 1];   // FAO-56 Table 22 note: smaller value for irrigation, larger for rainfed
+      zmaxAll = Math.max(zmaxAll, s.zmax);
+      s.kc = [c.kc[0], c.kc[1], c.kc[2]];
+      if (c.kcIniFrozen && W.frozen) s.kc[0] = c.kcIniFrozen;
+      s.etc = 0; s.eta = 0; s.irr = 0; s.dry = 0;
+    });
+    var awc = soil.awc, rf = soil.slope >= STEEP ? RUNOFF_STEEP : RUNOFF_FLAT, kdr = soil.kdr == null ? 1 : soil.kdr;
+    var zr = ZR_BARE, Dr = START_DEPLETION * awc * zr, Ds = START_DEPLETION * awc * (zmaxAll - zr), k = 0;
+    var D = detail ? { from: start, G: [], ks: [], sw: [], seg: [], stage: [] } : null;
+    var end = detail ? Math.min(n, last + 120) : last;
+    for (var d = start; d < end; d++) {
+      while (k < seg.length && d >= seg[k].to) k++;
+      var s = k < seg.length && d >= seg[k].from ? seg[k] : null;
+      var j = s ? d - s.from : 0, c = s ? C[s.c.id] : null;
+      var Kc = s ? L.kcAt(s.kc, s.st, j) : KC_BARE, zn = s ? ZR_START + (s.zmax - ZR_START) * Math.min(1, j / Math.max(1, s.st[0] + s.st[1])) : ZR_BARE;   // DESIGN: roots reach full depth at mid-season
+      if (zn > zr + 1e-9) { var zs = zmaxAll - zr, mv = zs > 1e-6 ? Ds / zs * (zn - zr) : 0; Dr += mv; Ds -= mv; }
+      else if (zn < zr - 1e-9) { var mv2 = (Dr > 0 ? Dr : 0) / zr * (zr - zn); Dr -= mv2; Ds += mv2; }
+      zr = zn;
+      var ETc = Kc * W.et0[d], TAW = awc * zr;
+      var p = Math.max(0.1, Math.min(0.8, (s ? c.p : P_BARE) + P_ADJ * (5 - ETc))), RAW = p * TAW;
+      var paddy = !!(s && c.paddy && (irrigated || W.irr));       // irrigated paddy is held under water: taken as never short of water
+      if (s && irrigated && !paddy && Dr > RAW) { s.irr += Dr; Dr = 0; }   // FAO-56 ch. 8: water when the easily available water is used up
+      var Ks = paddy ? 1 : Dr <= RAW ? 1 : Math.max(0, Math.min(1, (TAW - Dr) / ((1 - p) * TAW)));
+      var ETa = Ks * ETc, P = W.P[d], RO = P > RUNOFF_P0 ? rf * (P - RUNOFF_P0) : 0;
+      Dr = Dr - (P - RO) + ETa - (W.irr ? W.irr[d] : 0);
+      if (paddy) Dr = 0;
+      if (Dr > TAW) Dr = TAW;
+      if (Dr < 0) {
+        var sur = -Dr, drained = sur * kdr; sur -= drained;
+        Ds -= drained; if (Ds < 0) Ds = 0;
+        Dr = -Math.min(sur, SURPLUS_CAP * TAW);
+      }
+      if (s) { s.etc += ETc; s.eta += ETa; if (Ks < DRY_WEEK_KS) s.dry++; }
+      if (D) {
+        D.G.push(s ? Math.max(0, Math.min(1, (Kc - 0.2) / 1.0)) : 0.08);   // display only (DESIGN)
+        D.ks.push(Ks); D.sw.push(Math.max(0, Math.min(1, 1 - Dr / TAW))); D.seg.push(s ? k : -1);
+        var st = s ? s.st : null;
+        D.stage.push(!s ? 'residue' : j < st[0] / 2 ? 'planted' : j < st[0] ? 'emerged' : j < st[0] + st[1] ? 'vegetative' : j < st[0] + st[1] + st[2] / 2 ? 'flowering' : j < st[0] + st[1] + st[2] ? 'grainfill' : 'mature');
+      }
+    }
+    var out = seg.filter(function (s) { return s.own; }).map(function (s) {
+      return { id: s.c.id, from: s.from, to: s.to, etc: s.etc, eta: s.eta, irr: s.irr, dry: s.dry, ya: L.yieldFactor(L.kyOf(s.c.id), s.etc, s.eta) };
+    });
+    return { crops: out, D: D, seg: seg };
+  };
+
+  // ---------------------------------------------------------------- every past season of one field
+  var cache = {};
+  L.reset = function () { cache = {}; };
+  function mean(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return a.length ? s / a.length : 0; }
+  function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; }
+  L.median = median;
+  // the real calendar year in which the crop planted at series day t goes in
+  L.yearAt = function (W, t) { return W.year0 - 1 + Math.floor((YEAR0 + t + W.k) / N); };
+
+  // GDHY against the model at this cell, for a crop planted and harvested in the same calendar year: do good and bad years match?
+  L.checkAgainstRecord = function (W, id, cal, soil) {
+    var d = info(id), g = d && d.gdhy;
+    if (!g || cal.basis !== 'ggcmi' || cal.plant + cal.length > N) return null;
+    var xs = [], ys = [], yrs = [];
+    for (var i = 1; i < W.years.length; i++) {
+      var r = L.run(W, [{ id: id, plant: cal.plant, length: cal.length }], null, soil, false, i * N, false);
+      if (!r) continue;
+      var y = L.yearAt(W, r.crops[0].from), v = g.yields[y - g.first];
+      if (v != null) { xs.push(r.crops[0].ya); ys.push(v); yrs.push(y); }
+    }
+    if (xs.length < CHECK_MIN_YEARS) return null;
+    function detrend(v) { var mx = mean(yrs), my = mean(v), a = 0, b = 0, i; for (i = 0; i < v.length; i++) { a += (yrs[i] - mx) * (v[i] - my); b += (yrs[i] - mx) * (yrs[i] - mx); } return v.map(function (q, i) { return q - my - (b ? a / b : 0) * (yrs[i] - mx); }); }
+    var rx = detrend(xs), ry = detrend(ys), sxy = 0, sx = 0, sy = 0;
+    for (var j = 0; j < rx.length; j++) { sxy += rx[j] * ry[j]; sx += rx[j] * rx[j]; sy += ry[j] * ry[j]; }
+    return sx > 1e-9 && sy > 1e-9 ? { r: sxy / Math.sqrt(sx * sy), n: xs.length } : null;
+  };
+  L.cached = function (key, make) { if (!(key in cache)) cache[key] = make(); return cache[key]; };
+  L.PCT_CAP = PCT_CAP; L.LOW_WATER = LOW_WATER;
 })();
 
 </script>
@@ -2341,7 +2777,7 @@ window.FS = window.FS || {};
   // Irrigation (API_V4 section 3): 25 mm (one inch) a week, spread evenly over the days of the chosen months, on every field and in every replayed season.
   // The water enters the daily soil-water balance next to rain (no runoff). Default 'none' adds nothing.
   var IRR_MM_WEEK = 25;                    // one inch a week (the contract's size)
-  var IRR_MONTHS = { none: [], july: [7], 'july-aug': [7, 8], 'jun-aug': [6, 7, 8] };
+  var IRR_MONTHS = { none: [], july: [7], 'july-aug': [7, 8], 'jun-aug': [6, 7, 8], full: [] };   // 'full': library crops only, water whenever needed
   // Cost: UNL Extension (NebGuide / Irricost) gives 37 kWh of electricity per acre-inch for a well-designed pumping plant at a 150-foot lift and 60 psi.
   // The electricity price of $0.10/kWh is a WORKING VALUE (DESIGN), not a sourced price; energy only (no equipment, labour or water-right costs).
   var IRR_KWH_PER_ACRE_IN = 37, IRR_DOLLARS_PER_KWH = 0.10, IRR_COST_PER_ACRE_IN = IRR_KWH_PER_ACRE_IN * IRR_DOLLARS_PER_KWH;
@@ -2893,6 +3329,286 @@ window.FS = window.FS || {};
     return { plan: plan, res: res, crop: crop, pct: pct, bu: bu, m: m, ret: m.ret, soil: so };
   }
 
+  // ================================================================ library fields (croplib.js): any other crop, or any farm outside the U.S.
+  // A field with f.lib set is simulated by FS.lib on the farm's daily weather; the Iowa corn and soybean model above is not used for it.
+  var serial = 0, serials = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function climateId() { var C = climate(); if (!serials) return 0; if (!serials.has(C)) serials.set(C, ++serial); return serials.get(C); }
+  function libSeries(sh) {
+    var L = FS.lib, C = climate(), k = FS.calendar.shiftDays();
+    return L.cached('W|' + climateId() + '|' + shiftKey(sh) + (SITE.fullWater ? '|F' : ''), function () {
+      var years = C.meta.years, n = years.length * N_DAYS, W = { tx: new Float64Array(n), tn: new Float64Array(n), P: new Float64Array(n), et0: new Float64Array(n), irr: null, k: k, years: years, year0: years[0] };
+      var irr = sh.irr && sh.irr !== 'none' && !irrigatedUnder(sh) ? IRR_ARR[sh.irr] : null, byMonth = [], d, i;
+      if (irr) W.irr = new Float64Array(n);
+      for (i = 0; i < 12; i++) byMonth.push([0, 0]);
+      years.forEach(function (y, i) {
+        var w = dayWx(baseWx(y), sh), o = i * N_DAYS;
+        W.tx.set(w.tx, o); W.tn.set(w.tn, o); W.P.set(w.P, o); W.et0.set(w.et0, o);
+        if (irr) W.irr.set(irr, o);
+        for (d = 0; d < N_DAYS; d++) { var m = byMonth[CAL.m[d] - 1]; m[0] += (w.tx[d] + w.tn[d]) / 2; m[1]++; }
+      });
+      W.frozen = byMonth.some(function (m) { return m[1] && m[0] / m[1] < 0; });   // picks FAO-56's "frozen soils" winter wheat coefficient (DESIGN test)
+      return W;
+    });
+  }
+  // watered whenever needed: chosen as such, or the farmer said the farm is irrigated and irrigation has not been switched off
+  function irrigatedUnder(sh) { return sh.irr === 'full' || (!!SITE.fullWater && sh.irr !== 'none'); }
+  function calOf(id, sh, first) {
+    var month = first && SITE.plant && SITE.plant.basis === 'farmer' ? SITE.plant.month : null;
+    var rule = SITE.rule ? { month: SITE.rule.month, day: SITE.rule.day, south: SITE.lat < 0 } : { month: 4, day: 28, south: SITE.lat < 0 };
+    var cal = FS.lib.calendarFor(id, sh.irr && sh.irr !== 'none', month, rule);
+    if (sh.pd) cal = { plant: ((cal.plant - 1 + sh.pd) % N_DAYS + N_DAYS) % N_DAYS + 1, length: cal.length, basis: cal.basis };
+    return cal;
+  }
+  function cycleOf(crops, sh) { return crops.map(function (id, i) { var c = calOf(id, sh, i === 0); return { id: id, plant: c.plant, length: c.length }; }); }
+  function prevOf(f, sh) { return FS.lib.has(f.lastCrop) ? cycleOf([f.lastCrop], { irr: sh.irr, pd: 0 })[0] : null; }
+  function libRun(farm, f, crops, sh, i, detail) {
+    var so = soilOf(f, farm);
+    if (sh.aw) so = { awc: so.awc * (1 + sh.aw / 100), slope: so.slope, kdr: so.kdr };
+    return FS.lib.run(libSeries(sh), cycleOf(crops, sh), prevOf(f, sh), so, irrigatedUnder(sh), i * N_DAYS, detail);
+  }
+  // every past season that fits in the record: the first is left out because the soil needs a year before it
+  function libTable(farm, f, crops, sh) {
+    var so = soilOf(f, farm), key = ['T', climateId(), shiftKey(sh), !!SITE.fullWater, f.id, f.lastCrop, so.awc, so.slope, so.kdr, crops.join('+'), SITE.plant && SITE.plant.month].join('|');
+    return FS.lib.cached(key, function () {
+      var years = climate().meta.years, out = { years: [], idx: [], rows: [] };
+      for (var i = 1; i < years.length; i++) { var r = libRun(farm, f, crops, sh, i, false); if (r) { out.years.push(years[i]); out.idx.push(i); out.rows.push(r.crops); } }
+      return out;
+    });
+  }
+  // the farm's normal practice: no weather changes, the farmer's usual irrigation
+  function usualShift() { var c = FS.data.initialControls.crops; return shiftOf({}, { irrigation: c.irrigation }); }
+  function currentCrops(f) { var a = FS.lib.cropsOf(FS.data.initialControls.crops.plans[f.id]); return a.length ? a : f.crops || []; }
+  function medianYa(farm, f, id) {
+    var cur = currentCrops(f), cyc = cur.indexOf(id) >= 0 ? cur : [id], T = libTable(farm, f, cyc, usualShift()), j = cyc.indexOf(id);
+    return FS.lib.median(T.rows.map(function (r) { return r[j].ya; }));
+  }
+  function prevCropIn(f, crops, j) { return j > 0 ? crops[j - 1] : f.lastCrop; }
+  // the preceding-crop effect on crop j of a plan, relative to the field as it is normally run (current plan's first crop after last year's)
+  function rotOf(f, crops, j) {
+    var L = FS.lib, id = crops[j], prev = prevCropIn(f, crops, j), rel = L.relative(prev, id, f.lastCrop, currentCrops(f)[0]);
+    var text = L.rotationText(prev, id);
+    if (rel.factor === 1 && prev === f.lastCrop && id === currentCrops(f)[0] && /trials found about|trials, putting/.test(text)) text += ' This is how the field is already run, so nothing is added to its normal harvest.';
+    return { factor: rel.factor, used: rel.factor !== 1, text: text };
+  }
+  // one season of one plan, turned into percent of normal, t/ha and money
+  function libValue(farm, f, crops, sh, res) {
+    var L = FS.lib;
+    var list = res.map(function (r, j) {
+      var med = medianYa(farm, f, r.id), ny = L.normalYield(r.id), rot = rotOf(f, crops, j);
+      var pct = Math.min(L.PCT_CAP, 100 * r.ya / Math.max(med, L.LOW_WATER)) * rot.factor, low = med < L.LOW_WATER;
+      var t = ny && !low ? ny.t * pct / 100 : null, price = L.price(r.id), cost = L.inputs.cost[r.id];
+      var revenue = t != null && price ? t * price.v * (1 + (sh.priceChange || 0) / 100) : null;
+      return { id: r.id, name: L.name(r.id), pct: pct, t: t, low: low, water: r.etc > 0 ? r.eta / r.etc : 1, irr: r.irr, ya: r.ya, normal: ny, price: price, cost: cost == null ? null : cost,
+               revenue: revenue, profit: revenue != null && cost != null ? revenue - cost : null, rotation: rot.text + (rot.used ? ' Counted here as ' + (rot.factor > 1 ? '+' : '−') + Math.round(Math.abs(rot.factor - 1) * 100) + '% against how this field is normally run.' : ''), rotationUsed: rot.used, from: r.from, to: r.to };
+    });
+    function total(k) { var s = 0; for (var i = 0; i < list.length; i++) { if (list[i][k] == null) return null; s += list[i][k]; } return s; }
+    var cur$ = list.map(function (x) { return x.price && x.price.currency; }).filter(Boolean)[0] || '';
+    return { crops: list, pct: mean(list.map(function (x) { return x.pct; })), water: mean(list.map(function (x) { return x.water; })), revenue: total('revenue'), profit: total('profit'), currency: cur$,
+             days: res.reduce(function (a, r) { return a + r.to - r.from; }, 0) };
+  }
+  function libSeasonValues(farm, f, crops, sh, priceChange) {
+    var T = libTable(farm, f, crops, sh), o = {}, k; for (k in sh) o[k] = sh[k]; o.priceChange = priceChange || 0;
+    return { years: T.years, idx: T.idx, v: T.rows.map(function (r) { return libValue(farm, f, crops, o, r); }) };
+  }
+  // the past season to show for a chosen weather year: that one, or the nearest that fits in the record
+  function libIndex(T, year) {
+    var best = 0; T.years.forEach(function (y, i) { if (Math.abs(y - year) < Math.abs(T.years[best] - year)) best = i; });
+    return best;
+  }
+  var VISUAL = { maize: 'corn', soybean: 'soybean', groundnut: 'soybean', beans: 'soybean', peas: 'soybean', lentil: 'soybean', chickpea: 'soybean', potato: 'soybean', cassava: 'soybean', cotton: 'soybean', sunflower: 'soybean', rapeseed: 'soybean', rye: 'rye' };
+  function visualOf(id) { return VISUAL[id] || 'oats'; }       // the map draws broad-leaved crops, grain grasses and corn; the name shown is the real one
+  function tWords(t, id) { return FS.units ? FS.units.yield(t, id) : r2(t) + ' t/ha'; }
+  function moneyWords(x) {
+    var L = FS.lib;
+    function m(v) { return L.money(FS.units ? FS.units.perArea(v) : v, x.currency) + ' per ' + (FS.units ? FS.units.areaWord() : 'hectare'); }
+    if (x.revenue == null) {
+      var miss = x.crops.filter(function (c) { return !c.price; }).map(function (c) { return c.name; });
+      if (miss.length) return 'No money figure: there is no price for ' + miss.join(' or ') + ' here. You can enter yours under Prices and Costs.';
+      if (x.crops.some(function (c) { return c.low; })) return 'No money figure: rain alone gives too little water for a harvest figure. If this field is irrigated, choose that under Crops.';
+      return 'No money figure without a harvest figure. You can enter your usual harvest under Prices and Costs.';
+    }
+    if (x.profit == null) return 'Revenue about ' + m(x.revenue) + '. Costs are not known here: enter yours under Prices and Costs to see profit.';
+    return 'Revenue about ' + m(x.revenue) + '; profit after your costs about ' + m(x.profit) + '.';
+  }
+  function harvestWords(c) {
+    if (c.low) return c.name + ': rain alone usually gives this crop less than ' + Math.round(FS.lib.LOW_WATER * 100) + '% of what it could yield here, so no harvest figure is given';
+    if (c.t == null) return c.name + ': about ' + Math.round(c.pct) + '% of a normal harvest (no yield record here: enter your usual harvest under Prices and Costs)';
+    return c.name + ': about ' + tWords(c.t, c.id) + ' (' + Math.round(c.pct) + '% of a normal harvest)';
+  }
+  function calWords(id, sh, first) {
+    var c = calOf(id, sh, first), p = FS.lib.dayOfDoy(c.plant), h = FS.lib.dayOfDoy((c.plant - 1 + c.length) % N_DAYS + 1);
+    var src = c.basis === 'ggcmi' ? 'GGCMI crop calendar' : c.basis === 'farmer' ? 'your planting month' : 'a rule of thumb, because there is no crop calendar for this spot';
+    return FS.lib.name(id) + ' planted about ' + p.day + ' ' + MONTHS_LONG[p.month - 1] + ' and ripe about ' + h.day + ' ' + MONTHS_LONG[h.month - 1] + ' (' + src + ')';
+  }
+  function cropNotes(id) {
+    var C = FS.lib.CROPS[id], t = [];
+    if (C.ky == null) t.push('FAO publishes no water-response factor for ' + C.name + ', so harvest is taken to fall in step with water use (our assumption)');
+    if (C.borrow) t.push(C.borrow + ' (our assumption)');
+    return t.join('. ');
+  }
+  function checkWords(farm, f, id) {
+    var L = FS.lib, d = L.data && L.data.crops && L.data.crops[id];
+    if (!L.CROPS[id].gdhy || !d || !d.gdhy) return 'There is no yearly yield record for ' + L.name(id) + ' here, so the model cannot be checked for it.';
+    var us = usualShift(), r = irrigatedUnder(us) ? null : L.checkAgainstRecord(libSeries(us), id, calOf(id, us, true), soilOf(f, farm));
+    if (!r) return 'A yearly yield record (GDHY) exists for ' + L.name(id) + ' here, but the model has not been checked against it for this field.';
+    return 'Checked here against the GDHY yield record for ' + L.name(id) + ' (' + r.n + ' seasons): ' + (r.r >= 0.4 ? 'the model\'s good and bad years mostly move with the recorded ones' : r.r >= 0.2 ? 'the model\'s good and bad years match the recorded ones only weakly' : 'the model\'s good and bad years do not match the recorded ones, so treat differences between seasons with caution') + ' (correlation ' + r.r.toFixed(2) + ').';
+  }
+  var LIB_METHOD = 'This crop is modelled from water alone (FAO-56 water use and the FAO-33 yield response), on your weather and soil. Heat, frost, waterlogging, pests and soil nutrients are not modelled, and it has not been fitted to harvests.';
+  function libPlanCrops(f, planId) { var a = FS.lib.cropsOf(planId); return a.length ? a : currentCrops(f); }
+  function waterWords(sh, v) {
+    if (irrigatedUnder(sh)) { var mm = v.crops.reduce(function (a, c) { return a + c.irr; }, 0); return 'watered whenever the crop needs it (about ' + Math.round(mm) + ' mm of irrigation water this season' + (v.crops.some(function (c) { return c.id === 'rice'; }) ? ', not counting flooded rice, which is taken as never short of water' : '') + '). With water whenever needed the model cannot tell seasons apart, because heat and frost are not modelled for these crops'; }
+    return 'the crops get about ' + Math.round(v.water * 100) + '% of the water they could use';
+  }
+  function libFieldRun(farm, f, planId, sh, year, other) {
+    var crops = libPlanCrops(f, planId), T = libTable(farm, f, crops, sh);
+    if (!T.rows.length) return null;
+    var j = libIndex(T, year), det = libRun(farm, f, crops, sh, T.idx[j], true);
+    var o = {}, k; for (k in sh) o[k] = sh[k]; o.priceChange = other.priceChange;
+    return { crops: crops, value: libValue(farm, f, crops, o, det.crops), det: det, i: T.idx[j], year: T.years[j] };
+  }
+  function libWeeks(e) {
+    var D = e.det.D, seg = e.det.seg, weeks = [], worst = { w: -1, v: 0 }, dry = [];
+    for (var w = 0; w < N_WEEKS; w++) {
+      var a = e.i * N_DAYS + w * 7, z = Math.min(e.i * N_DAYS + N_DAYS - 1, a + 6), rep = Math.min(z, a + 3) - D.from, n = 0, sw = 0, ks = 0, ng = 0;
+      for (var t = a; t <= z; t++) { var q = t - D.from; if (q < 0 || q >= D.sw.length) continue; n++; sw += D.sw[q]; if (D.seg[q] >= 0) { ng++; ks += 1 - D.ks[q]; } }
+      var k = rep >= 0 && rep < D.seg.length ? D.seg[rep] : -1, stress = ng ? ks / ng : 0, id = k >= 0 ? seg[k].c.id : null, flags = [];
+      if (ng && 1 - stress < DROUGHT_KS) { flags.push('drought'); dry.push(w); }
+      if (stress > worst.v) worst = { w: w, v: stress };
+      weeks.push({ crop: id ? visualOf(id) : 'none', name: id ? FS.lib.name(id) : null, stage: k >= 0 ? D.stage[rep] : 'residue', green: r2(clamp((rep >= 0 && rep < D.G.length ? D.G[rep] : 0.08) * (1 - GREEN_WATER_DAMP * stress), 0, 1)),
+                   soilWater: r2(n ? sw / n : 0.5), stress: r2(clamp(stress, 0, 1)), flags: flags });
+    }
+    return { weeks: weeks, worst: worst, dry: dry };
+  }
+  function libFieldOut(farm, f, planId, cur, sh, year, other, weeks, events) {
+    var e = libFieldRun(farm, f, planId, sh, year, other);
+    var base = { notModelled: null, plan: planId, planLabel: FS.lib.planLabel(libPlanCrops(f, planId)), acres: f.acres, trialAcres: f.acres, returnPerAcre: 0, returnVsBaselinePerAcre: 0, yieldBuPerAcre: 0, lib: null };
+    if (!e) { base.crop = libPlanCrops(f, planId)[0]; base.yieldPctOfNormal = 0; base.greenCoverMonths = 0; base.worstWeek = null; base.note = 'The weather record is too short to model this plan.'; base.moneyNote = base.note; return base; }
+    var wk = libWeeks(e), v = e.value;
+    wk.weeks.forEach(function (s, i) { weeks[i].fields[f.id] = s; });
+    wk.dry.length && events.push({ date: dayDate(wk.dry[0] * 7), fieldId: f.id, type: 'drought', source: 'power', text: 'Dry spell on ' + f.name + ': the soil ran short of water for ' + wk.dry.length + ' week' + (wk.dry.length > 1 ? 's' : '') + '.' });
+    v.crops.forEach(function (c) {
+      var d = c.to - e.i * N_DAYS;
+      if (d >= 0 && d < N_DAYS) events.push({ date: dayDate(d), fieldId: f.id, type: 'harvest', source: 'power', text: 'Harvest of ' + c.name + ' on ' + f.name + ' (' + (c.t != null ? 'about ' + tWords(c.t, c.id) : 'about ' + Math.round(c.pct) + '% of a normal harvest') + ')' });
+    });
+    base.crop = v.crops[0].id; base.yieldPctOfNormal = Math.round(v.pct); base.greenCoverMonths = r1(v.days / 30.4);
+    base.worstWeek = wk.worst.w >= 0 && wk.worst.v >= 0.15 ? dayDate(wk.worst.w * 7) : null;
+    base.note = v.water >= 0.95 ? 'No water shortage for ' + v.crops.map(function (c) { return c.name; }).join(' or ') : 'Dry soil: ' + waterWords(sh, v);
+    base.moneyNote = moneyWords(v);
+    base.lib = { year: e.year, season: FS.calendar.seasonName(e.year), crops: v.crops, water: v.water, waterWords: waterWords(sh, v), money: base.moneyNote,
+      lines: v.crops.map(function (c, j) { return harvestWords(c) + '.'; }),
+      details: v.crops.map(function (c, j) {
+        return [L1(calWords(c.id, sh, j === 0)) + '.', c.normal ? 'Normal harvest used: ' + tWords(c.normal.t, c.id) + ', ' + c.normal.source + '.' : '', c.rotation,
+                c.price ? 'Price: ' + FS.lib.money(c.price.v, c.price.currency) + ' per tonne, ' + c.price.source + '.' : '', cropNotes(c.id) ? cropNotes(c.id) + '.' : '', checkWords(farm, f, c.id)].filter(Boolean);
+      }) };
+    return base;
+  }
+  function L1(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function libStats(farm, f, pid, controls) {
+    var sh = shiftOf(controls.weather || {}, controls.crops), other = otherOf(controls), S = libSeasonValues(farm, f, libPlanCrops(f, pid), sh, other.priceChange);
+    var pct = S.v.map(function (x) { return x.pct; }), water = S.v.map(function (x) { return x.water; });
+    var money = S.v.length && S.v.every(function (x) { return x.profit != null; }) ? S.v.map(function (x) { return x.profit; }) : null;
+    return { S: S, sh: sh, pct: pct, water: water, profit: money };
+  }
+  function worstMean(a) { return mean(a.slice().sort(function (x, y) { return x - y; }).slice(0, N_WORST)); }
+  function libItem(farm, f, pid, controls) {
+    var L = FS.lib, crops = libPlanCrops(f, pid), cur = FS.data.initialControls.crops.plans[f.id], isCur = pid === cur, sc = scenario((controls.weather || {}).scenario || 'typical');
+    var A = libStats(farm, f, cur, controls), B = isCur ? A : libStats(farm, f, pid, controls);
+    if (!B.S.v.length || !A.S.v.length) return null;
+    var j = libIndex(B.S, sc.year), v = B.S.v[j], n = B.S.v.length, yrs = B.S.years[0] + '-' + B.S.years[n - 1];
+    var green = (mean(B.S.v.map(function (x) { return x.days; })) - mean(A.S.v.map(function (x) { return x.days; }))) / 30.4;
+    var w = L.median(B.water), wc = L.median(A.water);
+    var waterLine = irrigatedUnder(B.sh) ? 'With water whenever needed, this plan uses about ' + Math.round(mean(B.S.v.map(function (x) { return x.crops.reduce(function (a, c) { return a + c.irr; }, 0); }))) + ' mm of irrigation water in an average season' + (isCur ? '.' : ', against ' + Math.round(mean(A.S.v.map(function (x) { return x.crops.reduce(function (a, c) { return a + c.irr; }, 0); }))) + ' mm for your current plan.')
+      : 'In a middle season it gets about ' + Math.round(w * 100) + '% of the water it could use' + (isCur ? '.' : ', against ' + Math.round(wc * 100) + '% for your current plan.');
+    var moneyDiff = '';
+    if (!isCur && A.profit && B.profit) { var d = mean(B.profit) - mean(A.profit); moneyDiff = 'On average it makes about ' + L.money(FS.units ? FS.units.perArea(Math.abs(d)) : Math.abs(d), v.currency) + ' per ' + (FS.units ? FS.units.areaWord() : 'hectare') + (d >= 0 ? ' more' : ' less') + ' than your current plan, after your costs. '; }
+    var card = {
+      why: (isCur ? 'This is your current plan for ' + f.name + '. ' : L.planLabel(crops) + '. ') + moneyDiff + v.crops.map(harvestWords).join('. ').replace(/^./, function (c) { return c.toUpperCase(); }) + ' in ' + sc.phrase + '.',
+      evidence: 'Replayed ' + n + ' past seasons (' + yrs + ') of ' + WXN() + ' weather on this field\'s soil (' + soilWords() + '). ' + waterLine + ' ' + v.crops.map(function (c, i) { return L1(calWords(c.id, B.sh, i === 0)) + '.'; }).join(' '),
+      benefits: v.crops.map(function (c) { return c.rotation; }).join(' '),
+      gaps: LIB_METHOD + ' ' + crops.map(function (id) { return checkWords(farm, f, id); }).join(' ') + ' ' + crops.map(cropNotes).filter(Boolean).join('. '),
+      risks: isCur ? 'Nothing new to check.' : 'A crop calendar does not say that a crop is grown or sold near you. Check seed, a buyer and local advice before planting.',
+      work: isCur ? 'No change to your usual work.' : 'Work, equipment and labour for this change are not modelled.',
+      trySmall: isCur ? 'Nothing to try: this is your current plan.' : 'Try it on part of ' + f.name + ' next to your usual plan and compare at harvest.'
+    };
+    var item = { plan: pid, label: L.planLabel(crops), isCurrent: isCur, deltaPerAcre: 0, deltaThisSeason: 0, betterSeasons: 0, nSeasons: n, worst5PerAcre: 0, greenCoverMonthsAdded: isCur ? 0 : r1(green),
+      yieldPctThisSeason: Math.round(v.pct), lead: v.crops.map(function (c) { return c.low ? c.name + ': rain alone is too little to give a figure' : c.name + ' ' + Math.round(c.pct) + '% of a normal harvest'; }).join(', '), risk: isCur ? 'low' : worstMean(B.water) < worstMean(A.water) - 0.1 ? 'high' : worstMean(B.water) < worstMean(A.water) ? 'medium' : 'low', tooClose: false, card: card, moneyNote: moneyWords(v), lib: true };
+    return item;
+  }
+  function libCompare(farm, f, controls) {
+    var cur = FS.data.initialControls.crops.plans[f.id], ids = (FS.data.planOptions[f.optionsKey] || [cur]).slice();
+    ids = ids.filter(function (p) { return p === cur || !excluded(controls, p); });
+    ids.sort(function (a, b) { return (a === cur ? -1 : 0) - (b === cur ? -1 : 0); });
+    return ids.map(function (p) { return libItem(farm, f, p, controls); }).filter(Boolean);
+  }
+  function libSeasons(farm, f, controls) {
+    var cur = FS.data.initialControls.crops.plans[f.id], req = controls.crops && controls.crops.plans && controls.crops.plans[f.id], pid = req && FS.data.plans[req] ? req : cur;
+    var A = libStats(farm, f, cur, controls), B = pid === cur ? A : libStats(farm, f, pid, controls), years = A.S.years.filter(function (y) { return B.S.years.indexOf(y) >= 0; });
+    function side(id, X) { return { plan: id, pct: years.map(function (y) { return r1(X.pct[X.S.years.indexOf(y)]); }), perAcre: years.map(function () { return null; }) }; }
+    return { fieldId: f.id, years: years, current: side(cur, A), plan: side(pid, B), diffPerAcre: years.map(function () { return null; }), lib: true };
+  }
+  // A switch is only put forward when there is a reason beyond water: more money after the farmer's own costs, or (where the field is
+  // about to grow the same crop as last year) a different crop with a verified published effect. The crop must have a record of being
+  // grown in this square (GDHY) or country (FAOSTAT).
+  function libRecs(farm, controls) {
+    var L = FS.lib, out = [];
+    farm.fields.forEach(function (f) {
+      if (!f.lib) return;
+      var cur = FS.data.initialControls.crops.plans[f.id], now = L.cropsOf(cur), base = null, again = now.length === 1 && now[0] === f.lastCrop;
+      (FS.data.planOptions[f.optionsKey] || []).forEach(function (pid) {
+        if (pid === cur || excluded(controls, pid)) return;
+        var crops = L.cropsOf(pid), d = L.data && L.data.crops && L.data.crops[crops[0]];
+        if (!d || !(d.gdhy || (d.fao && d.fao.yield.length))) return;
+        var rel = again ? L.relative(f.lastCrop, crops[0], f.lastCrop, now[0]) : null, rotate = !!rel && rel.factor > 1;
+        var costed = crops.concat(now).every(function (c) { return L.inputs.cost[c] != null; });
+        if (!costed && !rotate) return;
+        base = base || libStats(farm, f, cur, controls);
+        var s = libStats(farm, f, pid, controls), gain = base.profit && s.profit ? mean(s.profit) - mean(base.profit) : null;
+        if (gain != null ? gain <= 0 : !rotate) return;
+        out.push({ f: f, pid: pid, score: gain != null ? 1e9 + gain : rel.factor + (L.isLegume(crops[0]) ? 0.01 : 0) + (mean(s.water) || 0) / 1000 });
+      });
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    var used = {};
+    return out.filter(function (x) { if (used[x.f.id]) return false; used[x.f.id] = 1; return true; }).slice(0, 3).map(function (x, i) {
+      var o = libItem(farm, x.f, x.pid, controls);
+      return { rank: i + 1, fieldId: x.f.id, plan: x.pid, title: o.label + ' on ' + x.f.name, deltaPerAcre: 0, deltaThisSeason: 0, betterSeasons: 0, nSeasons: o.nSeasons, worst5PerAcre: 0,
+               greenCoverMonthsAdded: o.greenCoverMonthsAdded, risk: o.risk, tooClose: false, card: o.card, why: o.card.why, moneyNote: o.moneyNote, source: 'power', lib: true };
+    });
+  }
+  var LIB_NOTE = 'No crop switch is suggested here. The model only sees water, so it suggests a switch when your own costs and prices show a gain, or when a field would grow the same crop twice running. Ask "compare" to look at any crop.';
+  function libWhy(farm, sh, sc) {
+    var L = FS.lib, why = [];
+    why.push({ text: 'Weather is ' + sc.phrase + ' from ' + WXN() + ' for one ~50 km grid square shared by all your fields; soils from ' + soilWords() + '; not a forecast.', source: 'power' });
+    why.push({ text: LIB_METHOD, source: 'fao56' });
+    why.push({ text: 'Yearly yield records that the model can be compared with exist for ' + L.GDHY_WORDS + ' only, and not in every place. The other crops cannot be checked this way.', source: 'gdhy' });
+    if (L.data && L.data.warnings) L.data.warnings.forEach(function (w) { why.push({ text: w, source: 'gdhy' }); });
+    if (!L.data) why.push({ text: 'The crop calendar and yield files could not be read, so planting dates are a rule of thumb and there are no local yields.', source: 'ggcmi' });
+    return why;
+  }
+  // a plan the farmer puts together on a field (this year's crop, and a second one): registered so the panels and the chat can use it
+  function libPlan(fieldId, crops) {
+    var f = FS.data.farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || !f.lib) return null;
+    crops = (crops || []).filter(FS.lib.has).slice(0, 3);
+    if (!crops.length) return null;
+    var pid = FS.lib.planId(crops);
+    addLibPlan(pid, crops);
+    var list = FS.data.planOptions[f.optionsKey];
+    if (list.indexOf(pid) < 0) list.push(pid);
+    return pid;
+  }
+  function addLibPlan(pid, crops) { FS.data.plans[pid] = { label: FS.lib.planLabel(crops), after: 'any', lib: true, sequence: [] }; }
+  function libSetUp(f, crops) {
+    var L = FS.lib, D = FS.data, pid = L.planId(crops), key = 'g:' + f.id, opts = [pid];
+    addLibPlan(pid, crops);
+    L.ORDER.forEach(function (c) {
+      var alt = [c].concat(crops.slice(1).filter(function (x) { return x !== c; })), id = L.planId(alt);
+      if (opts.indexOf(id) < 0) { addLibPlan(id, alt); opts.push(id); }
+    });
+    D.planOptions[key] = opts; f.optionsKey = key; f.lib = true; f.crops = crops.slice();
+    return pid;
+  }
+
   // ================================================================ tooling hooks (tools/validate_model.js)
   function setParams(p) {
     if (!p) return JSON.parse(JSON.stringify(FIT));
@@ -3003,7 +3719,7 @@ window.FS = window.FS || {};
       var why = res.waitWet >= res.waitCold * 2 ? 'the soil was too wet to work' : res.waitCold >= res.waitWet * 2 ? 'the soil was too cold' : 'the soil was too wet or too cold';
       add(res.targetPlant + PLANT_LATE_FLAG + 1, 'planting-delay', 'Planting of ' + c + ' on ' + name + ' waited ' + Math.round(res.late) + ' days because ' + why + (res.PD < 0.995 ? ' (late planting costs about ' + Math.round((1 - res.PD) * 100) + '% of yield)' : ''), 'power');
     }
-    if (res.harvested) add(res.harvestDay, 'harvest', 'Harvest of ' + c + ' on ' + name + (money$() ? ' (about ' + Math.round(ev.bu) + ' bu/acre)' : ' (about ' + Math.round(ev.pct) + '% of a normal crop)'), 'power');
+    if (res.harvested) add(res.harvestDay, 'harvest', 'Harvest of ' + c + ' on ' + name + (!money$() ? ' (about ' + Math.round(ev.pct) + '% of a normal crop)' : FS.units && FS.units.metric() ? ' (about ' + FS.units.yield(ev.bu * FS.units.BUSHEL_KG[c] / 1000 * FS.units.AC_PER_HA, c) + ')' : ' (about ' + Math.round(ev.bu) + ' bu/acre)'), 'power');
     return out;
   }
 
@@ -3045,6 +3761,7 @@ window.FS = window.FS || {};
     if (t && t.clim === C && t.ref === ref) return t;
     var out = { clim: C, ref: ref, years: C.meta.years, farm: farm, sh: sh, fields: {}, opts: {} };
     farm.fields.forEach(function (f) {
+      if (f.lib) { out.opts[f.id] = []; out.fields[f.id] = {}; return; }
       var opts = (FS.data.planOptions[f.lastCrop] || []).slice(), cur = FS.data.initialControls.crops.plans[f.id];
       if (opts.indexOf(cur) < 0) opts.unshift(cur);
       out.opts[f.id] = opts; out.fields[f.id] = {};
@@ -3312,6 +4029,7 @@ window.FS = window.FS || {};
     if (!f) return [];
     controls = controls || FS.data.initialControls;
     if (f.otherCrop) return [];
+    if (f.lib) return libCompare(farm, f, controls);
     var w = controls.weather || {}, sh = shiftOf(w, controls.crops), yt = yieldTable(farm, sh), ref = getRef(farm), sc = scenario(w.scenario || 'typical');
     var pr = priorityOf(controls), cur = FS.data.initialControls.crops.plans[f.id];
     var share = shareFor(farm, controls, f.id, f.acres), ids = yt.opts[f.id].slice();
@@ -3325,6 +4043,7 @@ window.FS = window.FS || {};
     var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
     if (!f || f.otherCrop) return null;
     controls = controls || FS.data.initialControls;
+    if (f.lib) return libSeasons(farm, f, controls);
     var w = controls.weather || {}, sh = shiftOf(w, controls.crops), yt = yieldTable(farm, sh), E = FS.data.economics, o = otherOf(controls);
     var cur = FS.data.initialControls.crops.plans[f.id], req = controls.crops && controls.crops.plans && controls.crops.plans[f.id];
     var pid = req && FS.data.plans[req] ? req : cur, share = shareFor(farm, controls, f.id, f.acres), n = yt.years.length;
@@ -3376,7 +4095,7 @@ window.FS = window.FS || {};
   }
   function finance(fieldId, controls) {
     var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
-    if (!f || f.otherCrop) return null;
+    if (!f || f.otherCrop || f.lib) return null;      // library crops have no Iowa budget: their money is in the run and compare texts
     controls = controls || FS.data.initialControls;
     var w = controls.weather || {}, sh = shiftOf(w, controls.crops), yt = yieldTable(farm, sh), E = FS.data.economics, o = otherOf(controls), fin = o.fin || {};
     var I = E.insurance || { levels: [80], defaultLevel: 80 }, level = I.levels.indexOf(Number(fin.coverage)) >= 0 ? Number(fin.coverage) : I.defaultLevel;
@@ -3442,7 +4161,7 @@ window.FS = window.FS || {};
     var w = controls.weather || {}, sh = shiftOf(w, controls.crops), yt = yieldTable(farm, sh), sc = scenario(w.scenario || 'typical');
     var pr = priorityOf(controls), init = FS.data.initialControls.crops.plans, cands = [];
     farm.fields.forEach(function (f) {
-      if (f.otherCrop) return;
+      if (f.otherCrop || f.lib) return;
       yt.opts[f.id].forEach(function (pid) {
         if (pid === init[f.id] || planInfo(pid).cashCrop === 'oats') return;      // oats: placeholder economics, selectable but never ranked
         if (excluded(controls, pid)) return;                                      // a plan the farmer will not grow (controls.other.exclude)
@@ -3468,6 +4187,11 @@ window.FS = window.FS || {};
       cover: 'No option adds ground cover over your current plans.',
       balanced: 'At today\'s prices, keeping your current plans gives the best balance of average profit and results in bad years over the past ' + ref.years.length + ' seasons.'
     };
+    if (farm.fields.some(function (f) { return f.lib; })) {
+      var libR = libRecs(farm, controls);
+      recs = recs.concat(libR).slice(0, 3); recs.forEach(function (r, i) { r.rank = i + 1; });
+      if (farm.fields.every(function (f) { return f.lib || f.otherCrop; })) return { recs: recs, note: recs.length ? null : LIB_NOTE };
+    }
     var note = recs.length ? null : NOTE[pr];
     if (!money$()) note = 'Money is not shown outside the U.S., so plans are not ranked by money, only by ground cover. Compare each plan\'s harvest as a percent of a normal crop.' + (recs.length ? '' : ' No option adds ground cover over your current plans.');
     else if (recs.length && recs.every(function (r) { return r.tooClose; })) note = 'The options below are close calls: their advantage flips under plausible changes to prices, yield drags or costs, or is within the model\'s weather error.';
@@ -3514,6 +4238,12 @@ window.FS = window.FS || {};
     // cost-share 160-acre cap across the farm, fields in farm order
     var capLeft = capAcres();
     farm.fields.forEach(function (f) {
+      if (f.lib) {
+        var want = controls.crops.plans[f.id];
+        fieldsOut[f.id] = libFieldOut(farm, f, want && FS.data.plans[want] ? want : init[f.id], init[f.id], sh, year, other, weeks, events);
+        totalAcres += f.acres;
+        return;
+      }
       var planReq = controls.crops.plans[f.id] || init[f.id], cur = init[f.id], ta = controls.crops.trialAcres && controls.crops.trialAcres[f.id];
       var trial = clamp(ta == null ? f.acres : ta, 0, f.acres);
       var planId = trial > 0 ? planReq : cur;                  // 0 trial acres: the field stays on its current plan
@@ -3559,8 +4289,10 @@ window.FS = window.FS || {};
     return {
       runId: 0, label: makeLabel(sc, controls), sample: !!(FS.data && FS.data.sample), inputs: controls, weeks: weeks,
       summary: { farm: { acres: totalAcres, returnTotal: Math.round(totalRet), returnVsBaselineTotal: Math.round(totalVs) },
-                 fields: fieldsOut, events: events, why: buildWhy(controls, sc, year, wx, sh, metas, ref, frost),
-                 recommendations: rec.recs, recommendationNote: rec.note, validation: { text: validationText() } }
+                 fields: fieldsOut, events: events, lib: farm.fields.some(function (f) { return f.lib; }),
+                 why: (metas.some(function (m) { return !m.f.otherCrop; }) || !farm.fields.some(function (f) { return f.lib; }) ? buildWhy(controls, sc, year, wx, sh, metas, ref, frost) : []).concat(farm.fields.some(function (f) { return f.lib; }) ? libWhy(farm, sh, sc) : []),
+                 recommendations: rec.recs, recommendationNote: rec.note,
+                 validation: { text: farm.fields.every(function (f) { return f.lib || f.otherCrop; }) ? 'These crops have not been fitted to or validated against harvests; compare plans and seasons as a guide, not a forecast.' : validationText() } }
     };
   }
 
@@ -3639,6 +4371,7 @@ window.FS = window.FS || {};
   function resetCaches() {
     wxCache = { clim: null, years: {} }; dayCache = { clim: null, map: {}, n: 0 }; planCache = {}; shiftedCache = {};
     hybCache = { clim: null, val: null }; chainCache = {}; refCache = null; yieldCache = {};
+    if (FS.lib) FS.lib.reset();
   }
   function sumRain(w, a, z) { var t = 0; for (var d = a; d <= z; d++) t += w.rain[d]; return t; }
   function gddMaySep(w) { var t = 0, a = idxMD('05-01'), z = idxMD('09-30'); for (var d = a; d <= z; d++) t += gddOf(w.tmax[d], w.tmin[d], 50); return t; }
@@ -3761,7 +4494,13 @@ window.FS = window.FS || {};
     function dist() {
       var yt = yieldTable(farm, sh);
       return farm.fields.map(function (f) {
-        var pid = c.crops.plans[f.id], T = ytPlan(yt, f, pid);
+        var pid = c.crops.plans[f.id];
+        if (f.lib) {
+          var V = libSeasonValues(farm, f, libPlanCrops(f, pid), sh, 0), all = base.meta.years, mid = FS.lib.median(V.v.map(function (x) { return x.pct; }));
+          var pc = all.map(function (y) { var i = V.years.indexOf(y); return i >= 0 ? V.v[i].pct : mid; });
+          return { fieldId: f.id, name: f.name, acres: f.acres, notModelled: null, plan: pid, planLabel: (FS.data.plans[pid] || {}).label || pid, crop: libPlanCrops(f, pid)[0], lib: true, normalBu: 100, bu: pc, pct: pc };
+        }
+        var T = ytPlan(yt, f, pid);
         return { fieldId: f.id, name: f.name, acres: f.acres, notModelled: f.otherCrop || null, plan: pid, planLabel: (FS.data.plans[pid] || {}).label || pid, crop: T.crop, normalBu: E.normalYield[T.crop] || null,
                  bu: Array.prototype.slice.call(T.bu), pct: Array.prototype.slice.call(T.pct) };
       });
@@ -3821,10 +4560,39 @@ window.FS = window.FS || {};
     // the farm's own weather: measured at imported outlines, or at the point of a typed address
     var GC = G ? goodClimate(G.climate, D.climate) : opts.climate ? goodClimate(opts.climate, D.climate) : null;
     var lat = opts.lat != null ? +opts.lat : isStory ? O.lat : st.lat, lon = opts.lon != null ? +opts.lon : isStory ? O.lon : st.lon, plant = null;
+    var L_ = opts.library && FS.lib ? FS.lib : null, us = opts.us !== false, rule = null, picks = {};
+    // which fields the crop library models: any field outside the U.S., and any field with a crop other than corn or soybeans
+    if (L_) farm.fields.forEach(function (f) {
+      var o = O.fields.filter(function (x) { return x.id === f.id; })[0], r = req[f.id] || {}, g = gf[f.id];
+      var said = g && !r.own && (g.otherCrop || g.lastCrop), prev = L_.fromWord(said || r.lastCrop || o.lastCrop);
+      if (said && !prev) return;                                   // a crop the library does not have stays "not modelled"
+      var now = (r.crops || []).map(function (c) { return L_.fromWord(c); }).filter(Boolean);
+      if (!now.length && prev) now = [prev === 'maize' ? 'soybean' : prev === 'soybean' ? 'maize' : prev];   // DESIGN: corn and soybeans swap, other crops stay
+      if (!now.length) return;
+      var plain = [prev].concat(now).every(function (c) { return c === 'maize' || c === 'soybean' || !c; });
+      if (us && plain && now.length < 2) return;
+      picks[f.id] = { prev: prev, now: now };
+    });
+    var allLib = L_ && farm.fields.length && farm.fields.every(function (f) { var g = gf[f.id]; return picks[f.id] || (g && g.otherCrop && !L_.fromWord(g.otherCrop)); });
     if (GC) {
-      plant = opts.plant || FS.calendar.plantingFor('corn', lat, lon, FS.calendar.monthly(GC));
+      var monthly = FS.calendar.monthly(GC);
+      rule = FS.calendar.ruleFor('corn', lat, lon, monthly);
+      // U.S. corn and soybeans keep the model's own planting rule; the crop calendar is for the other farms
+      plant = opts.plant || (us ? rule : FS.calendar.plantingFor('corn', lat, lon, monthly));
+      if (allLib) {
+        var first = farm.fields.filter(function (f) { return picks[f.id]; })[0];
+        if (first) {
+          var cal = L_.calendarFor(picks[first.id].now[0], false, opts.plant ? opts.plant.month : null, { month: rule.month, day: rule.day, south: lat < 0 });
+          var k = cal.plant - 30 - 320;                             // the page's year starts a month before the first planting (DESIGN)
+          while (k < -117) k += N_DAYS;
+          var turnedL = FS.calendar.shift(GC, k);
+          D.climate = turnedL.meta.years.length >= 30 ? turnedL : GC;
+        }
+      }
+      if (!allLib || !farm.fields.some(function (f) { return picks[f.id]; })) {
       var turned = FS.calendar.shift(GC, FS.calendar.offsetFor(plant));
       D.climate = turned.meta.years.length >= 30 ? turned : GC;
+      }
     }
     var L = opts.local && typeof opts.local === 'object' && (opts.local.tempC || opts.local.rainRatio || opts.local.soils || opts.local.normalYield || opts.local.ai || (GC && opts.climate)) ? opts.local : null;   // a fit with no data is no fit
     if (L) D.climate = localClimate(D.climate, L);
@@ -3842,13 +4610,16 @@ window.FS = window.FS || {};
       var lc = g && (g.lastCrop === 'corn' || g.lastCrop === 'soybean') ? g.lastCrop : r.lastCrop === 'corn' || r.lastCrop === 'soybean' ? r.lastCrop : o.lastCrop;
       // any other crop (rice, wheat ...) is not modelled: the field stays on the map and is never treated as corn or soybeans
       var other = g && g.otherCrop ? String(g.otherCrop).slice(0, 24) : null;
+      delete f.lib; delete f.optionsKey; delete f.crops;
+      var pk = picks[f.id];
+      if (pk) { other = null; lc = pk.prev || 'fallow'; ac = g && +g.acres > 0 ? ac : r.acres == null ? o.acres : clamp(+r.acres || o.acres, 0.25, 5000); }
       if (other) { lc = 'other'; f.otherCrop = other; } else delete f.otherCrop;
-      f.acres = ac; f.lastCrop = lc; f.name = g && g.name ? String(g.name).slice(0, 28) : POS[f.id] + ' ' + ac; f.soil = clone(soils[f.id]);
+      f.acres = ac; f.lastCrop = lc; f.name = g && g.name ? String(g.name).slice(0, 28) : us ? POS[f.id] + ' ' + ac : POS[f.id] + ' field'; f.soil = clone(soils[f.id]);
       f.poly = (g && goodPoly(g.poly)) || clone(o.poly);
       f.holes = g && goodPoly(g.poly) && Array.isArray(g.holes) ? g.holes.map(goodPoly).filter(Boolean) : [];   // ponds, farmsteads, tree islands inside an imported field
-      plans[f.id] = lc === 'other' ? 'other' : lc === 'corn' ? 'soy' : 'corn'; trial[f.id] = ac;
+      plans[f.id] = pk ? libSetUp(f, pk.now) : lc === 'other' ? 'other' : lc === 'corn' ? 'soy' : 'corn'; trial[f.id] = ac;
       // optional current plan (for example a cover crop the farmer already plants): only one this field may choose; anything else keeps the default
-      if (typeof r.currentPlan === 'string' && (D.planOptions[lc] || []).indexOf(r.currentPlan) >= 0) plans[f.id] = r.currentPlan;
+      if (!pk && typeof r.currentPlan === 'string' && (D.planOptions[lc] || []).indexOf(r.currentPlan) >= 0) plans[f.id] = r.currentPlan;
     });
     var ny = D.economics.normalYield;
     ny.corn = isStory ? O.normal.corn : st.normalYield.corn; ny.soybean = isStory ? O.normal.soybean : st.normalYield.soybean;
@@ -3858,14 +4629,13 @@ window.FS = window.FS || {};
     });
     if (L && L.label) farm.place = L.label;
     farm.imported = !!G;
-    var us = opts.us !== false;
     D.economics.hideMoney = !us;
     var soil0 = farm.fields.length ? farm.fields[0].soil || {} : {};
     var soilKind = farm.fields.some(function (f) { return f.soil && f.soil.source === 'soilgrids'; }) ? 'soilgrids' : 'nrcs';
     SITE = isStory ? { id: 'story-ia', name: O.place, short: 'Story Co., IA', state: 'IA', validated: true } : { id: st.id, name: st.name, short: st.short, state: st.state, validated: st.validated !== false && !!st.validated, lat: st.lat, lon: st.lon };
     if (st && isStory) { SITE.name = st.name || SITE.name; SITE.short = st.short || SITE.short; }
     if (opts.state) SITE.state = opts.state;
-    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.soilKind = soilKind; SITE.plant = plant;
+    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.soilKind = soilKind; SITE.plant = plant; SITE.rule = rule; SITE.fullWater = !!opts.fullWater; SITE.allLib = !!allLib; SITE.lib = Object.keys(picks).length > 0;
     SITE.local = L ? { label: L.label || '', km: L.km, dataFrom: isStory ? 'Story County, Iowa' : st.name, lat: L.lat, lon: L.lon } : null;
     if (L) { SITE.name = L.label || SITE.name; SITE.validated = false; }
     if (GC) SITE.validated = false;
@@ -3890,7 +4660,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null }; }, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,
@@ -4212,7 +4982,7 @@ window.FS = window.FS || {};
       var li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button'; b.className = 'fv-row'; b.setAttribute('data-id', f.id);
       b.innerHTML = '<span class="fv-chip"></span><span class="fv-ftxt"><span class="fv-fname"></span><span class="fv-fcrop"></span></span><span class="fv-acres"></span>';
-      b.querySelector('.fv-fname').textContent = f.name; b.querySelector('.fv-acres').textContent = f.acres + ' ac';
+      b.querySelector('.fv-fname').textContent = f.name; b.querySelector('.fv-acres').textContent = FS.units ? FS.units.area(f.acres) : f.acres + ' ac';
       b.addEventListener('click', function () { FS.actions.selectField(f.id, 'map'); setSelected(f.id); });
       li.appendChild(b); ul.appendChild(li); rows[f.id] = { btn: b, chip: b.querySelector('.fv-chip'), crop: b.querySelector('.fv-fcrop') };
       var lb = document.createElement('span'); lb.className = 'fv-label'; lb.textContent = f.name; labelsEl.appendChild(lb); labelEls[f.id] = lb;
@@ -4256,7 +5026,7 @@ window.FS = window.FS || {};
       var i = Math.floor(pos), fr = pos - i, a = weeks[i].fields[fid], b = weeks[Math.min(i + 1, n - 1)].fields[fid], t = (b && a && a.crop === b.crop) ? fr : 0;
       if (!a) return { crop: 'none', stage: 'residue', green: 0.1, soilWater: 0.7, stress: 0, flags: [], dry: 0, wet: 0, frost: 0, heat: 0, prog: 0 };
       b = b || a;
-      var o = { crop: a.crop, stage: a.stage, flags: a.flags, green: lerp(a.green, b.green, t), soilWater: lerp(a.soilWater, b.soilWater, t), stress: lerp(a.stress, b.stress, t),
+      var o = { crop: a.crop, name: a.name, stage: a.stage, flags: a.flags, green: lerp(a.green, b.green, t), soilWater: lerp(a.soilWater, b.soilWater, t), stress: lerp(a.stress, b.stress, t),
                 wet: lerp(has(a.flags, 'waterlogged'), has(b.flags, 'waterlogged'), t), heat: lerp(has(a.flags, 'heat'), has(b.flags, 'heat'), t),
                 frost: lerp(has(a.flags, 'frost'), has(b.flags, 'frost'), t) };
       var pr = prog[fid]; if (pr) { var p0 = pr[i], p1 = pr[Math.min(i + 1, n - 1)]; o.prog = (a.stage === b.stage && a.crop === b.crop) ? lerp(p0, p1, fr) : p0; } else o.prog = 0;
@@ -4479,7 +5249,7 @@ window.FS = window.FS || {};
       FIELDS.forEach(function (f) {
         var s = w ? w.fields[f.id] : null, r = rows[f.id], c = s ? s.crop : 'none';
         r.chip.style.background = 'var(--crop-' + (T.crop[c] ? c : 'none') + ')';
-        r.crop.textContent = f.otherCrop ? cropName(f.otherCrop) + ' · not modelled yet' : s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
+        r.crop.textContent = f.otherCrop ? cropName(f.otherCrop) + ' · not modelled yet' : s ? (s.name ? cropName(s.name) : CROP_LABEL[c]) + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
         r.btn.classList.toggle('fv-flagged', !!(s && s.flags.length));
       });
       updateLegendDetails();
@@ -4519,12 +5289,12 @@ window.FS = window.FS || {};
       var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) { box.textContent = ''; return false; }
       var fl = s.flags.length ? '<div class="fv-tip-flags">' + s.flags.map(function (q) { return '<span>' + (FLAG_LABEL[q] || q) + '</span>'; }).join('') + '</div>' : '';
       box.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
-      box.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
-      box.querySelector('.fv-tip-sub').textContent = f.otherCrop ? cropName(f.otherCrop) + ', not modelled yet' : weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
+      box.querySelector('b').textContent = f.name + ' · ' + (FS.units ? FS.units.area(f.acres) : f.acres + ' ac');
+      box.querySelector('.fv-tip-sub').textContent = f.otherCrop ? cropName(f.otherCrop) + ', not modelled yet' : weeks ? (s.name ? cropName(s.name) : CROP_LABEL[s.crop]) + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
       var mg = mode === 'map' && mapGeo && mapGeo[id];
       if (mg) {
         var ex = document.createElement('div'); ex.className = 'fv-tip-map';
-        ex.textContent = (mg.acres != null ? 'Map outline about ' + Math.round(mg.acres) + ' acres. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
+        ex.textContent = (mg.acres != null ? 'Map outline about ' + (FS.units ? FS.units.area(mg.acres) : Math.round(mg.acres) + ' acres') + '. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
         box.appendChild(ex);
       }
       return true;
@@ -4696,7 +5466,7 @@ window.FS = window.FS || {};
       showCount();
       FIELDS.forEach(function (f) {
         var r = rows[f.id]; if (!r) return;
-        r.btn.querySelector('.fv-fname').textContent = f.name; r.btn.querySelector('.fv-acres').textContent = f.acres + ' ac';
+        r.btn.querySelector('.fv-fname').textContent = f.name; r.btn.querySelector('.fv-acres').textContent = FS.units ? FS.units.area(f.acres) : f.acres + ' ac';
         labelEls[f.id].textContent = f.name;
       });
       credEl.textContent = 'Illustrative field layout · ' + dataWords() + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : '');
@@ -5097,8 +5867,11 @@ window.FS = window.FS || {};
   // Irrigation (API_V4 section 3): one inch a week, spread over the season months chosen.
   // the months are the farm's own (the model's June to August is mid-season wherever the farm is)
   function mon(m) { return FS.calendar.name(m); }
-  function irrigOptions() { return [['none', 'None'], ['july', 'In ' + mon(7)], ['july-aug', mon(7) + ' and ' + mon(8)], ['jun-aug', mon(6) + ' to ' + mon(8)]]; }
-  FS.irrigationPhrase = function (v) { return v === 'july' ? 'an inch a week in ' + mon(7) : v === 'july-aug' ? 'an inch a week in ' + mon(7) + ' and ' + mon(8) : v === 'jun-aug' ? 'an inch a week from ' + mon(6) + ' to ' + mon(8) : ''; };   // '' for none
+  // 'full' (water whenever the crop needs it) exists only on farms where every field is modelled by the crop library
+  function allLib() { try { return !!(FS.engine && FS.engine.site && FS.engine.site().allLib); } catch (e) { return false; } }
+  function irrigOptions() { return (allLib() ? [['none', 'None'], ['full', 'Whenever the crop needs it']] : [['none', 'None']]).concat([['july', 'In ' + mon(7)], ['july-aug', mon(7) + ' and ' + mon(8)], ['jun-aug', mon(6) + ' to ' + mon(8)]]); }
+  function irrigHtml() { return irrigOptions().map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join(''); }
+  FS.irrigationPhrase = function (v) { return v === 'full' ? 'whenever the crop needs it' : v === 'july' ? 'an inch a week in ' + mon(7) : v === 'july-aug' ? 'an inch a week in ' + mon(7) + ' and ' + mon(8) : v === 'jun-aug' ? 'an inch a week from ' + mon(6) + ' to ' + mon(8) : ''; };   // '' for none
   FS.irrigationWords = function (v) { var p = FS.irrigationPhrase(v); return p ? 'irrigating ' + p : ''; };
   FS.farmSetup = FS.farmSetup || {};
 
@@ -5108,7 +5881,7 @@ window.FS = window.FS || {};
     hot: function (v) { return v === 0 ? 'None' : '+' + v + ' °C'; },
     pct: function (v) { return sign(v, ' %'); },
     plain: function (v) { return v + ' %'; },
-    acres: function (v) { return v === 0 ? '0 ac (current plan)' : v + ' ac'; },
+    acres: function (v) { return v === 0 ? '0 ' + (FS.units && FS.units.metric() ? 'ha' : 'ac') + ' (current plan)' : FS.units ? FS.units.area(v) : v + ' ac'; },
     prio: function (v) { return v; }
   };
 
@@ -5161,7 +5934,54 @@ window.FS = window.FS || {};
     return D.weatherScenarios.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + '</option>'; }).join('') +
       (years().length ? '<optgroup label="Any past season">' + years().filter(function (y) { return !namedFor(y); }).map(function (y) { return '<option value="y' + y + '">' + FS.calendar.seasonName(y) + ' season</option>'; }).join('') + '</optgroup>' : '');
   }
-  function fieldOptions() { return D.farm.fields.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + ' · ' + f.acres + ' ac</option>'; }).join(''); }
+  function fieldOptions() { return D.farm.fields.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + ' · ' + (FS.units ? FS.units.area(f.acres) : f.acres + ' ac') + '</option>'; }).join(''); }
+
+  // ---------------------------------------------------------------- crops on the selected field, and the farmer's own money figures
+  function cropIds() { return FS.lib ? ['corn', 'soybean'].concat(FS.lib.ORDER.filter(function (c) { return c !== 'maize' && c !== 'soybean'; })) : []; }
+  function cropChoices(sel, blank) {
+    return (blank ? '<option value="">' + blank + '</option>' : '') + cropIds().map(function (c) {
+      var w = c === 'corn' ? 'corn' : c === 'soybean' ? 'soybeans' : FS.lib.name(c);
+      return '<option value="' + c + '"' + (sel === c ? ' selected' : '') + '>' + esc(w.charAt(0).toUpperCase() + w.slice(1)) + '</option>';
+    }).join('');
+  }
+  function cropSelect(id, label, sel, blank) {
+    return '<div class="fs-row"><div class="fs-row-head"><label for="' + id + '">' + label + '</label></div><select id="' + id + '" class="fs-select fs-own-crop">' + cropChoices(sel, blank) + '</select></div>';
+  }
+  function setupField(id) { var s = FS.farmSetup.setup; return (s && s.fields && s.fields.filter(function (x) { return x.id === id; })[0]) || {}; }
+  function asValue(c) { return c === 'maize' ? 'corn' : c || ''; }
+  function ownCrops(f) {
+    var a = setupField(f.id), last = f.lib ? f.lastCrop : a.lastCrop || f.lastCrop;
+    if (f.otherCrop || !FS.lib) return '';
+    return cropSelect('fs-own-last', 'This field grew last year', asValue(last), '') + cropSelect('fs-own-crop1', 'It grows now', asValue(a.crop1), 'Usual rotation') + cropSelect('fs-own-crop2', 'Then a second crop', asValue(a.crop2), 'No second crop');
+  }
+  // cost, price and usual harvest for each library crop the farm grows or is trying, per hectare (or acre) in local money
+  function drawMoney() {
+    var box = root.other && root.other.querySelector('#fs-lib-money'); if (!box) return;
+    var L = FS.lib, U = FS.units, c = S.get().controls, ids = {};
+    (L ? D.farm.fields : []).forEach(function (f) {
+      if (!f.lib) return;
+      [D.initialControls.crops.plans[f.id], c.crops.plans[f.id]].forEach(function (p) { L.cropsOf(p).forEach(function (x) { ids[x] = 1; }); });
+    });
+    var list = Object.keys(ids);
+    box.hidden = !list.length;
+    if (!list.length) { box.innerHTML = ''; return; }
+    var open = !!box.querySelector('details[open]');
+    var area = U.areaWord();
+    function input(kind, id, label, value) {
+      return '<div class="fs-lib-input"><label for="fs-lib-' + kind + '-' + id + '">' + label + '</label><input type="number" min="0" step="any" inputmode="decimal" id="fs-lib-' + kind + '-' + id + '" data-kind="' + kind + '" data-crop="' + id + '" value="' + (value == null ? '' : value) + '"></div>';
+    }
+    function round(v) { return Math.round(v * 100) / 100; }
+    box.innerHTML = '<details class="fs-fold"' + (open ? ' open' : '') + '><summary>Your Costs, Prices And Harvests</summary><p class="fs-result-limit">In your own money. Profit is shown only when you give a cost. A price or harvest you type replaces the published one.</p>' +
+      list.map(function (id) {
+        var i = L.inputs, cost = i.cost[id], price = i.price[id], normal = i.normal[id], p = L.price(id), n = L.normalYield(id);
+        return '<div class="fs-lib-field"><p><b>' + esc(L.cap(L.name(id))) + '</b></p>' +
+          input('cost', id, 'All costs per ' + area, cost == null ? null : round(U.perArea(cost))) +
+          input('price', id, 'Price per tonne' + (p && p.currency ? ' (' + p.currency + ')' : ''), price == null ? null : price) +
+          input('normal', id, 'Your usual harvest (' + U.yieldUnit(id) + ')', normal == null ? null : round(U.yieldOut(normal, id))) +
+          '<p class="fs-result-limit">' + (p && p.year ? 'Published price: ' + esc(L.money(p.v, p.currency)) + ' per tonne (' + p.year + ').' : price != null ? '' : 'No published price here.') + ' ' +
+          (n && n.kind !== 'farmer' ? 'Published harvest: ' + esc(U.yield(n.t, id)) + '.' : n ? '' : 'No published harvest here: please enter yours.') + '</p></div>';
+      }).join('') + '</details>';
+  }
 
   // Advanced controls sit in one collapsed "More Options" fold per box; the summary says how many of them are changed.
   function more(id, inner) {
@@ -5186,9 +6006,10 @@ window.FS = window.FS || {};
       '<select id="fs-crops-plan" name="fs-plan" class="fs-select"></select></div>' +
       more('fs-more-crops',
         '<div id="fs-acres-slot"></div>' +
+        '<div id="fs-own-slot"></div>' +
         slider('fs-crops-plant', 'Planting date, all fields', 'crops.plantShiftDays', -21, 21, 7, 'plant') +
         '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation, 1 inch a week</label></div>' +
-        '<select id="fs-crops-irrigation" class="fs-select">' + irrigOptions().map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join('') + '</select></div>') + '</div>';
+        '<select id="fs-crops-irrigation" class="fs-select">' + irrigHtml() + '</select></div>') + '</div>';
 
     root.other.innerHTML = head('Prices &amp; Costs', 'fs-reset-other') + '<div class="fs-panel-body">' +
       slider('fs-other-price', 'Crop price', 'other.priceChange', -40, 40, 5, 'pct') +
@@ -5198,7 +6019,10 @@ window.FS = window.FS || {};
         slider('fs-other-nitrogen', 'Fertilizer (nitrogen) price', 'other.nitrogenChange', -30, 80, 5, 'pct') +
         slider('fs-other-contracted', 'Already contracted', 'other.contracted', 0, 100, 5, 'plain') +
         '<div class="fs-row" data-path="other.costShare"' + (FS.moneyOk && !FS.moneyOk() ? ' hidden' : '') + '><label class="fs-check" for="fs-other-costshare">' +
-        '<input type="checkbox" id="fs-other-costshare"><span>Iowa cover-crop cost-share ($30/acre, Iowa farms only)</span></label></div>') + '</div>';
+        '<input type="checkbox" id="fs-other-costshare"><span>Iowa cover-crop cost-share ($30/acre, Iowa farms only)</span></label></div>' +
+        '<div class="fs-row"><div class="fs-row-head"><label for="fs-other-units">Units</label></div><select id="fs-other-units" class="fs-select">' +
+        '<option value="">Match the farm\'s country</option><option value="metric">Metric (hectares, tonnes per hectare)</option><option value="us">U.S. (acres, bushels)</option></select></div>') +
+      '<div id="fs-lib-money" hidden></div>' + '</div>';
   }
 
   // Rebuild only the parts of the Crops box that depend on the selected field.
@@ -5206,12 +6030,13 @@ window.FS = window.FS || {};
     var f = field(id), list = root.crops.querySelector('#fs-crops-plan');
     var current = D.initialControls.crops.plans[id];
     var ex = (D.initialControls.other && D.initialControls.other.exclude) || [], chosen = S.get().controls.crops.plans[id];   // plans the farmer will not grow are not offered (the current plan stays)
-    list.innerHTML = D.planOptions[f.lastCrop].filter(function (pid) { return pid === current || pid === chosen || ex.indexOf(pid) < 0; }).map(function (pid) {
+    list.innerHTML = D.planOptions[f.optionsKey || f.lastCrop].filter(function (pid) { return pid === current || pid === chosen || ex.indexOf(pid) < 0; }).map(function (pid) {
       var name = D.plans[pid].label.replace(/\s*\(current plan\)/, '');
       return '<option value="' + pid + '">' + esc(name) + (pid === current ? ' (current)' : '') + '</option>';
     }).join('');
     root.crops.querySelector('#fs-acres-slot').innerHTML =
-      slider('fs-crops-acres', 'Acres to try', 'crops.trialAcres.' + id, 0, f.acres, f.acres < 10 ? 0.01 : f.acres < 40 ? 1 : 5, 'acres');
+      (f.lib ? '' : slider('fs-crops-acres', 'Acres to try', 'crops.trialAcres.' + id, 0, f.acres, f.acres < 10 ? 0.01 : f.acres < 40 ? 1 : 5, 'acres'));
+    root.crops.querySelector('#fs-own-slot').innerHTML = ownCrops(f);
     shownField = id;
   }
 
@@ -5241,8 +6066,10 @@ window.FS = window.FS || {};
     });
     drawChips(c);
     countChanged();
+    drawMoney();
+    var un = root.other.querySelector('#fs-other-units'); if (un && FS.units) un.value = FS.units.choice || '';
     var ir = root.crops.querySelector('#fs-irrig-row'), irv = pathGet(c, 'crops.irrigation');
-    if (ir) ir.hidden = !(FS.farmSetup.canIrrigate || (irv && irv !== 'none'));
+    if (ir) ir.hidden = !(FS.farmSetup.canIrrigate || (irv && irv !== 'none') || allLib());
   }
   // "2 changed" on a closed More Options fold, so a hidden setting never goes unnoticed
   function countChanged() {
@@ -5298,6 +6125,17 @@ window.FS = window.FS || {};
     root.crops.addEventListener('change', function (e) {
       if (e.target.name === 'fs-plan') A.setControl('crops.plans.' + S.get().selectedField, e.target.value, 'ui');
       if (e.target.id === 'fs-crops-irrigation') A.setControl('crops.irrigation', e.target.value, 'ui');
+      var own = { 'fs-own-last': 'lastCrop', 'fs-own-crop1': 'crop1', 'fs-own-crop2': 'crop2' }[e.target.id];
+      if (own && FS.farmSetup.setFieldCrops) { var ch = {}; ch[own] = e.target.value; FS.farmSetup.setFieldCrops(S.get().selectedField, ch); }
+    });
+    root.other.addEventListener('change', function (e) {
+      if (e.target.id === 'fs-other-units' && FS.units) { FS.units.set(e.target.value); if (FS.farmSetup.refresh) FS.farmSetup.refresh(); return; }
+      var kind = e.target.getAttribute && e.target.getAttribute('data-kind'); if (!kind) return;
+      var id = e.target.getAttribute('data-crop'), v = e.target.value === '' ? null : Number(e.target.value);
+      if (v != null && kind === 'cost') v = FS.units.perAreaIn(v);
+      if (v != null && kind === 'normal') v = FS.units.yieldIn(v, id);
+      FS.lib.setInput(kind, id, v);
+      A.runSimulation('ui');
     });
     root.weather.querySelector('#fs-reset-weather').addEventListener('click', function () {
       resetPaths(['weather.scenario', 'weather.tempShift', 'weather.rainChange', 'weather.rainSwing', 'weather.hotDays', 'weather.events']);
@@ -5318,6 +6156,8 @@ window.FS = window.FS || {};
       if (!root.crops) return;
       root.weather.querySelector('#fs-weather-scenario').innerHTML = scenarioOptions();
       root.crops.querySelector('#fs-crops-field').innerHTML = fieldOptions();
+      root.crops.querySelector('#fs-crops-irrigation').innerHTML = irrigHtml();
+      var cs = root.other.querySelector('#fs-other-costshare'); if (cs) cs.closest('.fs-row').hidden = !!(FS.moneyOk && !FS.moneyOk());
       shownField = null; sync();
     },
     mount: function (els) {
@@ -5343,11 +6183,13 @@ window.FS = window.FS || {};
   var FS = window.FS, D = FS.data, S = FS.store, A = FS.actions;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function usd(n, signed) { var r = Math.round(n), s = Math.abs(r).toLocaleString('en-US'); return (r < 0 ? '−' : signed && r > 0 ? '+' : '') + '$' + (r === 0 ? '0' : s); }
+  function usd(n, signed) { var r = Math.round(FS.units && FS.units.metric() ? n * FS.units.AC_PER_HA : n), s = Math.abs(r).toLocaleString('en-US'); return (r < 0 ? '−' : signed && r > 0 ? '+' : '') + '$' + (r === 0 ? '0' : s); }
   function pc(n) { return Math.round(n) + '%'; }
   var NAME = { 'soy': 'Soybeans', 'rye-soy': 'Rye, Then Soybeans', 'corn-corn': 'Corn After Corn', 'oats-cover': 'Oats, Then Cover', 'corn': 'Corn', 'rye-corn': 'Rye, Then Corn', 'soy-soy': 'Soybeans After Soybeans' };
   var HEAD = { 'soy': 'Soybeans', 'rye-soy': 'Rye + Soy', 'corn-corn': 'Corn After Corn', 'oats-cover': 'Oats', 'corn': 'Corn', 'rye-corn': 'Rye + Corn', 'soy-soy': 'Soy After Soy' };
   function planName(p) { return NAME[p] || p; }
+  function metricU() { return !!(FS.units && FS.units.metric()); }
+  function areaU() { return metricU() ? 'hectare' : 'acre'; }
   function moneyOk() { return !FS.absMoneyOk || FS.absMoneyOk(); }
 
   function season(y) { return FS.calendar ? FS.calendar.seasonName(y) : String(y); }
@@ -5371,13 +6213,13 @@ window.FS = window.FS || {};
   // ---- the one compact line
   function lineText(f, it) {
     var p = it.pct, t = 'usually ' + pc(p.median) + ' of a normal crop (worst ' + pc(p.worst) + ', best ' + pc(p.best) + ')';
-    if (!it.moneyHidden && moneyOk()) t += ', profit about ' + usd(it.net.mean) + ' an acre';
+    if (!it.moneyHidden && moneyOk()) t += ', profit about ' + usd(it.net.mean) + ' ' + (metricU() ? 'a hectare' : 'an acre');
     return t;
   }
   function cardLine(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
     if (!it) return '';
-    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per acre after all costs.">' + esc(lineText(f, it)) + badge(f, it) + '</div>';
+    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per ' + areaU() + ' after all costs.">' + esc(lineText(f, it)) + badge(f, it) + '</div>';
   }
   function cardMore(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
@@ -5386,8 +6228,8 @@ window.FS = window.FS || {};
       ['Gross revenue', usd(b.revenue)], ['Seed', usd(b.seed)], ['Fertilizer', usd(b.fertilizer)], ['Fuel and machinery', usd(b.machinery)], ['Irrigation and water', usd(b.irrigation)],
       ['Cover crop establishment', usd(b.cover)], ['Labor', usd(b.labor)], ['Chemicals, interest, other', usd(b.other)], ['Land rent', usd(b.landRent)], ['Cost-share', usd(b.costShare)]];
     return '<details class="fs-fin-d"><summary>Costs And Profit</summary><ul class="fs-detail-list">' +
-      rows.map(function (r) { return '<li>' + r[0] + ': ' + r[1] + ' per acre</li>'; }).join('') +
-      '<li><strong>Net return:</strong> ' + usd(it.net.mean) + ' per acre on average; worst season ' + usd(it.net.worst) + ' (' + it.net.worstYear + '); a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.</li></ul></details>';
+      rows.map(function (r) { return '<li>' + r[0] + ': ' + r[1] + ' per ' + areaU() + '</li>'; }).join('') +
+      '<li><strong>Net return:</strong> ' + usd(it.net.mean) + ' per ' + areaU() + ' on average; worst season ' + usd(it.net.worst) + ' (' + it.net.worstYear + '); a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.</li></ul></details>';
   }
 
   // ---- compact range bar (worst to best, tick at the typical season)
@@ -5432,7 +6274,7 @@ window.FS = window.FS || {};
       { head: 'Price Swing' },
       { label: 'Net at a low price', get: function (it) { return it.band ? usd(it.band.low) : null; } }, { label: 'Net at a high price', get: function (it) { return it.band ? usd(it.band.high) : null; } }
     ];
-    var h = '<p class="fs-fin-note">Dollars per acre, ' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
+    var h = '<p class="fs-fin-note">Dollars per ' + areaU() + ', ' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
     var sf = f.safer ? 'Safer Choice on ' + esc(f.fieldName) + ': ' + esc(planName(f.safer)) + '.' : 'No option on ' + esc(f.fieldName) + ' qualifies as a Safer Choice.';
     h += '<p><b>' + sf + '</b> ' + esc(ruleText(f)) + '</p>';
     var v = f.volatility, lowHigh = [];
@@ -5557,7 +6399,7 @@ window.FS = window.FS || {};
     var empty = listEl.querySelector('.fs-empty'); if (empty) empty.remove();
     var savedDetails = Array.from(listEl.querySelectorAll('details[open][id]'), function (fold) { return fold.id; });
     var scroll = listEl.scrollTop;
-    var d = document.createElement('div'); d.className = 'fs-msg assistant fs-run-msg'; d.innerHTML = runHtml(r);
+    var d = document.createElement('div'); d.className = 'fs-msg assistant fs-run-msg'; d.innerHTML = FS.units ? FS.units.prose(runHtml(r)) : runHtml(r);
     // Results show the latest run. Keep the farmer's place in any details they already opened.
     listEl.replaceChildren(d);
     savedDetails.forEach(function (id) { var fold = document.getElementById(id); if (fold) fold.open = true; });
@@ -5596,7 +6438,8 @@ window.FS = window.FS || {};
   };
   function planPhrase(id, x) { return PLAN_PHRASE[id] || ('going with ' + planName(x)); }
   function sentence(s) { s = String(s).trim(); return /[.!?]$/.test(s) ? s : s + '.'; }
-  function perAcre(d) { return d === 0 ? 'about the same as your current plan' : 'about $' + Math.abs(d) + ' ' + (d < 0 ? 'less' : 'more') + ' per acre than your current plan'; }
+  function perAcre(d) { return d === 0 ? 'about the same as your current plan' : metric() ? 'about $' + Math.round(Math.abs(d) * FS.units.AC_PER_HA) + ' ' + (d < 0 ? 'less' : 'more') + ' per hectare than your current plan' : 'about $' + Math.abs(d) + ' ' + (d < 0 ? 'less' : 'more') + ' per acre than your current plan'; }
+  function metric() { return !!(FS.units && FS.units.metric()); }
   function joinAnd(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   // Outside Iowa the costs are still Iowa State budgets (Iowa land rent, Iowa yields), so a farm-wide dollar total would
   // mislead; differences between plans hold up much better and are still shown.
@@ -5638,13 +6481,28 @@ window.FS = window.FS || {};
   function scenarioBanner(r) { try { return FS.scenarios ? FS.scenarios.runBanner(r) : ''; } catch (e) { return ''; } }
   function scenarioCompare(r) { try { return FS.scenarios ? FS.scenarios.compareHtml(r) : ''; } catch (e) { console.error(e); return ''; } }
 
+  // fields modelled by the crop library: harvest and money per crop, with where each figure comes from folded away
+  function libHtml(fields, libs) {
+    return libs.map(function (f) {
+      var x = fields[f.id], L = x.lib;
+      var rows = L.crops.map(function (c, i) {
+        return '<li><b>' + esc(cap(c.name)) + '</b><ul class="fs-detail-list">' + L.details[i].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></li>';
+      }).join('');
+      return '<div class="fs-lib-field"><p><b>' + esc(f.name) + '</b> (' + esc(x.planLabel.toLowerCase()) + ', ' + season(L.year) + '). ' + L.lines.map(function (t) { return esc(cap(t)); }).join(' ') + '</p>' +
+        '<p>' + esc(cap(L.waterWords)) + '. ' + esc(L.money) + '</p>' +
+        '<details class="fs-fold" id="fs-lib-' + f.id + '"><summary>Where These Figures Come From</summary><ul class="fs-detail-list">' + rows + '</ul></details></div>';
+    }).join('');
+  }
+  function cap(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
+
   function runHtml(r) {
     var s = r.summary, delta = s.farm.returnVsBaselineTotal, cur0 = D.initialControls.crops.plans;
     var every = D.farm.fields.filter(function (f) { return s.fields[f.id]; });
     var skipped = every.filter(function (f) { return s.fields[f.id].notModelled; }), all = every.filter(function (f) { return !s.fields[f.id].notModelled; });
-    var skippedLine = skipped.length ? '<p class="fs-result-limit">' + skipped.map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].notModelled) + ', not modelled yet.'; }).join(' ') + ' Only corn and soybeans are modelled.</p>' : '';
+    var skippedLine = skipped.length ? '<p class="fs-result-limit">' + skipped.map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].notModelled) + ', not modelled yet.'; }).join(' ') + ' It is not one of the crops this tool models.</p>' : '';
+    var libs = all.filter(function (f) { return s.fields[f.id].lib; }), allLib = !!libs.length && libs.length === all.length;
     // a field counts as "changed" only if its plan differs AND some acres are actually tried
-    var changed = all.filter(function (f) { return r.inputs.crops && r.inputs.crops.plans[f.id] !== cur0[f.id] && s.fields[f.id].trialAcres !== 0; });
+    var changed = all.filter(function (f) { return !s.fields[f.id].lib && r.inputs.crops && r.inputs.crops.plans[f.id] !== cur0[f.id] && s.fields[f.id].trialAcres !== 0; });
     var sc = scenarioPhrase(r), open, h, tot = 0, ac = 0;
     var ps = Number(r.inputs.crops && r.inputs.crops.plantShiftDays) || 0;
     if (ps) sc += ', planting ' + Math.abs(ps) + ' days ' + (ps < 0 ? 'earlier' : 'later');
@@ -5652,15 +6510,16 @@ window.FS = window.FS || {};
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
-    var moneyLimit = !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
+    var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote && !s.fields[f.id].lib; }), farmMoney = FS.absMoneyOk() && !libs.length;
+    var moneyLimit = allLib ? ' Money is shown only from your country’s published farm-gate prices or prices you enter.' : !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
       oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
       !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
-    open = !all.length ? 'None of these fields is corn or soybeans, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
+    open = !all.length ? 'None of these fields has a crop this tool models, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
       (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
     h = '<p class="fs-sum-line">' + open + '</p>' +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
+      libHtml(s.fields, libs) +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
@@ -5697,7 +6556,7 @@ window.FS = window.FS || {};
     h += '<ul class="fs-detail-list">';
     all.forEach(function (f) {
       var x = s.fields[f.id], d = Math.round(x.returnVsBaselinePerAcre);
-      h += '<li>' + esc(f.name) + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop, ' + (x.moneyNote ? esc(sentence(x.moneyNote)) : perAcre(d) + '.') + '</li>';
+      h += '<li>' + esc(f.name) + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop, ' + (x.lib ? esc(x.note.toLowerCase()) + '.' : x.moneyNote ? esc(sentence(x.moneyNote)) : perAcre(d) + '.') + '</li>';
     });
     var seen = {};
     ev.forEach(function (e) { var t = plainEvent(e); if (t && !seen[t] && Object.keys(seen).length < 6) { seen[t] = 1; h += '<li>' + esc(t) + '</li>'; } });
@@ -5735,7 +6594,7 @@ window.FS = window.FS || {};
         else {
           var amt = Math.round(Math.abs(d));
           cl = d >= 10 ? 'up' : d <= -10 ? 'down' : 'same';
-          label = season(y) + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + amt + ' per acre ' + (d > 0 ? 'more' : 'less') + ' than your current plan');
+          label = season(y) + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + (metric() ? Math.round(amt * FS.units.AC_PER_HA) + ' per hectare ' : amt + ' per acre ') + (d > 0 ? 'more' : 'less') + ' than your current plan');
         }
       } else {
         var pc = pct == null ? null : Math.round(pct);
@@ -5745,7 +6604,7 @@ window.FS = window.FS || {};
       }
       h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + season(y) + '</button>';
     });
-    h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + '. Olive = $10+ an acre more than your plan · Brown = $10+ less · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
+    h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + (metric() ? '. Olive = $25+ a hectare more than your plan · Brown = $25+ less' : '. Olive = $10+ an acre more than your plan · Brown = $10+ less') + ' · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
     wrap.innerHTML = h;
     if (focusYear != null) { var b = wrap.querySelector('[data-year="' + focusYear + '"]'); if (b) b.focus(); focusYear = null; }
   }
@@ -5821,7 +6680,7 @@ window.FS = window.FS || {};
   };
   // "(current plan)" is only true while some field is on that plan (a farmer who already plants rye has another current plan)
   function isCurrentSomewhere(p) { var pl = D.initialControls.crops.plans; return D.farm.fields.some(function (f) { return pl[f.id] === p; }); }
-  function short(p) { var t = SHORT_PLAN[p]; if (t && !isCurrentSomewhere(p)) t = t.replace(/ \(current plan\)/, ''); return t || plain((D.plans[p] || {}).label || p); }
+  function short(p) { if (/^g:/.test(p)) return plain((D.plans[p] || {}).label || p).toLowerCase(); var t = SHORT_PLAN[p]; if (t && !isCurrentSomewhere(p)) t = t.replace(/ \(current plan\)/, ''); return t || plain((D.plans[p] || {}).label || p); }
   function planPhrase(id) { var t = PLAN_PHRASE[id]; if (t && !isCurrentSomewhere(id)) t = t.replace(/ \(your current plan\)/, ''); return t || plain((D.plans[id] || {}).label || id); }
   function planPlain(p) { return short(p).replace(/ \(current plan\)/, ''); }
   var PRIO_LABEL = { balanced: 'Balanced', profit: 'Profit', risk: 'Lowest risk', cover: 'Most ground cover' };
@@ -5956,7 +6815,7 @@ window.FS = window.FS || {};
   // ---------- comparison rows (from the engine, with graceful fallbacks) ----------
   function normCmp(c, fid) {
     return { fieldId: fid, plan: c.plan, isCurrent: !!c.isCurrent, deltaPerAcre: c.deltaPerAcre || 0, worst5: c.worst5PerAcre || 0, betterSeasons: c.betterSeasons, nSeasons: c.nSeasons,
-      greenCoverMonthsAdded: c.greenCoverMonthsAdded || 0, card: c.card || null, moneyNote: c.moneyNote || null, tooClose: !!c.tooClose, risk: c.risk, label: c.label, mode: 'cmp' };
+      greenCoverMonthsAdded: c.greenCoverMonthsAdded || 0, card: c.card || null, moneyNote: c.moneyNote || null, tooClose: !!c.tooClose, risk: c.risk, label: c.label, mode: 'cmp', lib: !!c.lib, words: c.lead };
   }
   function normRec(r) {
     return { fieldId: r.fieldId, plan: r.plan, isCurrent: false, deltaPerAcre: r.deltaPerAcre || 0, betterSeasons: r.betterSeasons, nSeasons: r.nSeasons,
@@ -5999,7 +6858,61 @@ window.FS = window.FS || {};
   var OATS_MONEY = 'Money is not shown while oats is in the plan, because oats price and cost are rough guesses with no source yet.';
   function moneyOk() { return !FS.moneyOk || FS.moneyOk(); }
   function whyHidden() { return moneyOk() ? OATS_MONEY : FS.engine.noMoneyText; }
-  function notModelled(f) { return f.name + ' is ' + f.otherCrop + ', which is not modelled yet. Only corn and soybeans are modelled.'; }
+  function notModelled(f) { return f.name + ' is ' + f.otherCrop + ', which is not modelled yet. It is not one of the crops this tool models.'; }
+
+  // ---------- fields modelled by the crop library (croplib.js): any crop, anywhere ----------
+  function libFields() { return D.farm.fields.filter(function (f) { return f.lib; }); }
+  function libWords(r) {
+    var s = r.summary;
+    return D.farm.fields.map(function (f) {
+      var x = s.fields[f.id];
+      if (f.otherCrop) return f.name + ': ' + f.otherCrop + ', not modelled yet';
+      return x.lib ? f.name + ': ' + x.lib.lines.map(cap).join(' ').replace(/\.$/, '') : f.name + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop';
+    }).join('. ') + '.';
+  }
+  function libDataReply() {
+    var L = FS.lib, d = L.data, ys = climYears(), span = ys.length ? ys[0] + '-' + ys[ys.length - 1] : '';
+    var wx = (D.climate && D.climate.meta && D.climate.meta.short) || 'NASA POWER';
+    return 'The weather is ' + wx + ' daily weather' + (span ? ' for ' + span : '') + ', for a grid square about 50 km wide. For this farm: ' + FS.sourcesLine() + '. Crop water use and the yield response come from FAO papers 56 and 33. ' +
+      (d && d.sources && d.sources.length ? 'Files used for your spot: ' + d.sources.join('; ') + '. ' : 'No crop calendar or yield file has been read for your spot. ') +
+      'Yearly yield records to compare the model with exist only for ' + L.GDHY_WORDS + '. The crop model for these fields has not been fitted to harvests' + (libFields().length < D.farm.fields.length ? '. ' + FS.engine.checkText() : '.');
+  }
+  function moneyLines(state) {
+    var r = state.current; if (!r) return null;
+    var out = libFields().map(function (f) { var x = r.summary.fields[f.id]; return x && x.lib ? f.name + ' (' + x.planLabel.toLowerCase() + '): ' + x.lib.money : ''; }).filter(Boolean);
+    return out.length ? out.join(' ') : null;
+  }
+  // questions and crop requests about a library field; null leaves the message to the rules below
+  function libAnswer(raw, state, controls) {
+    var L = FS.lib; if (!L || !FS.engine.libPlan || !libFields().length) return null;
+    var t = raw.toLowerCase().replace(/['’]/g, '');
+    var named = D.farm.fields.filter(function (f) { return t.indexOf(String(f.name).toLowerCase()) >= 0; })[0];
+    var rest = named ? t.replace(String(named.name).toLowerCase(), ' ') : t;
+    var dir = /\b(north|creek|west|south)\b/.exec(rest);
+    var fid = named ? named.id : dir && fieldById(dir[1]) ? dir[1] : state.selectedField, f = fieldById(fid);
+    if (!f || !f.lib) f = libFields()[0];
+    fid = f.id;
+    rest = rest.replace(/\b(north|creek|west|south)\b/g, ' ');
+    var priceTalk = /\bprices?\b|\bcosts?\b/.test(t) && /\d/.test(t);
+    var words = L.wordsIn(rest.replace(/\b[a-z]+ (?:prices?|costs?)\b/g, ' '));
+    if (/\breset\b|\bundo\b|start over/.test(t)) return null;
+    if (/\b(?:data|sources?|come from|comes from)\b|where .* from/.test(t)) return { reply: libDataReply(), actions: [] };
+    if (!priceTalk && /\b(?:money|profit\w*|earn\w*|revenue|income|cheapest|lucrative)\b/.test(t) && !/\bcare|prefer|rank|priority|focus\b/.test(t))
+      return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
+    if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
+      var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe model only sees water (and published preceding-crop effects), so it does not pick a winner for you. A crop being listed does not mean it is grown or sold near you. Other options:', actions: [], items: others, kind: 'cmp' };
+    }
+    if (words.length && !priceTalk) {
+      var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);
+      if (crops.length === 1 && cur.length > 1 && cur[1] !== crops[0]) crops.push(cur[1]);
+      var pid = FS.engine.libPlan(fid, crops);
+      if (!pid) return null;
+      var label = D.plans[pid].label;
+      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.', actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
+    }
+    return null;
+  }
   function errPoints(summary) {
     var m = /typical error (?:of )?(\d+) points?/.exec((summary && summary.validation && summary.validation.text) || '');
     return m ? +m[1] : null;
@@ -6068,6 +6981,7 @@ window.FS = window.FS || {};
   function rankAnswer(kind, fid, state) {
     var f = fieldById(fid);
     if (f.otherCrop) return { reply: notModelled(f), actions: [] };
+    if (f.lib) return { reply: 'For these crops the model only sees water, so it does not rank them by profit or risk. Ask "compare" to see each option on ' + f.name + '. I changed nothing.', actions: [] };
     if (!moneyOk()) return { reply: FS.engine.noMoneyText + ' So plans are not ranked by profit or risk here. Ask "compare" to see each plan\'s harvest as a percent of a normal crop. I changed nothing.', actions: [] };
     var rk = rankRows(kind, fid, state);
     if (!rk || !rk.ok.length) return { reply: 'Run a simulation first, then ask again.', actions: [] };
@@ -6157,10 +7071,16 @@ window.FS = window.FS || {};
     var actions = [], applied = [], notes = [], same = [], labelBits = [], parsed = false, assumed = [], planned = {};
     var wantsRun = /\b(simulate|run|what if|what-if|whatif|test|show me|show|try|what about)\b/.test(t);
 
+    var lib = libAnswer(raw, state, controls);
+    if (lib) return lib;
+
     // crops the model does not have: say so plainly instead of answering about another crop
     var other = /\b(lavender|wheat|alfalfa|hay|hemp|sunflowers?|barley|sorghum|milo|canola|potato(?:es)?|vegetables?|pumpkins?|tomato(?:es)?|grapes?|clover|sugar ?beets?|peas|lentils|cotton|rice|tobacco|switchgrass|prairie|pasture|trees?|orchard|apples?|berries|strawberr(?:y|ies)|flax|buckwheat|millet|triticale|turnips?|radish(?:es)?)\b/.exec(t);
-    if (other && !/\b(corn|soy\w*|beans?|rye|oats?)\b/.test(t) && /\b(plant|grow|try|switch|put|add|start|instead|what about|how about|should|could|can)\b/.test(t))
-      return { reply: 'This simulator only knows corn, soybeans, oats and a rye cover crop, so it cannot say how ' + other[1] + ' would do on your fields. For ' + other[1] + ', ask your local extension office or a grower who already raises it. You can still compare the crops I know, for example "what if West 40 goes to soybeans?".', actions: [] };
+    if (other && !/\b(corn|soy\w*|beans?|rye|oats?)\b/.test(t) && /\b(plant|grow|try|switch|put|add|start|instead|what about|how about|should|could|can)\b/.test(t)) {
+      if (FS.lib && FS.lib.fromWord(other[1]))
+        return { reply: 'I can model ' + other[1] + ', but it has to be set as a field\'s crop first: open Crops, then More Options, and pick it under "It grows now" (or use "Your farm · Change"). I changed nothing.', actions: [] };
+      return { reply: 'This simulator only knows corn, soybeans, oats and the other crops in its crop list, and ' + other[1] + ' is not one of them, so it cannot say how ' + other[1] + ' would do on your fields. Ask your local extension office or a grower who already raises it. You can still compare the crops I know, for example "what if West 40 goes to soybeans?".', actions: [] };
+    }
 
     // quick intents on the whole text
     if (/\breset\b|start over|back to normal|clear (?:everything|all)(?! (?:the |my )?(?:weather )?(?:events?|spells?))|\bdefaults?\b/.test(t))
@@ -6779,6 +7699,11 @@ window.FS = window.FS || {};
   };
 
   function farmLine(r) {
+    if (r.summary.lib) {
+      var w_ = FS.weatherPhrase ? FS.weatherPhrase(r.inputs.weather) : scen(r.inputs.weather.scenario).phrase;
+      var ir_ = FS.irrigationWords && FS.irrigationWords(r.inputs.crops && r.inputs.crops.irrigation); if (ir_) w_ += ', ' + ir_;
+      return 'In ' + w_ + '. ' + libWords(r);
+    }
     var wp = FS.weatherPhrase ? FS.weatherPhrase(r.inputs.weather) : scen(r.inputs.weather.scenario).phrase;
     var irr = FS.irrigationWords && FS.irrigationWords(r.inputs.crops && r.inputs.crops.irrigation); if (irr) wp += ', ' + irr;
     var ps = Number(r.inputs.crops && r.inputs.crops.plantShiftDays) || 0; if (ps && FS.plantWords) wp += ', planting ' + FS.plantWords(ps);
@@ -6824,7 +7749,7 @@ window.FS = window.FS || {};
   function itemHtml(it, idx, kind) {
     var f = fieldById(it.fieldId), seasons = bits(it), lead, more = [];
     if (kind === 'cmp') {
-      var m = it.moneyNote ? it.moneyNote.replace(/\.$/, '') : moneyShort(it.deltaPerAcre);
+      var m = it.lib ? it.words : it.moneyNote ? it.moneyNote.replace(/\.$/, '') : moneyShort(it.deltaPerAcre);
       lead = esc(cap(planPlain(it.plan))) + ': ' + esc(m) + (it.tooClose && !it.moneyNote ? ' (too close to call)' : '') + (seasons ? '; ' + esc(seasons) : '') + '.';
       if (seasons) more.push('<li>' + SEASON_CAVEAT + '</li>');
       more.push('<li>' + esc(cap(coverPhrase(it.greenCoverMonthsAdded))) + ' compared with your current plan.</li>');
@@ -6870,7 +7795,7 @@ window.FS = window.FS || {};
     }
     if (m.foot) h += '<p>' + esc(m.foot) + '</p>';
     if (m.trace && m.trace.length) h += traceHtml(m.trace);
-    d.innerHTML = h;
+    d.innerHTML = FS.units ? FS.units.prose(h) : h;
     return d;
   }
   function append(m) {
@@ -6911,6 +7836,7 @@ window.FS = window.FS || {};
   function resultLine(fid) {
     var r = S.get().current, s = r.summary, f = fieldById(fid || S.get().selectedField), x = s.fields[f.id];
     if (f.otherCrop) return 'Result: ' + farmLine(r);
+    if (s.lib) return 'Result: ' + farmLine(r) + (x.lib ? ' ' + x.lib.money : '');
     if (moneyHidden(s)) return 'Result: In ' + scen(r.inputs.weather.scenario).phrase + ', ' + f.name + ' makes ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop. ' + whyHidden();
     if (FS.absMoneyOk && !FS.absMoneyOk()) return 'Result: ' + farmLine(r);   // that line already lists every field's yield
     return 'Result: ' + farmLine(r) + ' ' + f.name + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop.';
@@ -7021,7 +7947,7 @@ window.FS = window.FS || {};
     var fields = farm.fields.map(function (f) {
       var x = sm && sm.fields && sm.fields[f.id], so = f.soil || {};
       return { id: f.id, name: f.name, acres: f.acres, lastCrop: f.otherCrop ? f.otherCrop + ' (not modelled yet)' : f.lastCrop, plannedNow: st.controls.crops.plans[f.id], currentPlan: D.initialControls.crops.plans[f.id],
-        allowedPlans: (D.planOptions[f.lastCrop] || []).map(function (p) { return { id: p, label: plain((D.plans[p] || {}).label || p) }; }),
+        allowedPlans: (D.planOptions[f.optionsKey || f.lastCrop] || []).map(function (p) { return { id: p, label: plain((D.plans[p] || {}).label || p) }; }),
         soil: { name: so.name, drainage: so.drainage, waterHoldingMmPerM: so.awcMmPerM, slopePct: so.slopePct, tiled: !!so.tiled },
         lastRun: x ? { yieldPctOfNormal: Math.round(x.yieldPctOfNormal), note: x.note || null, moneyNote: x.moneyNote || null } : null };
     });
@@ -7032,6 +7958,8 @@ window.FS = window.FS || {};
       settingsNow: st.controls, seasonsAvailable: yrs.length ? yrs[0] + '-' + yrs[yrs.length - 1] : '1982-2025',
       namedWeather: (D.weatherScenarios || []).map(function (x) { return { id: x.id, label: x.label }; }),
       lastRun: lastRun, farmerNotes: FS.chat.advice ? FS.chat.advice.lines : [],
+      cropLibrary: libFields().length ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
+        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details } : { field: f.name }; }) } : null,
       sources: FS.sourcesLine(), checked: FS.engine.checkText(),
       economics: !moneyOk() ? { note: FS.engine.noMoneyText + ' Do not quote any dollar or bushel figure.' } : { pricePerBu: (D.economics || {}).price, normalYieldBuPerAcre: (D.economics || {}).normalYield, fullCostPerAcreIncludingLand: (D.economics || {}).costPerAcre,
         nitrogen: (D.economics || {}).nitrogen, coverCropCostShare: (D.economics || {}).costShareRye, sources: (D.economics || {}).sources }
@@ -7174,6 +8102,25 @@ window.FS = window.FS || {};
   function vals(list) { return list.map(function (x) { return x[0]; }); }
   var LIMITS = []; LIMIT_GROUPS.forEach(function (g) { LIMITS = LIMITS.concat(g[1]); });
 
+  // ---------------------------------------------------------------- crops and units
+  // Crop values: 'corn' and 'soybean' as before, any other crop by its library id (croplib.js).
+  function cropIds() { return ['corn', 'soybean'].concat(FS.lib ? FS.lib.ORDER.filter(function (c) { return c !== 'maize' && c !== 'soybean'; }) : []); }
+  function cropOk(c) { return cropIds().indexOf(c) >= 0; }
+  function cropWord(c) { return c === 'corn' ? 'corn' : c === 'soybean' ? 'soybeans' : FS.lib ? FS.lib.name(c) : c; }
+  function cropOptions(sel, blank, suffix) {
+    return (blank ? '<option value="">' + blank + '</option>' : '') + cropIds().map(function (c) {
+      var w = cropWord(c); return '<option value="' + c + '"' + (sel === c ? ' selected' : '') + '>' + w.charAt(0).toUpperCase() + w.slice(1) + (suffix || '') + '</option>';
+    }).join('');
+  }
+  // hectares outside the U.S. unless the farmer chose otherwise (units.js)
+  function metricFor(a) {
+    if (FS.units && FS.units.choice) return FS.units.choice === 'metric';
+    var p = a && a.point;
+    return !!p && !(p.cc ? p.cc === 'US' : !FS.calendar || FS.calendar.isUS(p.lat, p.lon));
+  }
+  var AC_PER_HA = 2.47105;
+  function areaText(a, acres) { return metricFor(a) ? String(Math.round(acres / AC_PER_HA * 100) / 100) : String(acres); }
+
   // ---------------------------------------------------------------- answers
   var DEFAULT_FIELDS = null;
   Q.setDefaultFields = function (f) { DEFAULT_FIELDS = f.map(function (x) { return { id: x.id, acres: x.acres, lastCrop: x.lastCrop }; }); };
@@ -7197,7 +8144,7 @@ window.FS = window.FS || {};
       if (raw.example) { var ex = Q.example(); ex.fieldCount = countOf(raw.fieldCount); return ex; }
       var a = Q.blank();
       if (!siteById(raw.site) || !Array.isArray(raw.fields) || raw.fields.length !== 4) return null;
-      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 1 && f.acres <= 640 && (f.lastCrop === 'corn' || f.lastCrop === 'soybean'); });
+      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 0.25 && f.acres <= 640 && cropOk(f.lastCrop); });
       if (!okF) return null;
       a.site = raw.site;
       a.fieldCount = countOf(raw.fieldCount);
@@ -7207,7 +8154,15 @@ window.FS = window.FS || {};
       var pm = Math.round(Number(raw.plantMonth)); a.plantMonth = pm >= 1 && pm <= 12 ? pm : null;
       // imported field outlines and the conditions at them (fieldimport.js): kept as they are, checked in app.js and the engine
       a.geo = raw.geo && typeof raw.geo === 'object' && Array.isArray(raw.geo.fields) && raw.geo.fields.length && raw.geo.cond && typeof raw.geo.cond === 'object' ? raw.geo : null;
-      a.fields = POS.map(function (p) { var f = raw.fields.filter(function (x) { return x.id === p[0]; })[0]; return { id: p[0], acres: Math.round(f.acres), lastCrop: f.lastCrop }; });
+      a.fields = POS.map(function (p) {
+        var f = raw.fields.filter(function (x) { return x.id === p[0]; })[0], o = { id: p[0], acres: Math.round(f.acres * 100) / 100, lastCrop: f.lastCrop };
+        if (cropOk(f.crop1)) o.crop1 = f.crop1;
+        if (cropOk(f.crop2)) o.crop2 = f.crop2;
+        if (f.own) o.own = true;
+        return o;
+      });
+      // the crop calendar and yield figures last read for this point (app.js reads them again on each visit)
+      if (raw.cropdata && raw.cropdata.data && typeof raw.cropdata.key === 'string') a.cropdata = raw.cropdata;
       if (raw.v !== 2) {   // the one-panel save: priority, costShare, irrigate
         var lp = { profit: ['Profit'], risk: ['Low risk / steady income'], cover: ['Soil health'] }[raw.priority];
         a.priorities = lp || []; a.costShare = raw.costShare ? 'yes' : ''; a.water = raw.irrigate ? 'irrigated' : '';
@@ -7232,7 +8187,15 @@ window.FS = window.FS || {};
       greeting: a.name ? 'Hi ' + a.name + '.' : '', lines: [], notes: [], card: { rye: { work: [], risks: [] }, oats: { work: [], risks: [] }, any: { work: [], risks: [] } }, sim: {}, advice: {} };
     var covers = has(a, 'practices', 'covers'), sim = d.sim, adv = d.advice;
     var us = Q.usAnswers(a), iowa = Q.iowaAnswers(a), costShareWords = iowa ? 'it pays $30 an acre the first year' : us ? 'check what your state\'s program pays' : 'check whether a program near you pays for it';
-    d.fields = a.fields.map(function (f) { var o = { id: f.id, acres: f.acres, lastCrop: f.lastCrop }; if (covers) o.currentPlan = f.lastCrop === 'corn' ? 'rye-soy' : 'rye-corn'; return o; });
+    d.fields = a.fields.map(function (f) {
+      var o = { id: f.id, acres: f.acres, lastCrop: f.lastCrop }, c1 = f.crop1, c2 = f.crop2;
+      if (covers && (f.lastCrop === 'corn' || f.lastCrop === 'soybean')) o.currentPlan = f.lastCrop === 'corn' ? 'rye-soy' : 'rye-corn';
+      o.crops = [c1, c2].filter(Boolean);
+      if (c2 && !c1) o.crops = [f.lastCrop === 'corn' ? 'soybean' : f.lastCrop === 'soybean' ? 'corn' : f.lastCrop, c2];
+      if (c1 && !c2 && c1 === f.lastCrop && (c1 === 'corn' || c1 === 'soybean')) o.currentPlan = c1 === 'corn' ? 'corn-corn' : 'soy-soy';
+      if (f.own) o.own = true;
+      return o;
+    });
     if (covers) sim['practices:covers'] = 1;
     // water
     var noIrrig = has(a, 'limits', 'irrigation');
@@ -7258,7 +8221,7 @@ window.FS = window.FS || {};
       srcs.forEach(function (s) { adv[s] = 1; });
     }
     if (first) {
-      var rest = a.priorities.slice(1), pr = !us ? 'You put ' + first + ' first. Outside the U.S. money is not shown, so options are ranked by ground cover only.' : PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
+      var rest = a.priorities.slice(1), pr = !us ? 'You put ' + first + ' first. Outside the U.S. there are no U.S. price or cost figures, so a crop switch is suggested only when your own costs or a published rotation effect give a reason.' : PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
       note(pr + (rest.length ? ' Next: ' + rest.join(', ') + '.' : ''), a.priorities.slice(1).map(function (p) { return 'priorities:' + p; }), null);
     }
     if (a.trial === 'half' || a.trial === 'all') note('You would start with ' + (a.trial === 'all' ? 'all of it' : 'about half the farm') + ': the trial covers the whole field, on every field you choose.', ['trial:' + a.trial], null);
@@ -7322,7 +8285,9 @@ window.FS = window.FS || {};
     row('name', 'Name', a.name, 'advice');
     row('location', 'Farm', a.point ? (a.point.label || 'Your location') + (a.place || (a.point && !builtin(a.point)) ? ' (its own weather and soil)' : ' (' + countyName(a.site) + ' data, fitted to your spot)') : countyName(a.site), 'sim');
     if (a.plantMonth && FS.calendar) row('location', 'Usual planting month', FS.calendar.monthName(a.plantMonth), 'sim');
-    row('fields', 'Fields', a.fields.map(function (f) { return fieldName(f) + ' acres, ' + (f.lastCrop === 'corn' ? 'corn' : 'soybeans') + ' last year'; }).join('; '), 'sim');
+    row('fields', 'Fields', a.fields.map(function (f) {
+      return labelOf(POS, f.id) + ' ' + areaText(a, f.acres) + (metricFor(a) ? ' ha' : ' acres') + ', ' + cropWord(f.lastCrop) + ' last year' + (f.crop1 ? ', ' + cropWord(f.crop1) + ' this year' : '') + (f.crop2 ? ', then ' + cropWord(f.crop2) : '');
+    }).join('; '), 'sim');
     single('you', 'Own or rent', 'tenure', TENURE); single('you', 'Lease', 'lease', LEASE); single('you', 'Years on this land', 'experience', EXPERIENCE);
     many('you', 'Already doing', 'practices', PRACTICES); many('you', 'Animals', 'livestock', LIVESTOCK);
     single('water', 'Water', 'water', WATER);
@@ -7382,7 +8347,7 @@ window.FS = window.FS || {};
           '<input type="hidden" id="fs-q-point" value="' + esc(p ? JSON.stringify(p) : '') + '">' +
           '<input type="hidden" id="fs-q-site" value="' + esc(a.site || '') + '">' +
           '<p id="fs-q-geo" class="fs-q-status" role="status" aria-live="polite"></p>' +
-          '<div id="fs-q-plantrow" class="fs-q-plant" hidden><label class="fs-q-label" for="fs-q-plant">Usual Planting Month (Maize)</label><select id="fs-q-plant" class="fs-select"><option value="">Work it out from my farm\'s weather</option>' +
+          '<div id="fs-q-plantrow" class="fs-q-plant" hidden><label class="fs-q-label" for="fs-q-plant">Usual Planting Month (Main Crop)</label><select id="fs-q-plant" class="fs-select"><option value="">Work it out for me</option>' +
           (FS.calendar ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : []).map(function (m) { return '<option value="' + m + '"' + (a.plantMonth === m ? ' selected' : '') + '>' + FS.calendar.monthName(m) + '</option>'; }).join('') +
           '</select><p class="fs-q-plain" id="fs-q-plantnote"></p></div></div>';
       },
@@ -7412,15 +8377,17 @@ window.FS = window.FS || {};
           var here = builtin(pt), abroad = pt.cc ? pt.cc !== 'US' : FS.calendar && !FS.calendar.isUS(pt.lat, pt.lon);
           if (here) siteIn.value = here.id;
           say('✓ ' + (pt.label || pt.lat + ', ' + pt.lon) + (here ? '. Starting from ' + here.name + ' (' + Math.round(n && n.site.id === here.id ? n.km : dist(pt.lat, pt.lon, here.lat, here.lon)) + ' km away), fitted to your exact spot.'
-            : '. We will get weather and soil for your own spot (needs the EcoShift server). The crop model was built on U.S. Corn Belt harvests, so read the results as a rough guide.' +
-              (abroad ? ' Money is not shown outside the U.S.; harvests are shown as a percent of a normal crop.' : '')));
+            : '. We will get weather and soil for your own spot (needs the EcoShift server). ' +
+              (abroad ? 'Outside the U.S., crops are modelled from the water they use and the model has not been fitted to your area\'s harvests. Money comes only from your country\'s published farm-gate prices or your own, never U.S. prices.'
+                      : 'The crop model was built on U.S. Corn Belt harvests, so read the results as a rough guide.')));
           plantRow(here ? null : pt);
         }
         function plantRow(pt) {
           var row = r.querySelector('#fs-q-plantrow'); if (!row) return;
           row.hidden = !pt; if (!pt) return;
-          r.querySelector('#fs-q-plantnote').textContent = Math.abs(pt.lat) < 23.5
-            ? 'In the tropics the season depends on the rains, so set the month you usually plant. If you leave it, EcoShift picks the start of the rainy season in your farm\'s weather record.'
+          var abroad_ = !(pt.cc ? pt.cc === 'US' : !FS.calendar || FS.calendar.isUS(pt.lat, pt.lon));
+          r.querySelector('#fs-q-plantnote').textContent = abroad_
+            ? (Math.abs(pt.lat) < 23.5 ? 'In the tropics the season depends on the rains, so set the month you usually plant. ' : '') + 'If you leave it, EcoShift uses the published crop calendar for your area, or a rule of thumb from latitude and your farm\'s rains where there is none.'
             : pt.lat < 0 ? 'South of the equator the season is taken to start in spring, around October. Change it if you plant at another time.'
             : Math.abs(pt.lat) < 35 ? 'If you leave it, EcoShift uses late April, or the start of the rains where one rainy season brings most of the year\'s rain.'
             : 'Change this if you do not plant in late April or May.';
@@ -7497,7 +8464,7 @@ window.FS = window.FS || {};
               var lat = pos.coords.latitude, lon = pos.coords.longitude, pt = { lat: lat, lon: lon, label: 'Your location' };
               addr.value = ''; chosen = ''; close(); setPoint(pt);
               // a readable name, county and state (the reverse lookup is optional)
-              fetch('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon + '&lang=en').then(function (res) { return res.json(); }).then(function (j) {
+              fetch('https://photon.komoot.io/reverse?lat=' + lat + '&lon=' + lon + '&lang=en&radius=500').then(function (res) { return res.json(); }).then(function (j) {
                 var p = j.features && j.features[0] && j.features[0].properties; if (!p) return;
                 pt.label = 'Near ' + [p.city || p.town || p.village || p.name, p.state, us(p) ? null : p.country].filter(Boolean).join(', '); pt.county = county(p); pt.state = p.state || ''; pt.cc = String(p.countrycode || '').toUpperCase();
                 addr.value = pt.label; chosen = pt.label; setPoint(pt);
@@ -7509,23 +8476,44 @@ window.FS = window.FS || {};
           } catch (e) { loc.disabled = false; say('We could not get your location. Type your address instead.'); }
         });
       } },
-    { id: 'fields', title: 'Your Four Fields', hint: 'Acres (1 to 640) and last year\'s crop for each.',
+    { id: 'fields', title: 'Your Four Fields', hint: function (a) { return (metricFor(a) ? 'Hectares (0.1 to 259)' : 'Acres (1 to 640)') + ' and last year\'s crop for each.'; },
       render: function (a) {
+        var metric = metricFor(a), unit = metric ? 'hectares' : 'acres';
         return a.fields.map(function (f) {
           var n = labelOf(POS, f.id);
           return '<div class="fs-q-field" role="group" aria-label="' + n + ' field"><span class="fs-q-pos">' + n + '</span>' +
-            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, acres</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" min="1" max="640" step="1" inputmode="numeric" value="' + f.acres + '"><span class="fs-q-unit" aria-hidden="true">acres</span>' +
-            '<label class="fs-sr" for="fs-q-crop-' + f.id + '">' + n + " field, last year's crop</label><select class=\"fs-select fs-q-crop\" id=\"fs-q-crop-" + f.id + '"><option value="corn"' + (f.lastCrop === 'corn' ? ' selected' : '') + '>Corn last year</option><option value="soybean"' + (f.lastCrop === 'soybean' ? ' selected' : '') + '>Soybeans last year</option></select></div>';
-        }).join('');
+            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, ' + unit + '</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" ' + (metric ? 'min="0.1" max="259" step="any" inputmode="decimal"' : 'min="1" max="640" step="1" inputmode="numeric"') + ' value="' + areaText(a, f.acres) + '"><span class="fs-q-unit" aria-hidden="true">' + (metric ? 'ha' : 'acres') + '</span>' +
+            '<label class="fs-sr" for="fs-q-crop-' + f.id + '">' + n + " field, last year's crop</label><select class=\"fs-select fs-q-crop\" id=\"fs-q-crop-" + f.id + '">' + cropOptions(f.lastCrop, '', ' last year') + '</select></div>';
+        }).join('') +
+          '<details class="fs-fold fs-q-this"' + (a.fields.some(function (f) { return f.crop1 || f.crop2; }) ? ' open' : '') + '><summary>This Year\'s Crops</summary><p class="fs-q-plain">Say what goes in now, and a second crop if you grow two. Left as they are, corn and soybeans swap and other crops stay.</p>' +
+          a.fields.map(function (f) {
+            var n = labelOf(POS, f.id);
+            return '<div class="fs-q-plan" role="group" aria-label="' + n + ' field, this year"><span class="fs-q-pos">' + n + '</span>' +
+              '<label class="fs-sr" for="fs-q-crop1-' + f.id + '">' + n + " field, this year's crop</label><select class=\"fs-select\" id=\"fs-q-crop1-" + f.id + '">' + cropOptions(f.crop1, 'Usual rotation') + '</select>' +
+              '<label class="fs-sr" for="fs-q-crop2-' + f.id + '">' + n + ' field, second crop</label><select class="fs-select" id="fs-q-crop2-' + f.id + '">' + cropOptions(f.crop2, 'No second crop') + '</select></div>';
+          }).join('') + '</details>';
       },
-      collect: function (a, r) { a.fields.forEach(function (f) { var i = r.querySelector('#fs-q-acres-' + f.id); if (!i) return; f.raw = i.value; f.lastCrop = val(r, 'fs-q-crop-' + f.id) === 'soybean' ? 'soybean' : 'corn'; }); },
+      collect: function (a, r) {
+        a.fields.forEach(function (f) {
+          var i = r.querySelector('#fs-q-acres-' + f.id); if (!i) return;
+          f.raw = i.value; f.shown = areaText(a, f.acres);
+          var last = val(r, 'fs-q-crop-' + f.id), c1 = val(r, 'fs-q-crop1-' + f.id), c2 = val(r, 'fs-q-crop2-' + f.id);
+          f.lastCrop = cropOk(last) ? last : 'corn';
+          if (cropOk(c1)) f.crop1 = c1; else delete f.crop1;
+          if (cropOk(c2)) f.crop2 = c2; else delete f.crop2;
+        });
+      },
       validate: function (a, r) {
+        var metric = metricFor(a);
         for (var i = 0; i < a.fields.length; i++) {
           var f = a.fields[i], v = Number(f.raw);
           if (f.raw === undefined) continue;
-          if (f.raw === '' || !isFinite(v) || v < 1 || v > 640 || Math.round(v) !== v) return { msg: 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 1 to 640.', el: r.querySelector('#fs-q-acres-' + f.id) };
+          if (metric ? (f.raw === '' || !isFinite(v) || v < 0.1 || v > 259) : (f.raw === '' || !isFinite(v) || v < 1 || v > 640 || Math.round(v) !== v))
+            return { msg: (metric ? 'Hectares for the ' + labelOf(POS, f.id) + ' field must be a number from 0.1 to 259.' : 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 1 to 640.'), el: r.querySelector('#fs-q-acres-' + f.id) };
         }
-        a.fields.forEach(function (f) { if (f.raw !== undefined) { f.acres = Math.round(Number(f.raw)); delete f.raw; } });
+        a.fields.forEach(function (f) {
+          if (f.raw !== undefined) { if (f.raw !== f.shown) f.acres = metric ? Math.max(0.25, Math.min(640, Math.round(Number(f.raw) * AC_PER_HA * 100) / 100)) : Math.round(Number(f.raw)); delete f.raw; delete f.shown; }
+        });
         return null;
       } },
     { id: 'you', short: 'You And Your Farm', title: 'You And Your Farm', hint: 'This helps us suggest changes that fit how you work. Skip anything you would rather not answer.',
@@ -7850,11 +8838,11 @@ window.FS = window.FS || {};
     try {
       var o = FS.engine.outlook(modelDays()), year = new Date(t(data.seasonStart) - FS.calendar.shiftDays() * DAY).getUTCFullYear() + 1;
       model = { year: year, days: o.days || 0, fields: o.normal.map(function (n, i) {
-        var f = o.outlook[i], grain = n.crop === 'corn' || n.crop === 'soybean' || n.crop === 'oats';
+        var f = o.outlook[i], grain = n.lib || n.crop === 'corn' || n.crop === 'soybean' || n.crop === 'oats';
         var nm = quant(n.bu, 0.5), om = quant(f.bu, 0.5);
-        var bu = !FS.moneyOk || FS.moneyOk();   // outside the U.S.: percent of a normal crop, never bushels
+        var bu = (!FS.moneyOk || FS.moneyOk()) && !n.lib;   // outside the U.S. and for library crops: percent of a normal crop, never bushels
         if (!bu) { nm = quant(n.pct, 0.5); om = quant(f.pct, 0.5); }
-        return { name: n.name, acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
+        return { name: n.name, pc: n.lib ? '%' : '', acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
                  pct: nm > 0 ? (om - nm) / nm * 100 : null };
       }) };
     } catch (e) { console.error('[Field Shift] outlook model failed:', e); model = { error: 'The simulator could not replay the seasons with these days.' }; }
@@ -7946,7 +8934,7 @@ window.FS = window.FS || {};
     if (early) {   // before planting the model does not let these days change the harvest, so no "change" column is shown
       var rowsE = model.fields.map(function (f) {
         if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="2">' + none(f) + '</td></tr>';
-        return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td></tr>';
+        return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td></tr>';
       }).join('');
       return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
         '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">Range (10th–90th)</th></tr></thead><tbody>' + rowsE + '</tbody></table></div>' +
@@ -7955,7 +8943,7 @@ window.FS = window.FS || {};
     var rows = model.fields.map(function (f) {
       if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="4">' + none(f) + '</td></tr>';
       var pr = f.pct == null ? null : r1(f.pct), pc = pr == null ? '–' : (pr > 0 ? '+' : pr < 0 ? '−' : '') + Math.abs(pr) + '%';
-      return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.med) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
+      return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.med) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
     }).join('');
     return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
       '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">With these 30 days (median)</th><th scope="col">Range (10th–90th)</th><th scope="col">Change</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -8245,15 +9233,21 @@ window.FS = window.FS || {};
     var F = FS.data.farm.fields, E = FS.data.economics || {}, now = new Date(), r0 = req.fields[0] && req.fields[0].ring[0], lat0 = r0 ? r0[1] : 42, lon0 = r0 ? r0[0] : -93;
     var irr = !!(FS.farmSetup && FS.farmSetup.canIrrigate), own = FS.engine && FS.engine.site ? FS.engine.site() : {};
     // the season just grown: the farm's own planting date (calendar.js), in the latest year that is at least a month behind us
-    function planted(crop) {
+    function planted(crop, id) {
+      if (id && FS.lib && FS.lib.data) {   // a library crop: its calendar date
+        var c = FS.lib.calendarFor(id, false, null, null), d = FS.lib.dayOfDoy(c.plant), w = Date.UTC(now.getUTCFullYear(), d.month - 1, d.day);
+        if (w > now.getTime() - 30 * 864e5) w = Date.UTC(now.getUTCFullYear() - 1, d.month - 1, d.day);
+        return new Date(w).toISOString().slice(0, 10);
+      }
       var p = own.own && own.plant ? own.plant : FS.calendar.plantingFor('corn', lat0, lon0), t = Date.UTC(now.getUTCFullYear(), p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
       if (t > now.getTime() - 30 * 864e5) t = Date.UTC(now.getUTCFullYear() - 1, p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
       return new Date(t).toISOString().slice(0, 10);
     }
     // the county yield guide only exists for U.S. farms
     return { normalYield: !FS.moneyOk || FS.moneyOk() ? E.normalYield || {} : {}, fields: req.fields.map(function (x) {
-      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, crop = f.otherCrop || (f.lastCrop === 'soybean' ? 'soybean' : 'corn');
-      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: planted(crop), irrigable: irr };
+      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, lib = f.lib && FS.lib && FS.lib.has(f.lastCrop) ? f.lastCrop : null,
+        crop = f.otherCrop || (lib ? (lib === 'maize' ? 'corn' : /^wheat/.test(lib) ? 'wheat' : lib) : f.lastCrop === 'soybean' ? 'soybean' : 'corn');
+      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: planted(crop, lib), irrigable: irr };
     }) };
   }
   function loadHealth(req, force) {
@@ -9045,14 +10039,14 @@ window.FS = window.FS || {};
     var c = g.cond, t = [], crop = function (id) { var f = (FS.data.farm.fields || []).filter(function (x) { return x.id === id; })[0]; return f ? f.lastCrop : 'corn'; };
     t.push('Your fields are in the simulator, drawn from their real outlines.');
     g.fields.forEach(function (f) {
-      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [ac(f.acres) + ' acres', f.otherCrop ? f.otherCrop + ', not modelled yet (it stays on the map, with no harvest or health estimate)' : 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : 'corn')];
+      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [FS.units ? FS.units.area(f.acres) : ac(f.acres) + ' acres', f.otherCrop && !(FS.lib && FS.lib.fromWord(f.otherCrop)) ? f.otherCrop + ', not modelled yet (it stays on the map, with no harvest or health estimate)' : (f.otherCrop ? 'crop ' + f.otherCrop : 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : FS.lib && FS.lib.has(crop(f.id)) ? FS.lib.name(crop(f.id)) : 'corn'))];
       if (tr) bits.push(tr.slopePct + '% average slope, ' + tr.elevationM + ' m high (' + tr.minM + ' to ' + tr.maxM + ' m)');
       if (so) bits.push(so.name + ', ' + String(so.drainage || '').toLowerCase() + ', holds ' + so.awcMmPerM + ' mm of water per metre');
       t.push(f.name + ': ' + bits.join('; ') + '.');
     });
     if (c.sources && c.sources.length) t.push('Used: ' + c.sources.join(' '));
     if (c.gaps && c.gaps.length) t.push('Gaps: ' + c.gaps.join(' '));
-    t.push('Set each field\'s last crop with a "crop" property in the file (corn or soybean are modelled), or change it under "Your farm · Change". This farm has not been checked against its own harvests.');
+    t.push('Set each field\'s crop with a "crop" property in the file, or change it in the Crops box. This farm has not been checked against its own harvests.');
     return t.join('\n');
   }
 
@@ -9161,7 +10155,7 @@ window.FS = window.FS || {};
           '<p id="fs-imp-types"><b>Files that work:</b> ' + TYPES_WORDS + '. Other files (shapefiles, KMZ, CSV, images) are not accepted.</p>' +
           '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), as exported by geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView.</li>' +
           '<li>Up to 4 fields (the largest 4 if there are more), each 0.25 to 5000 acres; 5 MB at most.</li>' +
-          '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn and soybeans are modelled; other crops stay on the map as not modelled yet.</li>' +
+          '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn, soybeans, wheat, rice and the other crops in the list under Your Farm are modelled; a crop not in that list stays on the map as not modelled yet.</li>' +
           '<li>Download the samples to see the format: <a href="sample-fields.geojson" download>Iowa</a>, <a href="california-fields.geojson" download>California</a>.</li></ul>' +
         '</details>' +
         '<p id="fs-imp-status" class="fs-imp-status" role="status" hidden></p>' +
@@ -9396,6 +10390,57 @@ window.FS = window.FS || {};
     var g = geoOf(s), P = placeOf(s), st = (g && g.cond.state) || (P && P.state) || (s.point && s.point.state) || '';
     return !us ? 'XX' : /^(IA|Iowa)$/i.test(st) ? 'IA' : st ? 'US' : null;
   }
+  // ---------------------------------------------------------------- the crop library: which farms need it, and its files for their spot
+  var CROPS_KEY = {}, cropsAsked = {}, cropsBusy = '';
+  FS.cropCache = CROPS_KEY;
+  function cropPoint(s) {
+    var g = geoOf(s);
+    if (g && g.cond.center) return { lat: g.cond.center[1], lon: g.cond.center[0] };
+    if (s && !s.example && s.point) return { lat: s.point.lat, lon: s.point.lon, cc: s.point.cc };
+    var at = siteLat((s && siteById(s.site)) || STORY());
+    return { lat: at.lat, lon: at.lon, cc: 'US' };
+  }
+  function cropKey(p) { return p.lat.toFixed(2) + ',' + p.lon.toFixed(2); }
+  function plainCrop(c) { return !c || c === 'corn' || c === 'maize' || c === 'soybean'; }
+  // a crop other than corn or soybeans anywhere on the farm, or a corn and soybean farm growing two crops in a year
+  function otherCrops(s) {
+    var g = geoOf(s);
+    if (g && g.fields.some(function (f) { var c = f.otherCrop || f.lastCrop; return c && FS.lib.fromWord(c) && !plainCrop(FS.lib.fromWord(c)); })) return true;
+    return !!(s && !s.example && s.fields.some(function (f) { return !plainCrop(f.lastCrop) || !plainCrop(f.crop1) || !plainCrop(f.crop2) || !!f.crop2; }));
+  }
+  function needLib(s, us) { return !!FS.lib && (!us || otherCrops(s)); }
+  function cropsFor(s) {
+    var key = cropKey(cropPoint(s));
+    if (CROPS_KEY[key]) return CROPS_KEY[key];
+    return s && s.cropdata && s.cropdata.key === key ? s.cropdata.data : null;
+  }
+  // read once per visit for each spot; the farm is set up again if the answer is new
+  function fetchCrops(setup) {
+    if (!setup || !needLib(setup, usFarm(setup))) return;
+    var p = cropPoint(setup), key = cropKey(p);
+    if (cropsBusy === key || cropsAsked[key]) return;
+    if (!apiBase()) { if (otherCrops(setup)) say('The crop calendar and yield files are read through the EcoShift server, so without it planting dates are a rule of thumb and there are no local yields or prices.'); cropsAsked[key] = true; return; }
+    cropsBusy = key;
+    fetch(apiBase() + '/api/cropdata?lat=' + p.lat.toFixed(4) + '&lon=' + p.lon.toFixed(4) + (p.cc ? '&cc=' + encodeURIComponent(p.cc) : ''))
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        cropsBusy = ''; cropsAsked[key] = true;
+        var cur = FS.farmSetup.setup;
+        if (!x.ok || !x.j || !x.j.crops) throw new Error((x.j && x.j.error) || 'the server did not answer');
+        var had = cur ? cropsFor(cur) : null;
+        CROPS_KEY[key] = x.j;
+        if (!cur || cropKey(cropPoint(cur)) !== key) return;
+        if (!cur.example) { cur.cropdata = { key: key, data: x.j }; saveSetup(cur); }
+        if (had && JSON.stringify(had) === JSON.stringify(x.j)) return;
+        var r = applySetup(cur);
+        if (!r.ok) throw new Error(r.error || 'the crop data could not be set up');
+        if ((x.j.warnings || []).length) say(x.j.warnings.join(' '));
+      })
+      .catch(function (e) {
+        cropsBusy = ''; cropsAsked[key] = true;
+        say('The crop calendar and yield files could not be read (' + String(e && e.message || e).replace(/\.$/, '') + '). Planting dates are a rule of thumb for now.');
+      });
+  }
   // the planting month the farmer chose (null: worked out from the farm's place and rain)
   function plantOf(s) { return s && s.plantMonth ? { month: s.plantMonth, day: 15, basis: 'farmer' } : null; }
   var waiting = '', failed = null;   // the point being fetched, and the last failure: { key, why }
@@ -9489,9 +10534,22 @@ window.FS = window.FS || {};
     else if (P) out = 'Weather: ' + wx + ' at your farm' + coords(s.point.lat, s.point.lon) + ' · Soil: ' + (P.soils ? soilName : site.name + '\'s USDA soils (no soil map answer at your farm)');
     else if (fit) out = 'Weather: NASA POWER for ' + site.name + ', shifted to your farm\'s climate' + coords(s.point.lat, s.point.lon) + ' · Soil: ' + (fit.soils ? soilName + ' at your farm' : 'USDA soils, ' + site.name);
     else { var at = siteLat(site); out = 'Weather: NASA POWER for ' + site.name + coords(at.lat, at.lon) + ' · Soil: USDA NRCS soil survey, ' + site.name; }
-    if (e.own && e.plant) out += ' · Maize planting: ' + (e.plant.basis === 'farmer' ? '' : 'about ') + e.plant.day + ' ' + FS.calendar.monthName(e.plant.month) + (e.plant.basis === 'farmer' ? ' (your month)' : e.plant.basis === 'rains' ? ' (from your farm\'s rain record)' : '');
+    if (e.own && e.plant && !e.allLib) out += ' · Maize planting: ' + (e.plant.basis === 'farmer' ? '' : 'about ') + e.plant.day + ' ' + FS.calendar.monthName(e.plant.month) + (e.plant.basis === 'farmer' ? ' (your month)' : e.plant.basis === 'rains' ? ' (from your farm\'s rain record)' : e.plant.basis === 'ggcmi' ? ' (GGCMI crop calendar)' : '');
+    if (e.lib) out += libSources(e);
     return out;
   };
+  // where the crop library's planting dates, normal harvests and prices come from, for the crops this farm grows now
+  function libSources(e) {
+    var L = FS.lib, d = L.data, crops = {}, cal = {}, yl = {}, price = false;
+    FS.data.farm.fields.forEach(function (f) { if (f.lib) L.cropsOf(FS.data.initialControls.crops.plans[f.id]).forEach(function (c) { crops[c] = 1; }); });
+    Object.keys(crops).forEach(function (c, i) {
+      var x = d && d.crops[c], ny = L.normalYield(c), p = L.price(c);
+      cal[e.plant && e.plant.basis === 'farmer' && i === 0 ? 'your month' : x && x.calendar ? 'GGCMI crop calendar' : 'rule of thumb, no crop calendar for ' + L.name(c)] = 1;
+      yl[ny ? (ny.kind === 'gdhy' ? 'GDHY gridded record' : ny.kind === 'fao' ? 'FAOSTAT national average' : 'your own figure') : 'none for ' + L.name(c)] = 1;
+      if (p && p.year) price = true;
+    });
+    return ' · Planting dates: ' + Object.keys(cal).join('; ') + ' · Normal harvests: ' + Object.keys(yl).join('; ') + (price ? ' · Prices: FAOSTAT national farm-gate averages' : '');
+  }
   function fitMessage(fit, site) {
     var L = fit.local, ai = L.ai, t = [];
     function sg(x) { return (x > 0 ? '+' : '') + (x || 0); }
@@ -9539,6 +10597,11 @@ window.FS = window.FS || {};
       if (FS.engine && FS.engine.setFarm) {
         var res;
         var g = geoOf(setup), P = g ? null : placeOf(setup), us = usFarm(setup), o2 = { site: site.id, fields: d.fields, count: setup.fieldCount, us: us, state: stateOf(setup, us), local: g ? geoLocal(g) : fitOf(setup), geo: g ? { fields: g.fields, climate: g.cond.climate } : null };
+        // the crop library: used when its files have arrived, or when a crop can be modelled no other way
+        var lib = needLib(setup, us), data = lib ? cropsFor(setup) : null;
+        if (FS.lib) FS.lib.setData(data);
+        o2.library = lib && (!!data || otherCrops(setup));
+        if (o2.library) { var at_ = cropPoint(setup); o2.lat = at_.lat; o2.lon = at_.lon; o2.fullWater = d.irrigation !== 'none'; o2.plant = plantOf(setup); }
         if (g) { o2.plant = plantOf(setup); if (g.cond.center) { o2.lat = g.cond.center[1]; o2.lon = g.cond.center[0]; } }
         if (P) {
           o2.climate = P.climate; o2.lat = setup.point.lat; o2.lon = setup.point.lon; o2.plant = plantOf(setup);
@@ -9549,6 +10612,9 @@ window.FS = window.FS || {};
         try { res = FS.engine.setFarm(o2); }
         catch (e) { console.error(e); res = { ok: false, error: String(e && e.message || e) }; }
         if (res && res.ok === false) return { ok: false, error: res.error || 'That farm could not be set up.' };
+        // a farm with only library crops is watered whenever the crop needs it, not an inch a week in set months
+        var es = FS.engine.site ? FS.engine.site() : {};
+        if (es.allLib && d.irrigation !== 'none') d.irrigation = 'full';
       } else if (site.id !== 'story-ia') return { ok: false, error: 'This location is not available yet.' };
     }
     var st = FS.store.get(), ic = FS.data.initialControls;
@@ -9579,8 +10645,22 @@ window.FS = window.FS || {};
     guard('import panel', function () { if (FS.fieldImport && FS.fieldImport.show) FS.fieldImport.show(); });
     guard('farm map', function () { if (FS.farmMap) FS.farmMap.refresh(); });
     guard('conditions', function () { if (FS.conditions) FS.conditions.refresh(); });
+    guard('crop data', function () { fetchCrops(setup); });
     return { ok: true };
   }
+  // the Crops panel: what one field grew last year and grows this year (part of the farm, so kept with it)
+  FS.farmSetup.setFieldCrops = function (id, change) {
+    var s = clone(FS.farmSetup.setup || exampleSetup());
+    s.fields.forEach(function (f) {
+      if (f.id !== id) return;
+      ['lastCrop', 'crop1', 'crop2'].forEach(function (k) { if (change[k] === undefined) return; if (change[k]) f[k] = change[k]; else delete f[k]; });
+      f.own = true;
+    });
+    if (s.example) { s.example = false; s.name = s.name || ''; }
+    var r = applySetup(s); if (r.ok) saveSetup(s); return r;
+  };
+  // rebuild after a change of units
+  FS.farmSetup.refresh = function () { return applySetup(FS.farmSetup.setup || exampleSetup()); };
 
   // ---------------------------------------------------------------- the farm questionnaire (src/questionnaire.js draws it)
   var panel = null, ctrl = null, lastFocus = null, firstOpen = false;
@@ -9607,11 +10687,11 @@ window.FS = window.FS || {};
   function onStart(setup) {
     var r = applySetup(setup);
     if (!r.ok) return r;
-    saveSetup(setup); closePanel(); maybeFit(setup); return { ok: true };
+    saveSetup(setup); closePanel(); maybeFit(setup); fetchCrops(setup); return { ok: true };
   }
   // fieldimport.js hands over a whole setup (the farm's own outlines and the conditions at them)
   // an imported farm replaces the example, so a welcome screen that is still open closes (Escape then keeps that farm too)
-  FS.farmSetup.use = function (setup) { var r = applySetup(setup); if (r.ok) { saveSetup(setup); closePanel(); } return r; };
+  FS.farmSetup.use = function (setup) { var r = applySetup(setup); if (r.ok) { saveSetup(setup); closePanel(); fetchCrops(setup); } return r; };
   FS.farmSetup.blank = function () { return Q().blank(); };
   FS.farmSetup.startQuestionnaire = function () { openPanel(false, 'welcome'); };
   // the field list's + and − buttons: one field more or less (1 to 4), kept with the farm
@@ -9750,6 +10830,7 @@ window.FS = window.FS || {};
     guard('farm map', function () { if (FS.farmMap) FS.farmMap.mount($('fs-view-panel')); });
     guard('setup panel', function () { if (needPanel) openPanel(true); });
     guard('fit', function () { if (!needPanel && !fromEco) maybeFit(FS.farmSetup.setup); });
+    guard('crop data', function () { if (!needPanel && !fromEco) fetchCrops(FS.farmSetup.setup); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
