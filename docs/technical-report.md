@@ -26,7 +26,7 @@
 
 ## 1. Abstract
 
-Farmers choose next year's rotation before they know the weather. EcoShift tests that choice by replaying 44 real seasons (1982 to 2025) of NASA POWER daily weather through a FAO-56 soil-water crop model on a farmer's own fields, then comparing rotations in harvest, profit and bad-season risk. Imported field outlines can also be checked from space, with Copernicus Sentinel-2 field health, NASA fire detections, NASA soil wetness and terrain.
+Farmers choose next year's rotation before they know the weather. EcoShift tests that choice by replaying 44 real seasons (1982 to 2025) of NASA POWER daily weather through a FAO-56 soil-water crop model on a farmer's own fields, then comparing next season's crop plans in harvest, bad-season risk and, where costs are known (Iowa), profit. Imported field outlines can also be checked from space, with Copernicus Sentinel-2 field health, NASA fire detections, NASA POWER modelled soil wetness and terrain.
 
 We tested the weather response of the model against USDA NASS Iowa state yields for corn and soybeans, 1982 to 2025, predicting each season with the model's settings fitted without that season (leave-one-year-out). For corn, the correlation is r 0.48 and the error is 9.9 points of a normal crop, against 11.3 for a trend-only guess (skill 0.12). The model ranks the 1988 and 2012 droughts among its three lowest seasons. But in ordinary years, with 1988 and 2012 left out, it does no better than the trend (corn r 0.27, error 9.9 against 9.7), and it misses the 1993 flood. A small ridge regression on six weather numbers does better on the same test (corn r 0.58, error 9.1), but it cannot compare rotations, so we kept the process model and say so. NASA MODIS vegetation over Story County tracks real county corn yields (r 0.61), which gives an independent check that the satellite and the model both see 2012. A second test on 14 Corn Belt counties, each against its own USDA county yields with the Iowa settings unchanged, gives a small skill over the trend in 14 of 14 counties for corn and 13 of 14 for soybeans (median 0.14 and 0.11), mostly from the worst seasons and often within the noise. Several limits apply: one weather grid cell per county, no direct validation of rotation or cover-crop effects, and no testing with farmers yet.
 
@@ -68,7 +68,7 @@ All raw downloads are kept in `simulator-source/raw/` with their SHA-256 hashes 
 | Land cover | ESA WorldCover 2021 (10 m) | Ponds, streams, wetlands |
 | Soil fertility outside the US and near real time | ISRIC SoilGrids 250 m | Organic carbon, nitrogen, pH, CEC |
 | Live weather | ECMWF IFS, Copernicus ERA5-Land and CAMS through Open-Meteo | Weather now, 30-day outlook |
-| Costs and prices | Iowa State University crop budgets (A1-20, January 2026, read through secondary summaries), USDA WASDE November 2026, RMA volatility factors, Iowa cover crop cost-share | Money results |
+| Costs and prices | Iowa State University crop budgets (A1-20, January 2026, read from the PDF on 2026-11-26), USDA WASDE November 2026, RMA volatility factors, Iowa cover crop cost-share | Money results |
 
 **Season definition.** Season Y runs from 16 November of the year before to 15 November of Y, with 29 February dropped, so every season has 365 days. There are 44 seasons, 1982 to 2025.
 
@@ -186,7 +186,7 @@ Numbers in this section are copied from `simulator-source/VALIDATION.md` (sectio
 
 ### Ridge compared with the process model
 
-The six-feature ridge beat the process model for both crops (corn r 0.58 against 0.48, RMSE 9.1 against 9.9; soybean r 0.55 against 0.27, RMSE 8.2 against 9.5). Gradient boosting was worse than both for corn. The build plan said in advance that if the process model lost to ridge, ridge would become the yield engine. We did not switch, and `VALIDATION.md` calls this a deviation from the pre-registered rule. Reasons: ridge maps six season totals of state weather to state yield for one rotation, so it cannot evaluate a rotation, a cover crop, a planting date, a frost date or a temperature shift, which are what the tool exists to compare; and its advantage (about 1 to 3 points of RMSE) is small and uncertain given the bootstrap intervals. The cost is that the weather part of the tool is not a better predictor than the trend outside droughts, and the screen says so.
+The six-feature ridge beat the process model for both crops (corn r 0.58 against 0.48, RMSE 9.1 against 9.9; soybean r 0.55 against 0.27, RMSE 8.2 against 9.5). Gradient boosting was worse than both for corn. The build plan said in advance that if the process model lost to ridge, ridge would become the yield engine. We did not switch, and `VALIDATION.md` calls this a deviation from the pre-registered rule. Reasons: ridge maps six season totals of state weather to state yield for one rotation, so it cannot evaluate a rotation, a cover crop, a planting date, a frost date or a temperature shift, which are what the tool exists to compare; and its advantage (0.8 points of RMSE for corn, 1.3 for soybeans) is small and uncertain given the bootstrap intervals. The cost is that the weather part of the tool is not a better predictor than the trend outside droughts, and the screen says so.
 
 ### Satellite result
 
@@ -245,7 +245,7 @@ These checks run on a farmer's imported field outlines through the live server. 
 | Field health from Sentinel-2 | `/api/fieldhealth` on the three Iowa sample fields (Home quarter, Creek bottom, East forty), 16 November 2026. Output health index 88 (Home quarter, harvested), 77 (Creek bottom, harvested) and 60 (East forty, past peak and maturing). Saved in `docs/evidence/field-health-iowa-nasa-2026-11-16.json` | **Plausible output, not checked against harvests.** The indices are rules on published indices (NDVI, NDRE, NDMI, red-edge position), not a model trained on yields. The bushel guide is labelled "a rough guide, not yet checked against real harvests": county normal x (0.55 + 0.5 x health index / 100) with a design range of 0.85 to 1.15 times |
 | Burned ground, Patiala, Punjab | Two Sentinel-2 images compared by the burn ratio (NBR at least 0.15 before, below -0.10 now, dNBR drop of at least 0.27, near-infrared below 0.17), then each warning checked against NASA fire detections. Result: four patches of about 6 to 8 acres, with NASA MODIS fire on 3 and 5 November 2026. Saved in `docs/evidence/burn-check-nasa-2026-11-16.json` | **Detected and confirmed by an independent NASA product in one test region.** One region and one date. Not a measured accuracy, no false-positive rate. Bare soil after harvest can pass the burn test, so a warning without NASA fire is labelled "possible burned ground or bare soil after harvest, check on the ground" |
 | Terrain from Copernicus GLO-30 | Slope, height and low spots averaged over every 30 m cell inside each outline | Reads a public data set at the field's own cells. Not compared with a survey |
-| Weather at an imported field | NASA POWER at the field's grid cell, checked against built-in Story County data: 869 mm against 867 mm of seasonal rain, and the same ET0 | A consistency check for one location |
+| Weather at an imported field | NASA POWER, one series at the middle of the farm, checked against built-in Story County data: 869 mm against 867 mm of seasonal rain, and the same ET0 | A consistency check for one location |
 | Soil wetness | NASA POWER MERRA-2 root-zone and topsoil wetness against the 2001 to 2025 normal for the same two weeks | Modelled, not measured, and not SMAP |
 
 Sentinel-2 reflectance follows processing baseline 04.00 (the -1000 offset after January 2022, honouring `earthsearch:boa_offset_applied`). The red-edge nitrogen check cannot see a field that is short everywhere, so nitrogen advice says to confirm with a soil nitrate or tissue test. Phosphorus cannot be read from orbit, so the page asks for a soil test.
@@ -258,12 +258,12 @@ EcoShift uses Google Gemini for four optional helpers: the Farm-Fit Helper (read
 
 Design rules:
 
-1. **The AI never calculates a number.** Every harvest and dollar figure comes from the crop model. Gemini only proposes settings, wording or translations.
+1. **The result figures come from code.** Harvest and dollar figures in the results come from the crop model. Gemini proposes settings (including capped changes to soil water-holding and normal yield), wording and translations. Its free-text replies can discuss numbers, and code does not check that wording.
 2. **A closed list of settings.** Gemini answers to a JSON schema and may only propose settings from a fixed list. The browser clamps out-of-range values and rejects anything else.
 3. **Capped changes in code.** The Farm-Fit Helper can change soil water-holding by -15% to +10% and the normal harvest by up to +/-10%, and these caps are enforced in code, not in the prompt.
 4. **Rules first.** The chat first tries plain rules that turn known what-ifs into simulator actions (`chat.js`). Only questions the rules do not understand go to Gemini.
 5. **Visible trace.** Under every chat answer, "How This Answer Was Made" lists the helpers that ran (for example Chat Rules, Crop Model, Analysis), so the farmer can see which part was code and which was AI.
-6. **Honest accuracy.** The prompts carry the validation facts, so the chat states the model's real accuracy instead of overclaiming.
+6. **Honest accuracy.** The prompts carry the validation facts and tell the AI to say no more than those. A prompt cannot guarantee what an AI writes.
 7. **Works without AI.** Without a key, the rule chat, the model and every non-AI feature work the same, and the farmer is told in plain words.
 8. **Limits.** Per-visitor rate limits on every AI route, plus a total of 600 AI calls per 10 minutes. Request bodies are size-capped and secrets and server files are never served.
 9. **Tested.** 264 chat cases (including the 35 published in `verify/chat_rules.json`) pass, as listed in the README's Tests section (264 of 264).
@@ -291,7 +291,7 @@ All of these are stated in the repository documents. We list them together here.
 
 **Money**
 14. **Prices are held constant across replayed years.** In real drought years prices rise, so fixed prices overstate drought losses (`DATA_NOTES.md`).
-15. **Costs are Iowa State budgets read through secondary summaries**, not the A1-20 PDF itself. Several figures conflict between sources. The N rate for corn after corn (190 lb) is a working number. Oats cost, price and yield and the rye seeding cost ($37) are placeholders with no source.
+15. **Costs are Iowa State budgets** (A1-20, read from the PDF), so they are Iowa costs. The N rate for corn after corn (190 lb) is a working number. Oats cost, price and yield and the rye seeding cost ($37) are placeholders with no source.
 16. **Cost-share is one-time.** It counts in full in "this season" and once in the 44-season average.
 
 **Satellite and field checks**

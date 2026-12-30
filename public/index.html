@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <title>EcoShift | Farmer Version</title>
-  <meta name="description" content="EcoShift helps farmers test crop rotations against NASA weather records for their own field.">
+  <meta name="description" content="EcoShift helps farmers test next season's crop choice against past NASA weather records.">
   <!-- Browser-tab icon: the EcoShift mark, drawn inline so no extra file is needed -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23f4f4f2'/%3E%3Cpath d='M5 8h9M8 12h11M5 16h9' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <!-- Link preview when the site is shared (submission page, chat apps) -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="EcoShift | Crop rotation planning tool">
-  <meta property="og:description" content="Test a crop rotation against 44 seasons of NASA weather before planting it. NASA Space Apps Challenge 2026.">
+  <meta property="og:title" content="EcoShift | Crop planning tool">
+  <meta property="og:description" content="Test next season's crop choice against 44 seasons of NASA weather before planting. NASA Space Apps Challenge 2026.">
   <meta property="og:image" content="https://ecoshift-final-8dsi.vercel.app/images/hero-fields.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,7 +48,7 @@
         <div class="wrap">
           <h1>Test A Crop Plan<br>Before You Plant</h1>
           <div class="hero-foot">
-            <p class="hero-sub">See what you might harvest and earn in good and bad years. Use your own fields or try the Iowa example.</p>
+            <p class="hero-sub">See how each plan might harvest in good and bad years, with profit for Iowa counties. Use your own fields or try the Iowa example.</p>
             <div class="hero-actions">
               <button class="btn btn-pill" type="button" data-start-questionnaire>Start The Questionnaire</button>
               <button class="btn btn-pill hero-example" type="button" data-county="story-ia" data-reset-example>Try The Example Farm</button>
@@ -122,7 +122,7 @@
               <path d="M152 158Q120 180 88 158M91.400 165.200 88 158 96 158.600"/>
               <path d="M36 98Q34 52 68 52M61.100 48 68 52 61.100 56"/>
             </svg>
-            <p>Compare harvest for corn, soybeans, oats and a rye cover crop, and profit for all but oats. See which plans held up in the worst years.</p>
+            <p>Compare harvest for corn, soybeans and oats, with or without a rye cover crop. Profit totals show for Iowa counties only, and not for oats. See which plans held up in the worst years.</p>
           </article>
         </div>
       </section>
@@ -131,7 +131,7 @@
       <section class="band" id="in-action">
         <div class="wrap">
           <h2 class="kicker">See It In Action</h2>
-          <p class="statement">Take a quick look at the example farm and real fields near Ames, Iowa.</p>
+          <p class="statement">Take a quick look at the example farm and sample fields near Ames, Iowa.</p>
           <div class="action-grid">
             <figure class="action-card">
               <a class="action-zoom action-simulation" href="images/action-simulation.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: example farm in a drought (opens in a new tab)">
@@ -145,7 +145,7 @@
                 <span class="action-preview"><span class="action-crop"><img src="images/action-import.jpg" width="1200" height="1113" loading="lazy" decoding="async" alt="The Import Field panel in the simulator: a drop box for a GeoJSON or KML file, one-click Iowa and California samples, and three imported Iowa fields now running in the simulation."></span></span>
                 <span class="action-full">View full screenshot <span aria-hidden="true">&nearr;</span></span>
               </a>
-              <figcaption><strong>Add Your Field Map</strong>Upload a KML or GeoJSON file to use local weather and soil for each field.</figcaption>
+              <figcaption><strong>Add Your Field Map</strong>Upload a KML or GeoJSON file to use soil and slope for each field and local weather for the farm.</figcaption>
             </figure>
             <figure class="action-card">
               <a class="action-zoom action-conditions" href="images/action-conditions.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: recent field conditions (opens in a new tab)">
@@ -176,7 +176,7 @@
 
       <section class="band closing">
         <div class="wrap">
-          <h2>Test A Rotation On Your Own Field</h2>
+          <h2>Test A Crop Plan On Your Own Field</h2>
           <button class="btn btn-pill" type="button" data-go="simulation">Open Simulation</button>
         </div>
       </section>
@@ -223,7 +223,7 @@
         <section class="band" data-detail-part="how" id="how-it-works">
           <div class="wrap">
             <h2 class="kicker">How It Works</h2>
-            <p class="statement">EcoShift replays real weather from 1982 to 2025 to estimate harvest and profit for each crop plan.</p>
+            <p class="statement">EcoShift replays real weather from 1982 to 2025 to estimate the harvest for each crop plan, and the profit where we have costs (Iowa counties).</p>
             <p class="body-copy" id="rotation-penalty">For example, EcoShift assumes corn after corn yields about 8.5% less than corn after soybeans, from Iowa State University crop budgets.</p>
           </div>
         </section>
@@ -232,7 +232,7 @@
           <div class="wrap">
             <h2 class="kicker">Use Your Own Fields</h2>
             <p class="statement">Enter your farm location in the questionnaire. To use exact boundaries, open More, then Import Field in the simulator.</p>
-            <p class="body-copy">Upload a KML or GeoJSON file up to 5 MB. EcoShift uses up to four field outlines to look up local weather and soil.</p>
+            <p class="body-copy">Upload a KML or GeoJSON file up to 5 MB. EcoShift uses up to four field outlines to look up soil for each field and one weather record for the farm.</p>
             <div class="detail-topic" id="live">
               <h3>Recent Field Conditions</h3>
               <p>Check recent weather, wet spots and possible burn damage on the field map.</p>
@@ -280,8 +280,8 @@
             <dl class="rows">
               <div><dt>Past Weather</dt><dd>NASA POWER supplied 44 seasons of weather. EcoShift adjusts that weather to your farm’s location.</dd></div>
               <div><dt>Soil And Harvest</dt><dd>USDA records describe U.S. soils and county harvests. EcoShift uses SoilGrids for soil data outside the U.S.</dd></div>
-              <div><dt>Prices And Costs</dt><dd>Estimates use USDA crop prices and Iowa State University crop budgets. You can enter your own crop and fertilizer prices.</dd></div>
-              <div id="live-sources"><dt>Current Conditions And Forecast</dt><dd>Copernicus and NASA satellite data point out weak crops, wet spots and possible fires. The forecast comes from Open-Meteo.</dd></div>
+              <div><dt>Prices And Costs</dt><dd>Estimates use USDA crop prices and Iowa State University crop budgets. You can raise or lower crop and nitrogen prices by a percent. Oats and rye cost figures are rough guesses.</dd></div>
+              <div id="live-sources"><dt>Current Conditions And Forecast</dt><dd>Last summer’s satellite image points out weak crops. A 2021 land map, elevation and weather models point out likely wet spots. NASA and Copernicus satellite data flag possible fires and burned ground. None of these satellites shows water standing today. The forecast comes from Open-Meteo.</dd></div>
             </dl>
             <p class="body-copy">The crop model was tested in the U.S. Corn Belt. You can look up fields outside it, but treat the harvest numbers there as rough.</p>
             <a class="text-link" href="#about" data-go="about">See all data credits <span aria-hidden="true">&rarr;</span></a>
@@ -336,7 +336,7 @@
             <p class="statement">Compare how each plan holds up in typical and bad years. If two plans are close, EcoShift can’t tell which is better.</p>
             <dl class="rows">
               <div><dt>Past Seasons And What-Ifs</dt><dd>Past seasons use actual weather. A what-if changes one thing, like less rain, and shows the result.</dd></div>
-              <div><dt>Recent Conditions And Forecasts</dt><dd>Map warnings are based on recent observations. The forecast covers 16 days, with a rougher outlook through day 30.</dd></div>
+              <div><dt>Recent Conditions And Forecasts</dt><dd>Map warnings mix recent weather and satellite readings with older maps, such as a 2021 land map, last summer’s image and soil maps. The forecast covers 16 days, with a rougher outlook through day 30.</dd></div>
             </dl>
             <p class="body-copy">Use the estimates to compare options. Confirm planting decisions with a local adviser.</p>
             <details class="read-more">
@@ -358,10 +358,21 @@
         <section class="band" data-detail-part="testing" id="trust">
           <div class="wrap">
             <h2 class="kicker">Farm Privacy</h2>
-            <p class="statement">Your answers are saved in your browser. EcoShift needs no account and has no advertising.</p>
+            <p class="statement">Your answers are saved in your browser. EcoShift needs no account and has no advertising. Some information is sent out to look things up.</p>
             <details class="read-more">
-              <summary>How EcoShift Uses Your Answers</summary>
-              <div class="read-more-body"><p>EcoShift saves your answers in your browser. Its server uses your location for public data lookups and receives selected land answers for farm fitting. When AI is available, Google Gemini can receive land answers and farm details for fitting, chat questions with recent messages and farm context, forecast warnings and harvest estimates for the outlook note, and text you ask EcoShift to translate. See &ldquo;How We Use Your Answers&rdquo; in the questionnaire for details. EcoShift has no account or advertising.</p></div>
+              <summary>What Leaves Your Browser</summary>
+              <div class="read-more-body">
+                <ul class="body-copy">
+                  <li><strong>Address or location:</strong> what you type, or your coordinates if you use your precise location, goes to Photon (OpenStreetMap). Street addresses also go to the US Census geocoder. EcoShift’s server uses your location to look up public weather, soil, county, forecast and aerial picture data.</li>
+                  <li><strong>Land answers:</strong> drainage, tile, slope, soil test answer, limits and practices go to the server for farm fitting. When AI is on, Google Gemini also gets them.</li>
+                  <li><strong>Field outlines:</strong> imported outlines go to the server, which looks up their weather, elevation, soil, yields, fire and satellite data. Without an import, Field Conditions sends stand-in squares for your fields.</li>
+                  <li><strong>Soil tests:</strong> values you type are saved in your browser and sent to the server with the field health check, along with last crop, planting date and irrigation.</li>
+                  <li><strong>Photos:</strong> a photo you add to the farm map goes to the server, or to a map server it passes it to. Where maps can be drawn, it is kept as a temporary file.</li>
+                  <li><strong>Chat:</strong> if the built-in rules cannot answer, your question, recent messages, farm name, location, field details, settings and results go to the server and Google Gemini.</li>
+                  <li><strong>Forecast note and translation:</strong> warnings, harvest estimates and place name, or the text being translated, go to the server and Google Gemini.</li>
+                  <li><strong>Fonts:</strong> your browser loads the page fonts from Google Fonts.</li>
+                </ul>
+              </div>
             </details>
           </div>
         </section>
@@ -369,7 +380,7 @@
 
       <section class="band closing">
         <div class="wrap">
-          <h2>Test A Rotation On Your Own Field</h2>
+          <h2>Test A Crop Plan On Your Own Field</h2>
           <button class="btn btn-pill" type="button" data-go="simulation">Open Simulation</button>
         </div>
       </section>
@@ -404,7 +415,7 @@
             <summary id="about-credits-read">See All Sources And Credits</summary>
             <div class="read-more-body">
               <ul class="credits">
-                <li><strong>NASA POWER</strong> (Prediction Of Worldwide Energy Resources), NASA Langley Research Center, daily API v2.10.3, AG community: daily weather built from the NASA GMAO MERRA-2 reanalysis and NASA CERES SYN1deg sunlight. <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">power.larc.nasa.gov</a></li>
+                <li><strong>NASA POWER</strong> (Prediction Of Worldwide Energy Resources), NASA Langley Research Center, daily API v2.10.3, AG community: daily weather built from the NASA GMAO MERRA-2 reanalysis, with NASA SRB and CERES SYN1deg sunlight (none before 1984). <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">power.larc.nasa.gov</a></li>
                 <li><strong>NASA GIBS</strong> (Global Imagery Browse Services), NASA EOSDIS: MODIS Terra 16-day NDVI, layer MODIS_Terra_L3_NDVI_16Day, for the satellite check, and VIIRS (Suomi NPP, NOAA-20) and MODIS (Terra, Aqua) thermal anomaly layers for active fire. <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">earthdata.nasa.gov</a></li>
                 <li><strong>USDA NRCS Soil Data Access</strong>: soils.</li>
                 <li><strong>USDA NASS Quick Stats</strong>: harvest yields.</li>

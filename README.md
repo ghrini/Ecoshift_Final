@@ -6,7 +6,7 @@
 
 <p align="center"><img src="public/images/action-simulation.jpg" width="900" alt="The EcoShift simulator: the farm map painted by crop and stage, the season timeline, the per-field verdicts and the chat answering a what-if about the 2012 drought."></p>
 
-**Test a crop rotation before you plant it.** EcoShift grows every rotation plan through 44 real seasons (1982 to 2025) of NASA POWER daily weather, on the farmer's own fields, with a FAO-56 soil-water crop model, then ranks the plans by harvest, profit and risk. Imported field outlines are then checked from orbit: Copernicus Sentinel-2 field health at 10 m, NASA fire detections, NASA soil wetness, terrain, ponds and live conditions.
+**Test next season's crop choice before you plant it.** EcoShift grows each crop plan for next season through 44 real seasons (1982 to 2025) of NASA POWER daily weather with a FAO-56 soil-water crop model, then ranks the plans by harvest, risk and, where costs are known (Iowa), profit. Imported field outlines are also checked with Sentinel-2 field health at 10 m and NASA fire detections from orbit, NASA POWER modelled soil wetness, terrain, a 2021 pond map and recent weather.
 
 Built for the 2026 NASA Space Apps Challenge, **"Field Shift: Adapting Farms with NASA Data"**.
 
@@ -33,9 +33,9 @@ This is a working prototype. Simulation results are estimates for comparing opti
 6. [NASA Data](#nasa-data)
 7. [Partner And Other Data](#partner-and-other-data)
 8. [Your Real Fields: The Import Pipeline](#your-real-fields-the-import-pipeline)
-9. [Advanced Near-Real-Time Conditions](#advanced-near-real-time-conditions)
+9. [Field Conditions](#field-conditions)
 10. [Field Health From Sentinel-2](#field-health-from-sentinel-2)
-11. [The Ten Helpers: A Multi-Agent Pipeline](#the-ten-helpers-a-multi-agent-pipeline)
+11. [The Ten Helpers](#the-ten-helpers)
 12. [Languages](#languages)
 13. [The Farm Map](#the-farm-map)
 14. [API Reference](#api-reference)
@@ -44,22 +44,23 @@ This is a working prototype. Simulation results are estimates for comparing opti
 17. [Tests](#tests)
 18. [Deploying](#deploying)
 19. [Repository Layout](#repository-layout)
-20. [Credits And Licenses](#credits-and-licenses)
+20. [Privacy: What Leaves The Browser](#privacy-what-leaves-the-browser)
+21. [Credits And Licenses](#credits-and-licenses)
 
 ---
 
 ## What It Does
 
-Farmers choose next year's rotation months ahead, before anyone knows the weather, and a wrong choice only shows at harvest: in the 2012 drought, Iowa's corn harvest fell to 77% of a normal year. EcoShift asks a different question than a forecast: **how would each plan have done in every one of the last 44 real seasons?**
+Farmers choose next year's crops months ahead, before anyone knows the weather, and a wrong choice only shows at harvest: in the 2012 drought, Iowa's corn harvest fell to 77% of a normal year. EcoShift asks a different question than a forecast: **how would each plan have done in every one of the last 44 real seasons?**
 
 The site has four tabs:
 
-- **Home**: the problem, the solution, how it works in four steps, real screenshots, "NASA Data At The Core" and "Copernicus Satellites At Field Scale".
-- **Project Details**: the five working parts with diagrams, the code, the data tables, the satellite check, the validation chart and the honest limits.
+- **Home**: how it works in four steps, screenshots of the tool, and whether it fits your farm.
+- **Project Details**: three parts, How It Works, Data and Testing, with the validation charts, the satellite check, the honest limits and privacy.
 - **Simulation**: the simulator itself (one self-contained page, `public/deepdive/index.html`):
   1. **Farm questionnaire**: 13 short questions (location by address search or "use my location", fields, last crops, water, land, limits, money, priorities, buyers). Every question can be skipped, or the example farm loaded in one click.
-  2. **Guided tutorial**: 16 steps through every part of the simulator, with large text, keyboard controls, screen-reader support and an optional read-aloud voice.
-  3. **The simulation**: crop plans for each field, replayed through 44 seasons, compared in harvest and dollars; a 44-season strip; a plain-language verdict per field; a what-if chat; a 30-day outlook; field import; the farm map; Advanced Near-Real-Time Conditions with Field Health.
+  2. **Guided tutorial**: 10 steps through the simulator, with large text, keyboard controls, screen-reader support and an optional read-aloud voice.
+  3. **The simulation**: crop plans for each field, replayed through 44 seasons and compared in harvest (dollar totals for Iowa counties, dollar differences elsewhere); all 44 seasons under See Details; a plain-language verdict per field; a what-if chat; a 30-day outlook; field import (More, then Import Field); the farm map; Field Conditions with Field Health.
 - **About Us**: the team, the challenge and the data credits.
 
 On the example farm in Story County, Iowa, the current plan gets about 99% of a normal crop in a typical season (2011 weather), but about 79% in a 2012-style drought and loses about $37,200, give or take about 10 points (the model's typical error for any one season).
@@ -67,10 +68,10 @@ On the example farm in Story County, Iowa, the current plan gets about 99% of a 
 <table>
   <tr>
     <td width="50%"><img src="public/images/action-simulation.jpg" alt="Asking a what-if in the simulator"><br><b>Ask a what-if.</b> "What if 2012 happens again?" replays that drought on every field.</td>
-    <td width="50%"><img src="public/images/action-import.jpg" alt="The Import Field panel with three imported field outlines"><br><b>Import the field boundaries.</b> GeoJSON or KML; each field gets its own NASA POWER weather, slope and soil.</td>
+    <td width="50%"><img src="public/images/action-import.jpg" alt="The Import Field panel with three imported field outlines"><br><b>Import the field boundaries.</b> GeoJSON or KML; each field gets its own slope and soil; the farm shares one NASA POWER weather series.</td>
   </tr>
   <tr>
-    <td><img src="public/images/action-conditions.jpg" alt="Advanced near-real-time conditions with warnings on a map"><br><b>Near-real-time conditions.</b> Weather, soil, NASA fire and soil wetness, Sentinel-2 warnings pinned to the field.</td>
+    <td><img src="public/images/action-conditions.jpg" alt="Field Conditions with warnings on a map"><br><b>Field Conditions.</b> Recent weather, soil, NASA fire detections and modelled soil wetness, Sentinel-2 warnings pinned to the field.</td>
     <td><img src="public/images/action-health.jpg" alt="Field health scores from Sentinel-2"><br><b>Field health from space.</b> A season of Sentinel-2 images turned into scores and advice.</td>
   </tr>
 </table>
@@ -81,8 +82,8 @@ On the example farm in Story County, Iowa, the current plan gets about 99% of a 
 
 1. Open the [live site](https://ecoshift-final-8dsi.vercel.app/), click **Simulation**, then **Use The Example Farm**.
 2. Play the season, then type **"what if 2012 happens again?"** in the chat. Under the answer, "How This Answer Was Made" lists the helpers that ran.
-3. In **Import your real field** (top of the simulation), click **Iowa sample**: three real field outlines near Ames, Iowa, get their own NASA POWER weather, slope and soil.
-4. Switch the view to **Field Conditions** (advanced near-real-time conditions): NASA fire detections, NASA soil wetness, Sentinel-2 warnings pinned to the field, then Field Health below.
+3. Open **More**, then **Import Field**, and click **Iowa sample**: three sample field outlines near Ames, Iowa (simple drawn shapes, not surveyed boundaries). Each gets its own slope and soil; the farm gets one NASA POWER weather series.
+4. Switch the view to **Field Conditions**: NASA fire detections, NASA POWER modelled soil wetness, Sentinel-2 warnings pinned to the field, then Field Health below.
 
 ---
 
@@ -124,7 +125,7 @@ flowchart LR
 
 Design rules that run through the code:
 
-- **Deterministic numbers.** Every harvest and dollar figure comes from the crop model; the AI helpers never calculate them.
+- **Deterministic numbers.** The harvest and dollar figures in the results come from the crop model. The AI can change its inputs within set limits, and can discuss the numbers in its own words.
 - **Everything degrades gracefully.** With no AI key, no Python or a slow outside service, the rest keeps working and the page says what is missing.
 - **Every constant is tagged** `SOURCED` (cited), `FITTED` (fitted to USDA yields, with the script) or `DESIGN` (a team choice to be checked).
 - **Raw data is pinned.** Every download behind the built-in data is listed with its URL and SHA-256 in `simulator-source/raw/HASHES.txt`.
@@ -188,7 +189,7 @@ The site's Project Details tab shows both charts (`public/images/validation-corn
 
 | Data set | Product and version | Parameters | Used for |
 |---|---|---|---|
-| **NASA POWER** daily point API | v2.10.3, AG community; built from NASA GMAO **MERRA-2** and NASA **CERES** SYN1deg | T2M_MAX, T2M_MIN, T2M, T2MDEW, RH2M, WS2M, ALLSKY_SFC_SW_DWN, PRECTOTCORR, PS | Every one of the 44 seasons, for the 14 built-in counties and for every imported field (its own ~0.5° grid cell) |
+| **NASA POWER** daily point API | v2.10.3, AG community; built from NASA GMAO **MERRA-2**, with NASA **SRB** and **CERES** SYN1deg sunlight (none before 1984) | T2M_MAX, T2M_MIN, T2M, T2MDEW, RH2M, WS2M, ALLSKY_SFC_SW_DWN, PRECTOTCORR, PS | Every one of the 44 seasons, for the 14 built-in counties and for each imported farm (one series at the middle of the farm, a grid of about 0.5°) |
 | NASA POWER climatology | monthly normals | as above | Shifting a county's daily weather to a farm's own spot |
 | NASA POWER soil wetness | MERRA-2 GWETROOT, GWETTOP | 0 = dry, 1 = saturated | The model check (long record) and today's soil wetness against the 2001 to 2025 normal for the same two weeks (near-real-time) |
 | **NASA GIBS**: MODIS Terra NDVI | `MODIS_Terra_L3_NDVI_16Day`, 250 m | NDVI | The independent check of the model (2000 to 2025) |
@@ -196,7 +197,7 @@ The site's Project Details tab shows both charts (`public/images/validation-corn
 
 The fire layers are read as small PNG map images over each field (plus about 400 m) and decoded by our own PNG reader in `fieldfire.js` (zlib inflate, all five scanline filters, RGB/RGBA/grey/palette with transparency). They are map pixels, not FIRMS point records.
 
-Without NASA POWER there is nothing to replay: it is the input to every simulation. If NASA POWER does not answer for an imported field, the server falls back to Copernicus ERA5 and says so on the page.
+Without NASA POWER there is nothing to replay: it is the input to every simulation. If NASA POWER does not answer for imported fields, the server falls back to Copernicus ERA5 and says so on the page.
 
 ---
 
@@ -229,7 +230,7 @@ sequenceDiagram
   B->>S: field outlines (WGS84 polygons)
   S->>S: clean rings, geodesic area, interior point per field
   par in parallel
-    S->>S: NASA POWER daily, 44 seasons at the fields' grid cell (cached 30 days)
+    S->>S: NASA POWER daily, 44 seasons at the middle of the farm (cached 30 days)
     S->>S: Copernicus GLO-30 cells inside each outline (HTTP range reads)
     S->>S: USDA NRCS soil at a point well inside each field
     S->>S: USDA NASS normal yield for the fields' county
@@ -246,9 +247,9 @@ sequenceDiagram
 
 ---
 
-## Advanced Near-Real-Time Conditions
+## Field Conditions
 
-`fieldlive.js`, `fieldsat.js`, `fieldfire.js`, `POST /api/liveconditions`. The third view of the Simulation panel. It shows how fresh each source is, checks again every 15 minutes while open, and pins each warning to a numbered spot on a small map of the fields.
+Recent and near-real-time readings for the fields. `fieldlive.js`, `fieldsat.js`, `fieldfire.js`, `POST /api/liveconditions`. The third view of the Simulation panel. It shows how fresh each source is, checks again every 15 minutes while open, and pins each warning to a numbered spot on a small map of the fields.
 
 | What it shows | Source | How fresh |
 |---|---|---|
@@ -262,7 +263,7 @@ sequenceDiagram
 | Low spots where water gathers | Copernicus GLO-30 | Fixed |
 | Soil fertility: organic carbon, nitrogen, pH, CEC | ISRIC SoilGrids 250 m | Fixed |
 
-<p align="center"><img src="public/images/action-conditions.jpg" width="820" alt="Advanced near-real-time conditions: freshness of each source, weather, soil moisture, air quality, and numbered warnings on a map of the fields."></p>
+<p align="center"><img src="public/images/action-conditions.jpg" width="820" alt="Field Conditions: freshness of each source, weather, soil moisture, air quality, and numbered warnings on a map of the fields."></p>
 
 **Burned ground.** Two Sentinel-2 images of the same tile are compared. A pixel counts when the Normalized Burn Ratio `NBR = (B8A − B12) / (B8A + B12)` was at least 0.15 before, is below −0.10 now, dropped by at least 0.27 (dNBR, a threshold from forest-fire work), and the near-infrared is dark like char (below 0.17). Only scene-classification classes 4, 5 and 6 (vegetation, bare soil, water) count as clear, and pixels within 40 m of cloud, shadow, snow or no-data in either image are left out. Because bare soil after harvest can pass this test, every warning is then checked against NASA's fire detections: "confirmed by fire" when NASA saw fire there in the burn window, otherwise "possible burned ground or bare soil after harvest, check on the ground". Tested near Patiala, Punjab, in the stubble-burning season: four patches of about 6 to 8 acres, with NASA MODIS fire on 3 and 5 November 2026 ([evidence](docs/evidence/burn-check-nasa-2026-11-16.json)).
 
@@ -293,9 +294,9 @@ The bushel figure is labelled a **rough guide, not yet checked against real harv
 
 ---
 
-## The Ten Helpers: A Multi-Agent Pipeline
+## The Ten Helpers
 
-EcoShift is built as ten helpers, each with one job, that pass their results along. Six are plain code; four use Google Gemini, and code checks and limits everything they return.
+EcoShift has ten parts, each with one job; the page hands results from one to the next. They are not agents that talk to each other or decide on their own. Six are plain code; four use Google Gemini, and code limits the settings the AI can change.
 
 | # | Helper | Type | Job |
 |---|---|---|---|
@@ -326,16 +327,16 @@ flowchart LR
 Guardrails:
 
 - Gemini answers to a JSON schema and may only propose settings from a fixed list; the browser clamps out-of-range values and rejects anything else, and the crop model computes every number.
-- The prompts carry the validation facts, so the chat states the model's real accuracy rather than overclaiming.
+- The prompts carry the validation facts and tell the AI to say no more than those. A prompt cannot guarantee what an AI writes.
 - Per-visitor rate limits on every AI route (see [API Reference](#api-reference)).
 - Without a key, the rule chat, the model and every non-AI feature work the same; the farmer is told in plain words.
-- A published check of the chat rules: `simulator-source/verify/chat_rules.json` (35 farmer questions with their expected actions), run with the 216 other chat cases in `verify/qa2/chat_test.js`.
+- A published check of the chat rules: `simulator-source/verify/chat_rules.json` (35 farmer questions with their expected actions), run with the 229 other chat cases (264 in all) in `verify/qa2/chat_test.js`.
 
 ---
 
 ## Languages
 
-A language picker sits on the questionnaire's first screen and in the simulator's top bar: English, Spanish, Portuguese, French, Hindi, Chinese, Arabic, Swahili, Vietnamese, Ukrainian, or any other typed in. Every piece of screen text, chat answers and analysis included, is translated by Gemini through `POST /api/translate` in batches and kept in the farmer's browser, so each sentence is translated once (`simulator-source/src/i18n.js`). What the farmer types in the chat is put into English before the simulator reads it. Numbers, dates and the year strip are left as they are. Without a key the page stays in English and says so.
+A language picker sits on the questionnaire's first screen and in the simulator's top bar: English, Spanish, Portuguese, French, Hindi, Chinese, Arabic, Swahili, Vietnamese, Ukrainian, or any other typed in. The simulator's screen text, chat answers and analysis included, is translated by Gemini through `POST /api/translate` in batches and kept in the farmer's browser, so each sentence is translated once (`simulator-source/src/i18n.js`). What the farmer types in the chat is put into English before the simulator reads it. Numbers, dates, units (°C, bu, acres, $) and the year strip are left as they are. The Home, Project Details and About Us tabs are not translated, right-to-left layout is not done for Arabic, and no native speaker has checked the translations. Without a key the page stays in English and says so.
 
 ---
 
@@ -359,11 +360,11 @@ All routes are handled by `server.js` (and on Vercel by `api/index.js`, which pa
 | GET | `/api/outlook?` | 30-day outlook (Open-Meteo) | 60 |
 | POST | `/api/outlooknote` | Outlook Explainer note (Gemini) | 12 |
 | POST | `/api/chat` | Chat Assistant's Gemini path | 40 |
-| POST | `/api/simchat` | Simulation helper (Gemini) | 40 |
-| POST | `/api/brief` | A plain-language rotation brief from the farmer's answers and NASA climate (Gemini) | 8 |
+| POST | `/api/simchat` | Simulation helper (Gemini). No page calls it now | 40 |
+| POST | `/api/brief` | A plain-language rotation brief from the farmer's answers and NASA climate (Gemini). No page calls it now | 8 |
 | POST | `/api/translate` | Translator (Gemini) | 120 |
 | POST | `/api/fieldconditions` | Field import | 10 |
-| POST | `/api/liveconditions` | Advanced Near-Real-Time Conditions | 30 |
+| POST | `/api/liveconditions` | Field Conditions | 30 |
 | POST | `/api/fieldhealth` | Field Health | 10 |
 | GET | `/api/farmmap?lat=&lon=` | Draw a farm map for a spot | 20 |
 | POST | `/api/farmmap/upload` | Draw a farm map from an uploaded photo | 20 |
@@ -415,7 +416,7 @@ The simulator also opens as a plain file (`public/deepdive/index.html`) and work
 | `node verify/qa2/livemap_test.js dist/simulator.test.html outdir` | The near-real-time warnings map | all pass |
 | `python3 tools/validate.py` | Re-runs the leave-one-year-out yield check (about 2 minutes) | writes `data/validation.json` and the tables in VALIDATION.md |
 | `python3 tools/validate_counties.py` | The 14-county check, transfer and refit (2 to 5 minutes) | writes `data/validation_counties.json` and `public/images/validation-counties.svg` |
-| `sha256sum -c raw/HASHES.txt` | Every raw NASA, USDA, NOAA and Open-Meteo download | matches |
+| `(cd raw && sha256sum -c HASHES.txt)` | Every raw NASA, USDA, NOAA and Open-Meteo download (the paths in the list start inside `raw/`) | matches |
 
 The page tests use Playwright and run against `dist/simulator.test.html`. Build the simulator first:
 
@@ -449,7 +450,7 @@ README.md, LICENSE, package.json      "npm start" runs server.js; no dependencie
 server.js          the server: static files, every API route, Gemini helpers, rate limits
 farmfit.js         farm fitting (NASA POWER, NRCS, NASS), 30-day outlook, address lookup
 fieldgeo.js        field import: outlines, NASA POWER 44 seasons, GLO-30 terrain, soils, yields; COG reader
-fieldlive.js       Advanced Near-Real-Time Conditions: all sources, deadlines, warnings
+fieldlive.js       Field Conditions: all sources, deadlines, warnings
 fieldsat.js        Sentinel-2 search (Earth Search STAC) and pixel reading, burn test, weak zones
 fieldfire.js       NASA GIBS fire detections with a built-in PNG decoder
 fieldhealth.js     Field Health: the season series, indices, scores, causes and advice
@@ -485,9 +486,32 @@ simulator-source/
 
 ---
 
+## Privacy: What Leaves The Browser
+
+There is no account and no advertising. Answers and soil tests are saved in the browser. On the live site, some information is sent out:
+
+| What | Where it goes |
+|---|---|
+| Address you type | From the browser to Photon (OpenStreetMap). A street address also goes through the EcoShift server to the US Census geocoder |
+| "Use my precise location" | Coordinates go from the browser to Photon, to get a place name |
+| Farm location | The EcoShift server, which looks it up at NASA POWER, USDA, FCC, ISRIC SoilGrids, Open-Meteo, and USGS and EOX (farm map pictures) |
+| Land answers (drainage, tile, slope, soil test answer, limits, practices) | The EcoShift server, and Google Gemini for farm fitting when AI is on |
+| Imported field outlines | The EcoShift server, which uses their positions to look up weather, elevation, soil, county, yields, fire, satellite images and land cover |
+| Fields that were not imported, in Field Conditions | Stand-in squares around the soil points are sent the same way |
+| Soil test values, last crop, assumed planting date, irrigation | The EcoShift server, with the field health check |
+| Your own photo for the farm map | The EcoShift server, or the farm map server it forwards to. Where maps can be drawn, the picture is kept as a temporary file |
+| Chat questions the built-in rules cannot answer | The EcoShift server and Google Gemini, with recent messages, farm name, place and coordinates, field details, settings, results and notes from your answers |
+| Next 30 Days note | Warnings, harvest estimates and place name go to the server and Google Gemini |
+| Translation | Screen text, which can include farm details and chat, and what you type in the chat, go to the server and Google Gemini |
+| Page fonts | The browser loads them from Google Fonts |
+
+The server also keeps temporary copies of public lookups and satellite readings.
+
+---
+
 ## Credits And Licenses
 
-- **NASA POWER**, NASA Langley Research Center (MERRA-2 from NASA GMAO, CERES SYN1deg): daily weather and soil wetness. https://power.larc.nasa.gov/
+- **NASA POWER**, NASA Langley Research Center (MERRA-2 from NASA GMAO; NASA SRB and CERES SYN1deg sunlight, none before 1984): daily weather and soil wetness. https://power.larc.nasa.gov/
 - **NASA GIBS**, NASA EOSDIS: MODIS Terra NDVI and VIIRS / MODIS thermal anomalies.
 - **Copernicus Sentinel-2** (contains modified Copernicus Sentinel data 2025-2026), read through Element 84 Earth Search on AWS; **Copernicus DEM GLO-30**; **ESA WorldCover 2021** (CC BY 4.0).
 - **ECMWF**, **Copernicus ERA5 / ERA5-Land** and **CAMS** through **Open-Meteo** (CC BY 4.0).

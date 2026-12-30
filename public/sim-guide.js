@@ -2,10 +2,10 @@
 // Order on the site: the farm questionnaire, then this guide, then the simulation.
 // The guide opens by itself when the farmer finishes the questionnaire, once per visit,
 // and also from the "How To Use This Page" button in the simulator's top bar.
-// It walks through every part of the simulator, one at a time, in plain language (about 20 steps, 3 minutes):
+// It walks through every part of the simulator, one at a time, in plain language (10 steps):
 //  your farm and language, Run, importing your real field outlines (the Import Field button in the Simulation panel), the Weather /
 //  Crops / Prices & Costs settings bar, the field picture and Play bar, the three views (Simulation, Farm Map with "Use my own photo",
-//  Advanced Near-Real-Time Conditions), the results and season strip, the chat, the Next 30 Days panel, and the
+//  Field Conditions), the results and season strip, the chat, the Next 30 Days panel, and the
 //  Make A Box Bigger button.
 //
 // Built for farmers who are older or have a disability:
@@ -55,7 +55,7 @@
     runT: "Run The Simulation",
     run: "Press Run Simulation after you change something. A dot on the button means your changes are waiting to run.",
     resultsT: "Read Your Results",
-    results: "Start with the result for the whole farm and the harvest bars for each field. Open See Details for all 44 seasons, costs, insurance, sources and model limits. Under More, choose Expand Results And Chat for more room to read.",
+    results: "Start with the result for the whole farm and the harvest bars for each field. Open See Details for all 44 seasons, sources and model limits, plus costs and insurance for Iowa counties. Under More, choose Expand Results And Chat for more room to read.",
     chatT: "Ask In Your Own Words",
     chat: "Open Chat next to Results. Type a question like What if 2012 happens again? and press Send. Your conversation stays here when you switch back to Results.",
     tabsT: "See More Of Your Farm",

@@ -12,7 +12,7 @@ Team: Shaurya and Arnav (Emerald High School), Ghrini (Dougherty Valley High Sch
 2. Data Ingestion
 3. Geospatial Analysis And Satellite Integration
 4. Crop Simulation
-5. Multi-Agent Architecture
+5. The Ten Helpers
 6. AI Integration And Safeguards
 7. Frontend And Backend
 8. Automated Testing
@@ -71,7 +71,7 @@ Rules that run through the whole design:
 ## 2. Data Ingestion
 
 - **Built-in counties.** `simulator-source/tools/build_data.py` and `build_sites.py` (Python standard library only) turn raw downloads into the generated `climate.js` and `sites.js` for 14 counties. Rebuilding from the saved raw files reproduces `sites.js` exactly (checked 15 November 2026, `DATA_NOTES.md`). Every download has a URL and hash.
-- **Imported fields.** `fieldgeo.js` takes GeoJSON or KML outlines, cleans the rings, finds the geodesic area and an interior point, then in parallel fetches 44 seasons of NASA POWER weather (cached 30 days), Copernicus GLO-30 terrain, USDA NRCS soil and USDA NASS county yields. It builds a farm that the simulator runs exactly like a built-in county.
+- **Imported fields.** `fieldgeo.js` takes GeoJSON or KML outlines, cleans the rings, finds the geodesic area and an interior point, then in parallel fetches 44 seasons of NASA POWER weather (one series for the farm, cached 30 days), Copernicus GLO-30 terrain, USDA NRCS soil and USDA NASS county yields. It builds a farm that the simulator runs exactly like a built-in county.
 - **Fallbacks.** If NASA POWER does not answer, the server uses Copernicus ERA5 through Open-Meteo and says so on the page.
 - **Validation data.** `tools/validate_fetch_nass.py` pulls NASS yields and stores the query URL and a hash for each raw CSV. We checked values by hand against published figures (for example 2012 = 137 and 2011 = 172 bu/acre).
 - **Caching.** The 30-day outlook and 44-season downloads are cached on disk (`os.tmpdir()`), so a cold import takes about 30 seconds and a warm one a few seconds.
@@ -88,9 +88,9 @@ Rules that run through the whole design:
 
 `simulator-source/src/engine.js` replays one season through each field day by day: a FAO-56 two-layer soil-water balance, FAO-56 Penman-Monteith ET0, growing-degree-day stages, a planting rule, frost, rotation and cover-crop effects, and a yield formula where only the weather-stress part is compressed by a fitted exponent. Three weather exponents are fitted per crop by leave-one-year-out against USDA NASS Iowa yields. Full detail in [`technical-report.md`](technical-report.md), sections 5 to 7.
 
-## 5. Multi-Agent Architecture
+## 5. The Ten Helpers
 
-EcoShift is ten helpers, each with one job, that pass results along. Six are plain code and four use Gemini. Code checks and limits everything the AI returns.
+EcoShift has ten parts, each with one job; the page hands results from one to the next. They are not agents that decide on their own. Six are plain code and four use Gemini. Code limits the settings the AI can change.
 
 | # | Helper | Type |
 |---|---|---|
@@ -122,7 +122,7 @@ flowchart LR
 
 - Gemini answers to a JSON schema and may only propose settings from a fixed list. The browser clamps out-of-range values and rejects anything else. The crop model computes every number.
 - The Farm-Fit Helper can only make small, capped changes (soil water-holding -15% to +10%, normal harvest +/-10%).
-- The prompts carry the validation facts, so the chat states the model's real accuracy.
+- The prompts carry the validation facts and tell the AI to say no more than those. A prompt cannot guarantee what an AI writes.
 - Under every answer, "How This Answer Was Made" lists which helpers ran, so the farmer can see what was code and what was AI.
 - Per-visitor rate limits on every AI route and a shared total of 600 calls per 10 minutes.
 - With no key, the rule chat, the model and all non-AI features work the same.
@@ -130,7 +130,7 @@ flowchart LR
 
 ## 7. Frontend And Backend
 
-- **Frontend.** `public/` holds the four-tab site (Home, Project Details, Simulation, About Us). The simulator is one self-contained HTML file built from `simulator-source/src/` by `build.py`, so it can also open from a file and works offline on the built-in counties. It has a guided 16-step tutorial with large text, keyboard controls, screen-reader support and an optional voice, a questionnaire, a phone layout and translation into the farmer's language.
+- **Frontend.** `public/` holds the four-tab site (Home, Project Details, Simulation, About Us). The simulator is one self-contained HTML file built from `simulator-source/src/` by `build.py`, so it can also open from a file and works offline on the built-in counties. It has a guided 10-step tutorial with large text, keyboard controls, screen-reader support and an optional voice, a questionnaire, a phone layout and translation into the farmer's language.
 - **Backend.** `server.js` (about 720 lines) handles static files, every API route, rate limits, body-size caps and Gemini calls. `farmfit.js`, `fieldgeo.js`, `fieldlive.js`, `fieldsat.js`, `fieldfire.js`, `fieldhealth.js`, `chatai.js` and `farmmap.js` hold the data work. No npm dependencies: only Node 18 or newer.
 - **Routes.** 15 API routes listed in the README's API Reference.
 
@@ -143,7 +143,7 @@ flowchart LR
 | `node verify/qa2/setup_test.js dist/simulator.test.html` | Questionnaire, example farm, saved answers, phone layout | all pass |
 | `node verify/qa2/realmap_test.js` and `livemap_test.js` | The farm map view and the near-real-time warnings map | all pass |
 | `python3 tools/validate.py` | Re-runs the leave-one-year-out yield check (about 2 minutes) | writes `data/validation.json` |
-| `sha256sum -c raw/HASHES.txt` | Every raw download | matches |
+| `(cd raw && sha256sum -c HASHES.txt)` | Every raw download | matches |
 
 Beyond tests, the live checks are saved as evidence (`docs/evidence/`): the Iowa field health response and the Patiala burn check, each from 16 November 2026.
 
@@ -178,7 +178,7 @@ A live conditions request touches about ten outside services, and any one can ha
 
 ### 10.5 Keeping AI out of the numbers
 
-A chat that can say anything can also say wrong numbers. We split the system so the AI cannot calculate. Gemini returns JSON that must fit a schema, chooses only from a fixed list of settings, and the browser clamps or rejects what it returns. The crop model then computes the result. The prompts also carry the real validation numbers, so the AI states the honest accuracy. Under each answer, a trace shows which helpers ran. Checked by 264 chat cases.
+A chat that can say anything can also say wrong numbers. We split the system so the crop model, not the AI, computes the results. Gemini returns JSON that must fit a schema, chooses only from a fixed list of settings, and the browser clamps or rejects what it returns. The crop model then computes the result. The prompts also carry the real validation numbers, though a prompt cannot guarantee what an AI writes. Under each answer, a trace shows which helpers ran. Checked by 264 chat cases.
 
 ### 10.6 Leave-one-year-out validation
 

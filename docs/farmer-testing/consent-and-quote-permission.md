@@ -18,7 +18,7 @@
 
 **Your choices.** Taking part is voluntary. You can skip any question, stop at any time, and ask us to delete your notes and recording afterwards. You can ask this by contacting the teacher listed below. You do not need to give a reason.
 
-**Privacy.** We will label your notes with a code (such as P3), not your name. We will keep the list that links names to codes private and delete it after the project ends. We will not collect your address or the location of your fields unless you choose to import a field, and we will not publish field outlines.
+**Privacy.** We will label your notes with a code (such as P3), not your name. We will keep the list that links names to codes private and delete it after the project ends. Our notes will not include your address or field locations, and we will not publish field outlines. The website itself does send information out: if you type an address or use your location, the location goes to the EcoShift server and outside map and data services. Field outlines you import, soil test values, photos you add and chat questions are also sent out, and some go to Google Gemini. The Project Details page lists this under Farm Privacy. You can use the example farm instead, so you do not have to give your location.
 
 **Contacts.**
 - Student team: ______________________________ (an email set up with a teacher or parent)

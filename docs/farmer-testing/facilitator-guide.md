@@ -55,7 +55,7 @@ The button names below come from the README of the live site at the time of writ
 
 - **Starting state:** The live site home page, nothing open.
 - **Say:** "Imagine you want to look at one of your own fields. Please bring a field into the tool so it is ready to use."
-- **If the participant has no field file:** Say "There is a sample field you can use if you like." Do not say where it is. (The Simulation tab has an "Import your real field" box at the top with an Iowa sample and a California sample button. A GeoJSON or KML file also works.)
+- **If the participant has no field file:** Say "There is a sample field you can use if you like." Do not say where it is. (In the Simulation tab, open More, then Import Field. It has an Iowa sample and a California sample button. A GeoJSON or KML file also works.)
 - **Success criteria:** A field outline appears in the simulation, and the participant can say what the tool now knows about the field (for example its weather, soil or slope).
 - **Time limit:** 5 minutes.
 - **Observe:** Where do they look first? Do they find the Simulation tab and the Import Field button? Do they understand what a field outline file is? Do they use the sample or their own? Do they notice the wait (about 30 seconds on a cold start)? Do they understand any message shown?
@@ -83,9 +83,9 @@ The button names below come from the README of the live site at the time of writ
 
 - **Starting state:** The simulation with a plan showing.
 - **Say:** "Please find out how your plan would have done in a bad drought year, and tell me what you learn."
-- **Success criteria:** The participant brings up a drought season (for example by typing a what-if about 2012 in the chat, or by choosing a season in the controls or the 44-season strip), states the result for a field in that season, and says whether it was worse than a typical season. They do not need to know in advance that 2012 was a drought.
+- **Success criteria:** The participant brings up a drought season (for example by typing a what-if about 2012 in the chat, or by choosing a season in the controls or in the 44 years under See Details, then See All 44 Years), states the result for a field in that season, and says whether it was worse than a typical season. They do not need to know in advance that 2012 was a drought.
 - **Time limit:** 5 minutes.
-- **Observe:** Do they use the chat, the controls or the strip? Do they trust the chat? Do they read the "How This Answer Was Made" list under chat answers? Do they ask whether that drought was really like this on their farm?
+- **Observe:** Do they use the chat, the controls or the 44-year view? Do they trust the chat? Do they read the "How This Answer Was Made" list under chat answers? Do they ask whether that drought was really like this on their farm?
 - **Follow-up:** "Does this match what you remember about a bad year? What is different?" "Would you use a past year like this to plan? Why or why not?"
 
 ### Task 5: Interpret the financial results
