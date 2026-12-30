@@ -14,17 +14,17 @@ LAT=np.arange(-89.75,90,.5); LON=np.arange(-179.75,180,.5)
 key=lambda i,j:f"{LAT[i]:.2f},{LON[j]:.2f}"
 def dump(name,obj):
     json.dump(obj,open(O+name,"w"),separators=(",",":"),allow_nan=False)
-G={"maize":25078533,"rice":25078582,"maize_second":25078662,"rice_second":25078720,"winter_wheat":25078781,"spring_wheat":25078862,"soybean":24986356}
+# folders in the PANGAEA zip; rice and maize use the main-season folder
+G={"maize":"maize_major","rice":"rice_major","maize_second":"maize_second","rice_second":"rice_second","winter_wheat":"wheat_winter","spring_wheat":"wheat_spring","soybean":"soybean"}
 mask=np.zeros((360,720),bool)
 cubes={}
-for c,i in G.items():
-    if not os.path.isdir(f"{R}gdhy/{i}"): continue
-    cubes[c]=np.stack([grid(f"{R}gdhy/{i}/yield_{y}.nc","var") for y in Y])
+for c,d in G.items():
+    cubes[c]=np.stack([grid(f"{R}gdhy_pangaea/{d}/yield_{y}.nc4","var") for y in Y])
 for c,a in cubes.items():
     have=~np.all(np.isnan(a),axis=0); mask|=have
     cells={key(i,j):[None if np.isnan(v) else round(float(v),2) for v in a[:,i,j]] for i,j in zip(*np.nonzero(have))}
     dump(f"gdhy_{c}.json",{"crop":c,"unit":"t/ha","years":[1981,2016],"cell_deg":0.5,"key":"lat,lon of cell centre",
-        "source":f"GDHY v1.2+v1.3 (Iizumi & Sakai 2020), third-party netCDF copy https://zenodo.org/records/{G[c]} ; original https://doi.org/10.1594/PANGAEA.909132","license":"CC BY 4.0","cells":cells})
+        "source":f"GDHY v1.2+v1.3 aligned version (Iizumi & Sakai 2020), folder {G[c]}, https://doi.org/10.1594/PANGAEA.909132","license":"CC BY 4.0","cells":cells})
     print("gdhy",c,len(cells))
 np.save(R+"mask.npy",mask); print("mask cells",int(mask.sum()))
 C={"spring_wheat":["swh"],"winter_wheat":["wwh"],"maize":["mai"],"rice":["ri1","ri2"],"sorghum":["sor"],"millet":["mil"],"barley":["bar"],"soybean":["soy"],

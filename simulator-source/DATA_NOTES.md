@@ -97,3 +97,87 @@ Built by `python3 tools/build_sites.py` (standard library only; reuses the funct
   - Iowa Nutrient Reduction Strategy, Iowa State University science assessment (cereal rye cover crops and nitrate loss in drainage water): https://www.nutrientstrategy.iastate.edu/
   - USDA NRCS, Soil Health (cover crops, residue, rotation, erosion): https://www.nrcs.usda.gov/conservation-basics/natural-resource-concerns/soil/soil-health
   - ISRIC SoilGrids 250 m: https://soilgrids.org/ ; USDA NRCS Soil Data Access: https://sdmdataaccess.nrcs.usda.gov/
+
+## Global Data
+
+Files are in `data/global/`. The scripts that build them are in `tools/global/`. All checksums are SHA-256. Downloads and checks were made on 30 December 2026. The app does not read these files yet.
+
+### Before using any of it
+- **Calendars are gap-filled.** A planting date in a cell does not mean the crop is grown there.
+- **Calendars cover only the cells where GDHY has a yield** for at least one crop (22,008 cells of 0.5 degrees). A farm outside them has no calendar in these files. There is no calendar here for chickpea, lentil, oats or rye.
+- **GDHY is an estimate, not a field measurement.** It combines satellite vegetation data with national statistics from FAO. It ends in 2016, and many cells are empty in 1981 and 2016. Its harvested areas are fixed at the year 2000 pattern. Do not present a cell value as a farm's or a district's measured yield.
+- **FAOSTAT prices are national farm-gate averages** for a year. They are not the price a farmer will get at a local market, and not today's price.
+- **FAOSTAT yields are national averages.** Each row carries FAO's flag: A official, E estimated, I imputed, X from another organisation.
+- **Rotation effects are averages from field trials.** Use only rows marked `verified=yes`. None of them predicts the result on one farm.
+
+### Datasets
+
+**GDHY gridded yields** (`gdhy_*.json.gz`)
+- Iizumi and Sakai, Global dataset of historical yields, v1.2 and v1.3 aligned version. https://doi.org/10.1594/PANGAEA.909132
+- File: https://store.pangaea.de/Publications/IizumiT_2019/gdhy_v1.2_v1.3_20190128.zip , SHA-256 `731d03171ff9a5afb4837f51d6941fb58085ee69c62e767810e9395756648c76`
+- License CC BY 4.0. 0.5 degree cells, 1981 to 2016, t/ha. Maize and rice (main and second season), wheat (winter and spring), soybean.
+- Processing (`fetch.py`, `build.py`): longitude turned to -180..180, values rounded to 2 decimals, cells with no value in any year left out. Maize and rice use the zip's `maize_major` and `rice_major` folders. The zip also has `maize`, `rice` and `wheat` folders that differ from these; we do not use them.
+- Check: an earlier build used third-party netCDF copies on Zenodo (records 25078533, 25078582, 25078662, 25078720, 25078781, 25078862, 24986356). Compared with the original, every cell and year was identical (largest difference 0, same empty cells). The files here are now built from the original.
+  - `fdf052508617fac9a0054ef1dfac55a5704a9843393c249567aa196d27a5809d` gdhy_maize.json.gz
+  - `477327c375ce42366901e9f432929e1afc4014c6c57ecfd9e82a2bcd724a6492` gdhy_maize_second.json.gz
+  - `3b4b2a383d2ff61f97eedc8d5c2bdb7ff12ca27117ae784fc32be7ebf2b5b6c0` gdhy_rice.json.gz
+  - `cfb8cc0aa3e45e3b521a80a77398fc15cfb95f8548e902abc7fe46bf214735b5` gdhy_rice_second.json.gz
+  - `127422b38193044e0fd3f2435e523bc77de498627442ceac4333e04f1efb15bd` gdhy_soybean.json.gz
+  - `c495fc64fd29f1d5ccce40cd680d75dcdc62cd74649487c8af73f6f2dd1bc018` gdhy_spring_wheat.json.gz
+  - `6e89cd6273023211263942fc875964d1c3f4a362955f84246f29228eb6bcb4d1` gdhy_winter_wheat.json.gz
+
+**GGCMI Phase 3 crop calendar** (`calendar_*.json.gz`)
+- Jaegermeyr et al. 2021, version 1.01. https://doi.org/10.5281/zenodo.5062513 , license CC BY 4.0.
+- 0.5 degree cells. A typical planting and maturity day of year, rainfed and irrigated; it is not a yearly series.
+- Processing (`build.py`): day numbers rounded, kept only for the GDHY cells. The downloaded netCDF files matched the MD5 sums in the Zenodo record.
+  - `d2c4af6142bc5e844bb1a0fb5ed68f0fc49204566f52bce01226065f69b62176` calendar_barley.json.gz
+  - `8444948f4d315f7a1e1bcba7fb4d56bf2dc44fce8f6f66d129a94fcac7e254b4` calendar_beans.json.gz
+  - `7d51dc9a294f353ebc764dba151d92300b7848648318e69a43e63bde5f24a031` calendar_cassava.json.gz
+  - `507ba58c687292de58995551822cbcfdaa30adaeac4d088f86a0ec2c849f0862` calendar_cotton.json.gz
+  - `c84d693275f0eb52a5f436a23502413fb93620abf210461c29fb662b255bdd47` calendar_groundnut.json.gz
+  - `4cca814e44b9ba440979022874028ae65c380dc1758a7a25a4316b210bc41a13` calendar_maize.json.gz
+  - `551afa09492a56b971c8f21f8fd29e31efd19fc37d6b6d03b38973f6554f598c` calendar_millet.json.gz
+  - `1484857efcde745354bc53854eb9dde61959d129df53317d5df825a25225d9a6` calendar_peas.json.gz
+  - `a100d8a98b8c1d814d7f6ad9a265884b6cdc517960e371f75231719b5f1c059d` calendar_potato.json.gz
+  - `ec3a27bc72e4fa12c485b1716cccea17fa199aeb051aa6295672e6cdbad2d12b` calendar_rapeseed.json.gz
+  - `2dca2f1ac5ffc9bef627b7da1a2e0ad30a8d7e92773c0ad9042cf1f62b68e4a1` calendar_rice.json.gz
+  - `0bad9ff6b892feeec6b5e9cf10f34f67a8c1787abc7daf1939135f59da220c61` calendar_sorghum.json.gz
+  - `64ec17a3ffac3c6400de92c4d71f2f02c74add178ef3c9768108f4da9666f013` calendar_soybean.json.gz
+  - `a5713764d9cc333ad8eb311097cb21f8bd6d65558fadc21438798ee7b2e308a3` calendar_spring_wheat.json.gz
+  - `40eebda0b77a9a6c9ca6efdf25822092d1a8a74c9f051abb593d0c2f968fbee5` calendar_sugarcane.json.gz
+  - `ec7cd4aab860347669286ceaf206f7c98ae72f6954eb7eb3850aac33bde1c065` calendar_sunflower.json.gz
+  - `dd48228560634d078d4ebcc2f07c62cc3cf51eeb49445be855c44ecd8a693dff` calendar_winter_wheat.json.gz
+
+**FAO-56 crop tables** (`fao56_crops.csv`)
+- Allen et al. 1998, FAO Irrigation and Drainage Paper 56, tables 11, 12, 22 and 24. https://www.fao.org/4/x0490e/x0490e0b.htm and https://www.fao.org/4/x0490e/x0490e0e.htm
+- License: the paper is an FAO publication from 1998. We have not checked its reuse terms (unverified).
+- No grid and no years: general crop values. Processing (`fao56.py`): read from the HTML tables.
+  - `1b2baa9db9202a27f9d23d58aba1611fb6b322c5b49a4e29f15d58f4076b752e` fao56_crops.csv
+
+**FAOSTAT yields and prices** (`fao_country_yield.csv.gz`, `fao_country_price.csv.gz`, `fao_missing.csv.gz`)
+- FAO. FAOSTAT, licence CC BY 4.0 (https://www.fao.org/contact-us/terms/db-terms-of-use/en/). Accessed 30 December 2026.
+- Bulk files from https://bulks-faostat.fao.org/production/ :
+  - Production_Crops_Livestock_E_All_Data_(Normalized).zip (updated 31 December 2025), `c5835418c18f9322e7decbd6800f93a216eaae3cdfa31acb08f0518c0c6d6853`
+  - Prices_E_All_Data_(Normalized).zip (updated 9 October 2026), `327f70a2230032d3966d6e9583ec5caf0e9416aa9fd91b444e02f6b8665c984d`
+  - Exchange_rate_E_All_Data_(Normalized).zip (updated 16 September 2026), used only to find currency codes
+- Country level. Yields 2010 to 2024 (t/ha, converted from kg/ha). Prices 2015 to 2024, annual, USD and local currency per tonne.
+- Processing (`fao.py`): regions and groups dropped; the "China" total dropped in favour of mainland, Hong Kong, Macao and Taiwan; "Sudan (former)" dropped. FAOSTAT's area files give UN M49 numbers, which we turned into ISO3 with the ISO 3166-1 table of the `iso-codes` package.
+- Currency: the price file does not name the currency. A code is filled in when an official exchange rate for that country and year turns the local price into the USD price within 2% (`currency_confirmed=yes`). If there is no USD price, the code comes from the exchange rate file and is marked `no`. If the two prices do not fit any official rate, the code is left empty.
+- Items: "Rice" is paddy rice. Beans, peas, chickpea and lentil are the dry crops. Cotton is seed cotton, unginned.
+- `fao_missing.csv.gz` lists every country and crop pair with no yield or no price (among countries that have any).
+  - `90831800ba479b30561eb35f25cf5dcfd9d6d3b922472479b6b8669aec6e31bc` fao_country_yield.csv.gz
+  - `47c3d0e1b607da2b61a7131b43a8e6c83e218d1e2dad55999c747b4b7887a8ca` fao_country_price.csv.gz
+  - `70624e86d228d5d319238dcd76ed91f67772bf747e9c0ab074434d5be4ac88d7` fao_missing.csv.gz
+
+**Rotation effects** (`rotation_effects.csv`, written by `rotation.py`)
+- Read in full text and marked `yes`: Zhao et al. 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC9395539/ ; Mudare et al. 2025, https://pmc.ncbi.nlm.nih.gov/articles/PMC12572145/ . The two compare against different things: Zhao against a non-legume crop before, Mudare against the same crop before.
+- Marked `no`, because the paper could not be opened: Angus et al. 2015, Cernay et al. 2018, Seifert et al. 2017.
+- No standard errors or per-row sample sizes were found in the text for most rows, so `se` and most of `n` are empty.
+  - `bd3089aff102a3881eea7acde153931d6f9b9838071b55ace366de60afb7c1d4` rotation_effects.csv
+
+**Country codes** (`iso_country_codes.csv`)
+- ISO 3166-1 two-letter and three-letter codes, from the Debian `iso-codes` package 4.16.0 (LGPL-2.1-or-later).
+  - `761aca560dbb083c6e81a8c999c0940dc8af71290226f17db679ad237c397b9d` iso_country_codes.csv
+
+### Finding a farm's country
+Photon (`https://photon.komoot.io/reverse?lat=..&lon=..`) returns a two-letter `countrycode`; turn it into ISO3 with `iso_country_codes.csv`. Checked on 30 December 2026 for France, India, Kenya, Brazil and Australia: all correct. A remote point in the Australian outback returned nothing until `&radius=500` (km) was added. If it still returns nothing, ask the farmer to pick the country. The data is from OpenStreetMap, which requires attribution.
