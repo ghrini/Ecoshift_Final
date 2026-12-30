@@ -1,0 +1,119 @@
+crop,table,fao_row,group,init_days,dev_days,mid_days,late_days,total_days,plant_date,region,kc_ini,kc_ini_source,kc_mid,kc_end,max_height_m,root_depth_m,depletion_p,ky,footnote_refs,note,footnote_text,source_url
+barley,11,Barley/Oats/Wheat,i. Cereals,15,25,50,30,120,November,Central India,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,11,Barley/Oats/Wheat,i. Cereals,20,25,60,30,135,March/Apr,35-45 °L,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,11,Barley/Oats/Wheat,i. Cereals,15,30,65,40,150,July,East Africa,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,11,Barley/Oats/Wheat,i. Cereals,40,30,40,20,130,Apr,,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,11,Barley/Oats/Wheat,i. Cereals,40,60,60,40,200,Nov,,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,11,Barley/Oats/Wheat,i. Cereals,20,50,60,30,160,Dec,"Calif. Desert, USA",,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,12,Barley,i. Cereals,,,,,,,,0.3,group default,1.15,0.25,1,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+barley,22,Barley,i. Cereals,,,,,,,,,,,,,1.0-1.5,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+beans,11,Beans (dry),e. Legumes (Leguminosae),20,30,40,20,110,May/June,Continental Climates,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+beans,11,Beans (dry),e. Legumes (Leguminosae),15,25,35,20,95,June,"Pakistan, Calif.",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+beans,11,Beans (dry),e. Legumes (Leguminosae),25,25,30,20,100,June,"Idaho, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+beans,12,"Beans, dry and Pulses",e. Legumes (Leguminosae),,,,,,,,0.4,crop row,1.15,0.35,0.4,,,,2,,"2: Beans, Peas, Legumes, Tomatoes, Peppers and Cucumbers are sometimes grown on stalks reaching 1.5 to 2 meters in height. In such cases, increased K c values need to be taken. For green beans, peppers and cucumbers, 1.15 can be taken, and for tomatoes, dry beans and peas, 1.20. Under these conditions h should be increased also.",https://www.fao.org/4/x0490e/x0490e0b.htm
+beans,22,"Beans, dry and Pulses",e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-0.9,0.45,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+beans,"24 (Ky, FAO I&D Paper 33)",Beans,,,,,,,,,,,,,,,,1.15,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+cassava,11,Cassava: year 1,d. Roots and Tubers,20,40,90,60,210,Rainy,Tropical regions,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cassava,11,Cassava: year 2,d. Roots and Tubers,150,40,110,60,360,season,,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cassava,12,Cassava - year 1,d. Roots and Tubers,,,,,,,,0.3,crop row,0.80,0.30,1.0,,,,3,,3: The midseason values for cassava assume non-stressed conditions during or following the rainy season. The K c end values account for dormancy during the dry season.,https://www.fao.org/4/x0490e/x0490e0b.htm
+cassava,12,Cassava - year 2,d. Roots and Tubers,,,,,,,,0.3,crop row,1.10,0.50,1.5,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cassava,22,Cassava - year 1,d. Roots and Tubers,,,,,,,,,,,,,0.5-0.8,0.35,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+cassava,22,Cassava - year 2,d. Roots and Tubers,,,,,,,,,,,,,0.7-1.0,0.40,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+chickpea,12,Chick pea,e. Legumes (Leguminosae),,,,,,,,0.4,group default,1.00,0.35,0.4,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+chickpea,12,Grabanzo,e. Legumes (Leguminosae),,,,,,,,0.4,crop row,1.15,0.35,0.8,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+chickpea,22,Chick pea,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-1.0,0.50,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+chickpea,22,Grabanzo,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-1.0,0.45,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+cotton,11,Cotton,g. Fibre Crops,30,50,60,55,195,Mar-May,Egypt; Pakistan; Calif.,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cotton,11,Cotton,g. Fibre Crops,45,90,45,45,225,Mar,"Calif. Desert, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cotton,11,Cotton,g. Fibre Crops,30,50,60,55,195,Sept,Yemen,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cotton,11,Cotton,g. Fibre Crops,30,50,55,45,180,April,Texas,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cotton,12,Cotton,g. Fibre Crops,,,,,,,,0.35,group default,1.15-1.20,0.70-0.50,1.2-1.5,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+cotton,22,Cotton,g. Fibre Crops,,,,,,,,,,,,,1.0-1.7,0.65,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+cotton,"24 (Ky, FAO I&D Paper 33)",Cotton,,,,,,,,,,,,,,,,0.85,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+groundnut,11,Groundnut,e. Legumes (Leguminosae),25,35,45,25,130,Dry,West Africa,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+groundnut,11,Groundnut,e. Legumes (Leguminosae),35,35,35,35,140,season,High Latitudes,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+groundnut,11,Groundnut,e. Legumes (Leguminosae),35,45,35,25,140,May May/June,Mediterranean,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+groundnut,12,Groundnut (Peanut),e. Legumes (Leguminosae),,,,,,,,0.4,group default,1.15,0.60,0.4,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+groundnut,22,Groundnut (Peanut),e. Legumes (Leguminosae),,,,,,,,,,,,,0.5-1.0,0.50,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+groundnut,"24 (Ky, FAO I&D Paper 33)",Groundnet,,,,,,,,,,,,,,,,0.70,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+lentil,11,Lentil,e. Legumes (Leguminosae),20,30,60,40,150,April,Europe,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+lentil,11,Lentil,e. Legumes (Leguminosae),25,35,70,40,170,Oct/Nov,Arid Region,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+lentil,12,Lentil,e. Legumes (Leguminosae),,,,,,,,0.4,group default,1.10,0.30,0.5,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+lentil,22,Lentil,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-0.8,0.50,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+maize,11,Maize (grain),i. Cereals,30,50,60,40,180,April,East Africa (alt.),,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,11,Maize (grain),i. Cereals,25,40,45,30,140,Dec/Jan,Arid Climate,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,11,Maize (grain),i. Cereals,20,35,40,30,125,June,Nigeria (humid),,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,11,Maize (grain),i. Cereals,20,35,40,30,125,October,"India (dry, cool)",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,11,Maize (grain),i. Cereals,30,40,50,30,150,April,"Spain (spr, sum.); Calif.",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,11,Maize (grain),i. Cereals,30,40,50,50,170,April,"Idaho, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,12,"Maize, Field (grain) (field corn)",i. Cereals,,,,,,,,0.3,group default,1.20,0.60-0.35,2,,,,11,,"11: The first K c end value is for harvest at high grain moisture. The second K c end value is for harvest after complete field drying of the grain (to about 18% moisture, wet mass basis).",https://www.fao.org/4/x0490e/x0490e0b.htm
+maize,22,"Maize, Field (grain) (field corn)",i. Cereals,,,,,,,,,,,,,1.0-1.7,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+maize,"24 (Ky, FAO I&D Paper 33)",Maize,,,,,,,,,,,,,,,,1.25,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+millet,11,Millet,i. Cereals,15,25,40,25,105,June,Pakistan,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+millet,11,Millet,i. Cereals,20,30,55,35,140,April,Central USA,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+millet,12,Millet,i. Cereals,,,,,,,,0.3,group default,1.00,0.30,1.5,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+millet,22,Millet,i. Cereals,,,,,,,,,,,,,1.0-2.0,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+peas,11,Peas,e. Legumes (Leguminosae),15,25,35,15,90,May,Europe,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+peas,11,Peas,e. Legumes (Leguminosae),20,30,35,15,100,Mar/Apr,Mediterranean,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+peas,11,Peas,e. Legumes (Leguminosae),35,25,30,20,110,April,"Idaho, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+peas,12,Peas - Fresh,e. Legumes (Leguminosae),,,,,,,,0.5,crop row,1.15,1.10,0.5,,,,2,,"2: Beans, Peas, Legumes, Tomatoes, Peppers and Cucumbers are sometimes grown on stalks reaching 1.5 to 2 meters in height. In such cases, increased K c values need to be taken. For green beans, peppers and cucumbers, 1.15 can be taken, and for tomatoes, dry beans and peas, 1.20. Under these conditions h should be increased also.",https://www.fao.org/4/x0490e/x0490e0b.htm
+peas,12,Peas - Dry/Seed,e. Legumes (Leguminosae),,,,,,,,0.4,group default,1.15,0.30,0.5,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+peas,22,Peas - Fresh,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-1.0,0.35,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+peas,22,Peas - Dry/Seed,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-1.0,0.40,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+peas,"24 (Ky, FAO I&D Paper 33)",Peas,,,,,,,,,,,,,,,,1.15,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+potato,11,Potato,d. Roots and Tubers,25,30,30/45,30,115/130,Jan/Nov,(Semi) Arid Climate,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,11,Potato,d. Roots and Tubers,25,30,45,30,130,May,Continental Climate,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,11,Potato,d. Roots and Tubers,30,35,50,30,145,April,Europe,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,11,Potato,d. Roots and Tubers,45,30,70,20,165,Apr/May,"Idaho, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,11,Potato,d. Roots and Tubers,30,35,50,25,140,Dec,"Calif. Desert, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,12,Potato,d. Roots and Tubers,,,,,,,,0.5,group default,1.15,0.75,0.6,,,,4,,4: The K c end value for potatoes is about 0.40 for long season potatoes with vine kill.,https://www.fao.org/4/x0490e/x0490e0b.htm
+potato,22,Potato,d. Roots and Tubers,,,,,,,,,,,,,0.4-0.6,0.35,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+potato,"24 (Ky, FAO I&D Paper 33)",Potato,,,,,,,,,,,,,,,,1.1,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+rapeseed,12,"Rapeseed, Canola",h. Oil Crops,,,,,,,,0.35,group default,1.0-1.15,0.35,0.6,,,,9,,9: The lower values are for rainfed crops having less dense plant populations.,https://www.fao.org/4/x0490e/x0490e0b.htm
+rapeseed,22,"Rapeseed, Canola",h. Oil Crops,,,,,,,,,,,,,1.0-1.5,0.60,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+rice,11,Rice,i. Cereals,30,30,60,30,150,Dec; May,Tropics; Mediterranean,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+rice,11,Rice,i. Cereals,30,30.,80,40,180,May,Tropics,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+rice,12,Rice,i. Cereals,,,,,,,,1.05,crop row,1.20,0.90-0.60,1,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+rice,22,Rice,i. Cereals,,,,,,,,,,,,,0.5-1.0,0.20,,4,p is for ETc about 5 mm/day; rice value is a fraction of saturation,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sorghum,11,Sorghum,i. Cereals,20,35,40,30,130,May/June,"USA, Pakis., Med.",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sorghum,11,Sorghum,i. Cereals,20,35,45,30,140,Mar/April,Arid Region,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sorghum,12,Sorghum - grain,i. Cereals,,,,,,,,0.3,group default,1.00-1.10,0.55,1-2,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sorghum,12,Sorghum - sweet,i. Cereals,,,,,,,,0.3,group default,1.20,1.05,2-4,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sorghum,22,Sorghum - grain,i. Cereals,,,,,,,,,,,,,1.0-2.0,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sorghum,22,Sorghum - sweet,i. Cereals,,,,,,,,,,,,,1.0-2.0,0.50,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sorghum,"24 (Ky, FAO I&D Paper 33)",Sorghum,,,,,,,,,,,,,,,,0.9,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+soybean,11,Soybeans,e. Legumes (Leguminosae),15,15,40,15,85,Dec,Tropics,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+soybean,11,Soybeans,e. Legumes (Leguminosae),20,30/35,60,25,140,May,Central USA,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+soybean,11,Soybeans,e. Legumes (Leguminosae),20,25,75,30,150,June,Japan,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+soybean,12,Soybeans,e. Legumes (Leguminosae),,,,,,,,0.4,group default,1.15,0.50,0.5-1.0,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+soybean,22,Soybeans,e. Legumes (Leguminosae),,,,,,,,,,,,,0.6-1.3,0.50,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+soybean,"24 (Ky, FAO I&D Paper 33)",Soybean,,,,,,,,,,,,,,,,0.85,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,15,25,50,30,120,November,Central India,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,20,25,60,30,135,March/Apr,35-45 °L,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,15,30,65,40,150,July,East Africa,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,40,30,40,20,130,Apr,,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,40,60,60,40,200,Nov,,,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,11,Barley/Oats/Wheat,i. Cereals,20,50,60,30,160,Dec,"Calif. Desert, USA",,,,,,,,,,shared Barley/Oats/Wheat row,,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,12,Spring Wheat,i. Cereals,,,,,,,,0.3,group default,1.15,0.25-0.4,1,,,,10,,10: The higher value is for hand-harvested crops.,https://www.fao.org/4/x0490e/x0490e0b.htm
+spring_wheat,22,Spring Wheat,i. Cereals,,,,,,,,,,,,,1.0-1.5,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+spring_wheat,"24 (Ky, FAO I&D Paper 33)",Spring Wheat,,,,,,,,,,,,,,,,1.15,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sugarcane,11,"Sugarcane, virgin",k. Sugar Cane,35,60,190,120,405,,Low Latitudes,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,11,"Sugarcane, virgin",k. Sugar Cane,50,70,220,140,480,,Tropics,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,11,"Sugarcane, virgin",k. Sugar Cane,75,105,330,210,720,,"Hawaii, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,11,"Sugarcane, ratoon",k. Sugar Cane,25,70,135,50,280,,Low Latitudes,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,11,"Sugarcane, ratoon",k. Sugar Cane,30,50,180,60,320,,Tropics,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,11,"Sugarcane, ratoon",k. Sugar Cane,35,105,210,70,420,,"Hawaii, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,12,Sugar Cane,k. Sugar Cane,,,,,,,,0.40,crop row,1.25,0.75,3,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sugarcane,22,Sugar Cane,k. Sugar Cane,,,,,,,,,,,,,1.2-2.0,0.65,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sugarcane,"24 (Ky, FAO I&D Paper 33)",Sugarcane,,,,,,,,,,,,,,,,1.2,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sunflower,11,Sunflower,h. Oil Crops,25,35,45,25,130,April/May,Medit.; California,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+sunflower,12,Sunflower,h. Oil Crops,,,,,,,,0.35,group default,1.0-1.15,0.35,2.0,,,,9,,9: The lower values are for rainfed crops having less dense plant populations.,https://www.fao.org/4/x0490e/x0490e0b.htm
+sunflower,22,Sunflower,h. Oil Crops,,,,,,,,,,,,,0.8-1.5,0.45,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+sunflower,"24 (Ky, FAO I&D Paper 33)",Sunflower,,,,,,,,,,,,,,,,0.95,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
+winter_wheat,11,Winter Wheat,i. Cereals,20,60,70,30,180,December,"Calif., USA",,,,,,,,,2 2,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+winter_wheat,11,Winter Wheat,i. Cereals,30,140,40,30,240,November,Mediterranean,,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+winter_wheat,11,Winter Wheat,i. Cereals,160,75,75,25,335,October,"Idaho, USA",,,,,,,,,,,,https://www.fao.org/4/x0490e/x0490e0b.htm
+winter_wheat,12,Winter Wheat - with frozen soils,i. Cereals,,,,,,,,0.4,crop row,1.15,0.25-0.4,1,,,,10,,10: The higher value is for hand-harvested crops.,https://www.fao.org/4/x0490e/x0490e0b.htm
+winter_wheat,12,Winter Wheat - with non-frozen soils,i. Cereals,,,,,,,,0.7,crop row,1.15,0.25-0.4,,,,,10,,10: The higher value is for hand-harvested crops.,https://www.fao.org/4/x0490e/x0490e0b.htm
+winter_wheat,22,Winter Wheat,i. Cereals,,,,,,,,,,,,,1.5-1.8,0.55,,,p is for ETc about 5 mm/day,,https://www.fao.org/4/x0490e/x0490e0e.htm
+winter_wheat,"24 (Ky, FAO I&D Paper 33)",Winter wheat,,,,,,,,,,,,,,,,1.05,,,,https://www.fao.org/4/x0490e/x0490e0e.htm
