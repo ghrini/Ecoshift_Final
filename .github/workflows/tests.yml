@@ -1,0 +1,45 @@
+name: Tests
+
+# Runs EcoShift's crop model, chat, questionnaire and map tests on every push and pull request.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: simulator-source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the test browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - name: Build the simulator
+        run: python3 build.py
+      - name: Server modules load
+        working-directory: .
+        run: node -e "require('./server.js'); require('./api/index.js'); console.log('ok')"
+      - name: Crop model tests
+        run: node --test tests/engine.test.js
+      - name: Chat tests
+        run: node verify/qa2/chat_test.js dist/simulator.test.html chat-report.md
+      - name: Questionnaire and layout tests
+        run: node verify/qa2/setup_test.js dist/simulator.test.html
+      - name: Farm map tests
+        run: node verify/qa2/realmap_test.js dist/simulator.test.html out-realmap
+      - name: Field conditions map tests
+        run: node verify/qa2/livemap_test.js dist/simulator.test.html out-livemap
+      - name: Worldwide farm tests
+        run: node verify/qa2/world_test.js dist/simulator.test.html
+      - name: The committed simulator page matches its sources
+        run: cmp dist/deep-dive.html ../public/deepdive/index.html
