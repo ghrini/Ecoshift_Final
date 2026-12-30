@@ -19,7 +19,7 @@
   var cache = {};
   function fin(fieldId, controls) {
     var key, r;
-    try { key = fieldId + '|' + JSON.stringify(controls); } catch (e) { key = null; }
+    try { key = fieldId + '|' + JSON.stringify(controls) + '|' + (FS.own ? FS.own.version : 0) + '|' + JSON.stringify(D.farm.fields.map(function (x) { return [x.id, x.acres, x.lastCrop]; })) + FS.engine.site().name; } catch (e) { key = null; }
     if (key && cache[key]) return cache[key];
     try { r = FS.engine && FS.engine.finance ? FS.engine.finance(fieldId, controls) : null; } catch (e) { console.error(e); r = null; }
     if (key && r) { var ks = Object.keys(cache); if (ks.length > 12) delete cache[ks[0]]; cache[key] = r; }
@@ -34,14 +34,16 @@
 
   // ---- the one compact line
   function lineText(f, it) {
-    var p = it.pct, t = 'usually ' + pc(p.median) + ' of a normal crop (worst ' + pc(p.worst) + ', best ' + pc(p.best) + ')';
+    var p = it.pct, t = 'usually ' + pc(p.median) + ' of a normal crop';
     if (!it.moneyHidden && moneyOk()) t += ', profit about ' + usd(it.net.mean) + ' ' + (metricU() ? 'a hectare' : 'an acre');
     return t;
   }
+  // the counts from the replayed seasons, after the typical year (compare.js)
+  function countsFor(fieldId, plan, controls) { var t = FS.advice ? FS.advice.counts(fieldId, plan, controls) : ''; return t ? '; ' + t : ''; }
   function cardLine(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
     if (!it) return '';
-    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per ' + areaU() + ' after all costs.">' + esc(lineText(f, it)) + badge(f, it) + '</div>';
+    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per ' + areaU() + ' after all costs.">' + esc(lineText(f, it) + countsFor(fieldId, plan, controls || S.get().controls)) + badge(f, it) + '</div>';
   }
   function cardMore(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
@@ -150,7 +152,7 @@
   function panelHtml(fieldId, controls, planId) {
     var f = fin(fieldId, controls); if (!f) return '';
     var plan = planId && itemOf(f, planId) ? planId : f.items[0].plan, it = itemOf(f, plan);
-    var h = '<div class="fs-fin"><p class="fs-fin-line"><b>' + esc(f.fieldName) + '</b> (' + esc(planName(plan).toLowerCase()) + '), over ' + f.nSeasons + ' past years: ' + esc(lineText(f, it)) + badge(f, it) + '</p>' + rangeBar(it.pct);
+    var h = '<div class="fs-fin"><p class="fs-fin-line"><b>' + esc(f.fieldName) + '</b> (' + esc(planName(plan).toLowerCase()) + '), over ' + f.nSeasons + ' past years: ' + esc(lineText(f, it) + countsFor(fieldId, plan, controls)) + badge(f, it) + '</p>' + rangeBar(it.pct);
     var pts = it.crop === 'soybean' ? f.err.soybean : f.err.corn;
     var rangeNote = '<p class="fs-fin-note">Typical model error for one season: about ' + Math.round(pts.points) + ' points of a normal crop' + (!it.moneyHidden && moneyOk() ? ' (about ' + usd(pts.dollars) + ' an acre)' : '') + '. Worst season ' + season(it.pct.worstYear) + ', best ' + season(it.pct.bestYear) + '.' + (!it.moneyHidden && moneyOk() ? ' Net return range: worst ' + usd(it.net.worst) + ', typical ' + usd(it.net.median) + ', best ' + usd(it.net.best) + ' an acre; a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.' : '') + '</p>';
     function det(id, title, body) { return '<details class="fs-fin-d" data-fin="' + id + '"' + (openMap[id] ? ' open' : '') + '><summary>' + title + '</summary><div class="fs-fin-body">' + body + '</div></details>'; }

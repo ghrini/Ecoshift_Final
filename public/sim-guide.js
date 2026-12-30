@@ -2,10 +2,10 @@
 // Order on the site: the farm questionnaire, then this guide, then the simulation.
 // The guide opens by itself when the farmer finishes the questionnaire, once per visit,
 // and also from the "How To Use This Page" button in the simulator's top bar.
-// It walks through every part of the simulator, one at a time, in plain language (10 steps):
+// It walks through every part of the simulator, one at a time, in plain language (11 steps):
 //  your farm and language, Run, importing your real field outlines (the Import Field button in the Simulation panel), the Weather /
 //  Crops / Prices & Costs settings bar, the field picture and Play bar, the three views (Simulation, Farm Map with "Use my own photo",
-//  Field Conditions), the results and season strip, the chat, the Next 30 Days panel, and the
+//  Field Conditions), the results and season strip, Print Or Save Plan, the chat, the Next 30 Days panel, and the
 //  Make A Box Bigger button.
 //
 // Built for farmers who are older or have a disability:
@@ -55,7 +55,9 @@
     runT: "Run The Simulation",
     run: "Press Run Simulation after you change something. A dot on the button means your changes are waiting to run.",
     resultsT: "Read Your Results",
-    results: "Start with the result for the whole farm and the harvest bars for each field. Open See Details for all 44 seasons, sources and model limits, plus costs and insurance for Iowa counties. Under More, choose Expand Results And Chat for more room to read.",
+    results: "Start with the first sentence. It compares your current plan on the selected field with another plan we tried. Below it are the whole farm and the harvest bars for each field. Open See Details for counts of bad years, all 44 seasons, sources and model limits, plus costs and insurance for Iowa counties. Under More, choose Expand Results And Chat for more room to read.",
+    printT: "Print Or Save Plan",
+    print: "Press Print Or Save Plan, under the first sentence or under More, for a one-page copy to take to your adviser or landlord. Choose Save As PDF in the print window to keep it.",
     chatT: "Ask In Your Own Words",
     chat: "Open Chat next to Results. Type a question like What if 2012 happens again? and press Send. Your conversation stays here when you switch back to Results.",
     tabsT: "See More Of Your Farm",
@@ -73,7 +75,8 @@
     { t: "viewT", x: "view", target: "#fs-view .fv-playback > summary", open: showSeason },
     { t: "settingsT", x: "settings", target: "#fs-settings-toggle" },
     { t: "runT", x: "run", target: "#fs-run" },
-    { t: "resultsT", x: "results", target: "#fs-analysis .fs-sum-line", open: showResults },
+    { t: "resultsT", x: "results", target: "#fs-analysis .fs-cmp-line, #fs-analysis .fs-sum-line", open: showResults },
+    { t: "printT", x: "print", target: "#fs-analysis .fs-print-link", open: showResults },
     { t: "chatT", x: "chat", target: "#fs-chat-tab" },
     { t: "tabsT", x: "tabs", target: ".fs-fm-tabs" },
     { t: "moreT", x: "more", target: "#fs-more-menu > summary" },

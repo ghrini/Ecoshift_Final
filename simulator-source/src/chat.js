@@ -431,7 +431,17 @@
     var wantsRun = /\b(simulate|run|what if|what-if|whatif|test|show me|show|try|what about)\b/.test(t);
 
     var lib = libAnswer(raw, state, controls);
-    if (lib) return lib;
+    if (lib) {
+      // "what's my best option?" on a crop library field: the comparison sentence comes first
+      if (/\bbest (?:option|plan|crop|choice|rotation)\b/.test(t) && state.current && FS.advice && lib.kind === 'cmp') {
+        try {
+          var named = D.farm.fields.filter(function (x) { return String(raw).toLowerCase().indexOf(String(x.name).toLowerCase()) >= 0; })[0];
+          var lc = FS.advice.compare(named ? named.id : state.selectedField, state.current);
+          if (lc) lib.reply = lc.sentence + '\n' + lib.reply;
+        } catch (e) { console.error(e); }
+      }
+      return lib;
+    }
 
     // crops the model does not have: say so plainly instead of answering about another crop
     var other = /\b(lavender|wheat|alfalfa|hay|hemp|sunflowers?|barley|sorghum|milo|canola|potato(?:es)?|vegetables?|pumpkins?|tomato(?:es)?|grapes?|clover|sugar ?beets?|peas|lentils|cotton|rice|tobacco|switchgrass|prairie|pasture|trees?|orchard|apples?|berries|strawberr(?:y|ies)|flax|buckwheat|millet|triticale|turnips?|radish(?:es)?)\b/.exec(t);
@@ -1011,11 +1021,17 @@
     }
     if (isCmp || isReco) {
       var cfid = fieldsNamed.length ? fieldsNamed[0].id : null;
+      // "what's my best option?" is answered first with the comparison sentence from the latest run (only when nothing is being changed)
+      var bestLine = '';
+      if (/\bbest\b/.test(t) && !actions.length && state.current && FS.advice) {
+        try { var bc = FS.advice.compare(cfid || state.selectedField, state.current); if (bc) bestLine = bc.sentence; } catch (e) { console.error(e); }
+      }
       var lead = applied.length ? 'Setting ' + applied.join('; ') + ' first.\n' : '';
       if (cfid || isCmp) {
         var useId = cfid || state.selectedField, lead2 = lead + (!cfid ? fieldById(useId).name + ' is the selected field.\n' : '');
         var res = compareReply(useId, simState, state, lead2); res.actions = actions.length ? actions.concat([{ type: 'run', label: labelBits.join(' · ') || 'Chat run' }]) : [];
         if (notes.length) res.reply = uniq(notes).slice(0, 3).join('\n') + '\n' + res.reply;
+        if (bestLine) res.reply = bestLine + '\n' + res.reply;
         return finish(res);
       }
       var sm = state.current && state.current.summary, recs = recsFrom(sm);
@@ -1028,6 +1044,7 @@
         else res2.reply += ' Name a field to compare its plans, for example "compare plans for ' + D.farm.fields[0].name + '".';
       }
       if (actions.length) res2.actions = actions.concat([{ type: 'run', label: labelBits.join(' · ') || 'Chat run' }]);
+      if (bestLine) res2.reply = bestLine + '\n' + res2.reply;
       return finish(res2);
     }
     // money question
@@ -1119,7 +1136,13 @@
       if (seasons) more.push('<li>' + esc(cap(seasons)) + '. ' + SEASON_CAVEAT + '</li>');
     }
     var finLine = '', finMore = '';
-    try { if (FS.finUI && it.fieldId) { finLine = FS.finUI.cardLine(it.fieldId, it.plan); finMore = FS.finUI.cardMore(it.fieldId, it.plan); } } catch (e) { console.error(e); }
+    try {
+      if (FS.finUI && it.fieldId) { finLine = FS.finUI.cardLine(it.fieldId, it.plan); finMore = FS.finUI.cardMore(it.fieldId, it.plan); }
+      if (!finLine && it.fieldId && FS.advice) {       // crop library fields have no budget line: the counts stand on their own
+        var counts = FS.advice.counts(it.fieldId, it.plan, S.get().controls);
+        if (counts) finLine = '<div class="fs-fin-line">' + esc(cap(counts)) + '.</div>';
+      }
+    } catch (e) { console.error(e); }
     return '<li>' + lead + ' <button type="button" class="fs-linkbtn" data-act="more" aria-expanded="false">More</button>' + finLine +
       '<div class="fs-rec-more" hidden><ul class="fs-detail-list">' + more.join('') + cardLines(it, kind) + '</ul>' + finMore +
       '<button type="button" class="fs-linkbtn" data-act="sim" data-i="' + idx + '">Show on map</button></div></li>';
@@ -1310,14 +1333,17 @@
         soil: { name: so.name, drainage: so.drainage, waterHoldingMmPerM: so.awcMmPerM, slopePct: so.slopePct, tiled: !!so.tiled },
         lastRun: x ? { yieldPctOfNormal: Math.round(x.yieldPctOfNormal), note: x.note || null, moneyNote: x.moneyNote || null } : null };
     });
+    var mine = !!(FS.own && FS.own.anyUsed());
+    if (mine) fields.forEach(function (x) { if (x.lastRun) x.lastRun.moneyNote = null; });
     var lastRun = null;
     try { if (r) lastRun = { weather: r.inputs && r.inputs.weather, farmSummary: farmLine(r), recommendationNote: (sm && sm.recommendationNote) || null }; } catch (e) { /* leave it out */ }
+    if (mine && lastRun) lastRun.farmSummary = null;
     return {
       farm: { name: farm.name, place: farm.place, lat: farm.lat, lon: farm.lon }, fields: fields, selectedField: st.selectedField,
       settingsNow: st.controls, seasonsAvailable: yrs.length ? yrs[0] + '-' + yrs[yrs.length - 1] : '1982-2025',
       namedWeather: (D.weatherScenarios || []).map(function (x) { return { id: x.id, label: x.label }; }),
       lastRun: lastRun, farmerNotes: FS.chat.advice ? FS.chat.advice.lines : [],
-      cropLibrary: libFields().length ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
+      cropLibrary: libFields().length && !mine ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
         fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details } : { field: f.name }; }) } : null,
       sources: FS.sourcesLine(), checked: FS.engine.checkText(),
       economics: !moneyOk() ? { note: FS.engine.noMoneyText + ' Do not quote any dollar or bushel figure.' } : { pricePerBu: (D.economics || {}).price, normalYieldBuPerAcre: (D.economics || {}).normalYield, fullCostPerAcreIncludingLand: (D.economics || {}).costPerAcre,
@@ -1327,7 +1353,7 @@
   function askAI(text, ruleOut) {
     var wait = document.createElement('div'); wait.className = 'fs-msg assistant fs-thinking'; wait.innerHTML = '<p>Thinking it through…</p>';
     if (listEl) { listEl.appendChild(wait); listEl.scrollTop = listEl.scrollHeight; }
-    var hist = S.get().chat.slice(-11, -1).map(function (m) { return { role: m.role, text: m.text || '' }; });
+    var hist = S.get().chat.slice(-11, -1).filter(function (m) { return m.role === 'user' || !(FS.own && FS.own.anyUsed()); }).map(function (m) { return { role: m.role, text: m.text || '' }; });
     var btn = document.getElementById('fs-chat-send'); if (btn) btn.disabled = true;
     function done() { if (wait.parentNode) wait.parentNode.removeChild(wait); if (btn) btn.disabled = false; }
     fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, history: hist, context: aiContext() }) })

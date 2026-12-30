@@ -59,8 +59,8 @@ The site has four tabs:
 - **Project Details**: three parts, How It Works, Data and Testing, with the validation charts, the satellite check, the honest limits and privacy.
 - **Simulation**: the simulator itself (one self-contained page, `public/deepdive/index.html`):
   1. **Farm questionnaire**: 13 short questions (location by address search or "use my location", fields, last crops, water, land, limits, money, priorities, buyers). Every question can be skipped, or the example farm loaded in one click.
-  2. **Guided tutorial**: 10 steps through the simulator, with large text, keyboard controls, screen-reader support and an optional read-aloud voice.
-  3. **The simulation**: crop plans for each field, replayed through 44 seasons and compared in harvest (dollar totals for Iowa counties, dollar differences elsewhere); all 44 seasons under See Details; a plain-language verdict per field; a what-if chat; a 30-day outlook; field import (More, then Import Field); the farm map; Field Conditions with Field Health.
+  2. **Guided tutorial**: 11 steps through the simulator, with large text, keyboard controls, screen-reader support and an optional read-aloud voice.
+  3. **The simulation**: crop plans for each field, replayed through 44 seasons and compared in harvest (dollar totals for Iowa counties, dollar differences elsewhere); all 44 seasons under See Details; a first sentence comparing your current plan with another one tried on the selected field; counts of bad years per field; a one-page printable plan; your own past yields set beside the model's figures (kept in your browser); a what-if chat; a 30-day outlook; field import (More, then Import Field); the farm map; Field Conditions with Field Health.
 - **About Us**: the team, the challenge and the data credits.
 
 On the example farm in Story County, Iowa, the current plan gets about 99% of a normal crop in a typical season (2011 weather), but about 79% in a 2012-style drought and loses about $37,200, give or take about 10 points (the model's typical error for any one season).
@@ -491,7 +491,7 @@ simulator-source/
 
 ## Privacy: What Leaves The Browser
 
-There is no account and no advertising. Answers and soil tests are saved in the browser. On the live site, some information is sent out:
+There is no account and no advertising. Answers and soil tests are saved in the browser. Past harvests typed under Your Own Yields are saved only in the browser and are not sent; if you use their average as a field's normal yield, the AI chat helper is not given harvest or money figures. On the live site, some information is sent out:
 
 | What | Where it goes |
 |---|---|

@@ -40,7 +40,7 @@
     // Results show the latest run. Keep the farmer's place in any details they already opened.
     listEl.replaceChildren(d);
     savedDetails.forEach(function (id) { var fold = document.getElementById(id); if (fold) fold.open = true; });
-    drawStrip(); drawFin();
+    drawCmp(); drawStrip(); drawFin();
     if (savedDetails.length) listEl.scrollTop = scroll;
   }
 
@@ -98,7 +98,8 @@
       if (worst == null) return;
       var keep = !plan || plan === cur0[f.id];
       var what = keep ? (CROP_OF[cur0[f.id]] || 'your plan') : 'trying ' + (PLAN_SHORT[plan] || 'a new plan');
-      rows += '<li><b>' + esc(f.name) + '</b> (' + esc(what) + '): in its worst year (' + season(wy) + ') it made <span title="The worst of the ' + data.years.length + ' past seasons">' + Math.round(worst) + '% of a normal crop</span>.</li>';
+      var counts = FS.advice ? FS.advice.counts(f.id, plan || cur0[f.id], r.inputs) : '';
+      rows += '<li><b>' + esc(f.name) + '</b> (' + esc(what) + '): ' + esc(counts || 'worst year ' + season(wy) + ', ' + Math.round(worst) + '% of normal') + '.</li>';
     });
     return rows ? '<ul class="fs-verdicts" aria-label="One line per field">' + rows + '</ul>' : '';
   }
@@ -125,7 +126,9 @@
       var rows = L.crops.map(function (c, i) {
         return '<li><b>' + esc(cap(c.name)) + '</b><ul class="fs-detail-list">' + L.details[i].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></li>';
       }).join('');
-      return '<div class="fs-lib-field"><p><b>' + esc(f.name) + '</b> (' + esc(x.planLabel.toLowerCase()) + ', ' + season(L.year) + '). ' + L.lines.map(function (t) { return esc(cap(t)); }).join(' ') + '</p>' +
+      // figures made from the farmer's own average stay out of the translator
+      var own = FS.own && L.crops.some(function (c) { return FS.own.used(f.id, c.id); });
+      return '<div class="fs-lib-field"' + (own ? ' translate="no"' : '') + '><p><b>' + esc(f.name) + '</b> (' + esc(x.planLabel.toLowerCase()) + ', ' + season(L.year) + '). ' + L.lines.map(function (t) { return esc(cap(t)); }).join(' ') + '</p>' +
         '<p>' + esc(cap(L.waterWords)) + '. ' + esc(L.money) + '</p>' +
         '<details class="fs-fold" id="fs-lib-' + f.id + '"><summary>Where These Figures Come From</summary><ul class="fs-detail-list">' + rows + '</ul></details></div>';
     }).join('');
@@ -153,7 +156,7 @@
       !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
     open = !all.length ? 'None of these fields has a crop this tool models, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
       (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
-    h = '<p class="fs-sum-line">' + open + '</p>' +
+    h = '<div class="fs-cmp"></div><p class="fs-sum-line">' + open + '</p>' +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
       libHtml(s.fields, libs) +
@@ -246,6 +249,14 @@
     if (focusYear != null) { var b = wrap.querySelector('[data-year="' + focusYear + '"]'); if (b) b.focus(); focusYear = null; }
   }
 
+  // the first thing to read: the current plan against the best other plan on the selected field (compare.js)
+  function drawCmp() {
+    var wrap = listEl && listEl.querySelector('.fs-cmp'), r = S.get().current; if (!wrap || !r || !FS.advice) return;
+    var c = null;
+    try { c = FS.advice.compare(S.get().selectedField, r); } catch (e) { console.error(e); }
+    wrap.innerHTML = c ? '<p class="fs-cmp-line">' + esc(c.sentence) + '</p><button type="button" class="fs-linkbtn fs-print-link" data-print-plan>Print Or Save Plan</button>' : '';
+  }
+
   // money and risk for the selected field: one range line, with the detail folded away (finui.js)
   function drawFin() {
     var wrap = listEl && listEl.querySelector('.fs-fin-wrap'), r = S.get().current; if (!wrap || !r || !FS.finUI) return;
@@ -268,7 +279,7 @@
         var empty = listEl.querySelector('.fs-empty'); if (empty) empty.remove();
         listEl.appendChild(runningEl);
       });
-      S.on('field:select', function () { drawStrip(); drawFin(); });
+      S.on('field:select', function () { drawCmp(); drawStrip(); drawFin(); });
       S.on('sim:done', function (r) { if (runningEl) { runningEl.remove(); runningEl = null; } addRun(r); });
     }
   };

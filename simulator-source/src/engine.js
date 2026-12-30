@@ -751,6 +751,9 @@ window.FS = window.FS || {};
   }
   function typicalYear() { var s = (FS.data.weatherScenarios || []).filter(function (x) { return x.id === 'typical'; })[0]; return s && s.year ? s.year : climate().meta.typicalYear; }
 
+  // the field's normal harvest in bu/acre: the crop budget's figure, or the farmer's own average where they chose to use it (ownyields.js)
+  function normalBu(fieldId, crop) { var own = FS.own && FS.own.normalBu(fieldId, crop); return own || FS.data.economics.normalYield[crop] || 0; }
+
   // ================================================================ money (Step 3)
   // shareFrac: share of this field's rye acres that receive cost-share (the 160-acre cap is applied across the farm)
   function money(E, other, crop, prev, bu, hasRye, shareFrac) {
@@ -818,7 +821,7 @@ window.FS = window.FS || {};
       }
       pct = warmFloor(crop, pct, pct0, sh.ts);
     }
-    var bu = (E.normalYield[crop] || 0) * pct / 100, m = money(E, other, crop, field.lastCrop, bu, plan.hasRye, shareFrac);
+    var bu = normalBu(field.id, crop) * pct / 100, m = money(E, other, crop, field.lastCrop, bu, plan.hasRye, shareFrac);
     return { plan: plan, res: res, crop: crop, pct: pct, bu: bu, m: m, ret: m.ret, soil: so };
   }
 
@@ -887,7 +890,8 @@ window.FS = window.FS || {};
   function libValue(farm, f, crops, sh, res) {
     var L = FS.lib;
     var list = res.map(function (r, j) {
-      var med = medianYa(farm, f, r.id), ny = L.normalYield(r.id), rot = rotOf(f, crops, j);
+      var own = FS.own && FS.own.normalOf(f.id, r.id);
+      var med = medianYa(farm, f, r.id), ny = own ? { t: own, kind: 'farmer', source: 'the average of the harvests you entered for this field' } : L.normalYield(r.id), rot = rotOf(f, crops, j);
       var pct = Math.min(L.PCT_CAP, 100 * r.ya / Math.max(med, L.LOW_WATER)) * rot.factor, low = med < L.LOW_WATER;
       var t = ny && !low ? ny.t * pct / 100 : null, price = L.price(r.id), cost = L.inputs.cost[r.id];
       var revenue = t != null && price ? t * price.v * (1 + (sh.priceChange || 0) / 100) : null;
@@ -1553,6 +1557,56 @@ window.FS = window.FS || {};
     return { fieldId: fieldId, years: yt.years.slice(), current: a, plan: b, diffPerAcre: diff };
   }
 
+  // ================================================================ every past season of one plan, for counts, comparisons and the printed plan
+  // { years, pct (percent of a normal harvest), money (net or profit per season) | null, sales (revenue before costs, library crops) | null,
+  //   currency, per ('acre' for the Iowa model's dollars, 'hectare' for the crop library), low (rain alone too little for a harvest figure) }
+  function history(fieldId, planId, controls) {
+    var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || f.otherCrop) return null;
+    controls = controls || FS.data.initialControls;
+    if (f.lib) {
+      var X = libStats(farm, f, planId, controls);
+      if (!X.S.v.length) return null;
+      var sales = X.S.v.every(function (x) { return x.revenue != null; }) ? X.S.v.map(function (x) { return x.revenue; }) : null;
+      return { years: X.S.years.slice(), pct: X.pct, money: X.profit, sales: sales, currency: X.S.v[0].currency, per: 'hectare', lib: true,
+               low: X.S.v[0].crops.some(function (c) { return c.low; }) };
+    }
+    var yt = yieldTable(farm, shiftOf(controls.weather || {}, controls.crops));
+    if (yt.opts[f.id].indexOf(planId) < 0) return null;
+    var T = ytPlan(yt, f, planId), net = null;
+    if (money$() && !moneyNoteFor(T.crop)) {
+      var fn = finance(fieldId, controls), it = fn && fn.items.filter(function (x) { return x.plan === planId; })[0];
+      net = it && it.netSeries || null;
+    }
+    return { years: yt.years.slice(), pct: Array.prototype.slice.call(T.pct), money: net, sales: null, currency: 'USD', per: 'acre', lib: false, low: false, crop: T.crop };
+  }
+  // what the model says one crop made on this field in one past season, run the farm's usual way: percent of a normal harvest, or null
+  function yearPct(fieldId, crop, year) {
+    var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || f.otherCrop) return null;
+    if (f.lib) {
+      if (!FS.lib.has(crop)) return null;
+      var T = libTable(farm, f, [crop], usualShift()), i = T.years.indexOf(year);
+      if (i < 0) return null;
+      var med = FS.lib.median(T.rows.map(function (r) { return r[0].ya; }));
+      return med < FS.lib.LOW_WATER ? null : Math.min(FS.lib.PCT_CAP, 100 * T.rows[i][0].ya / med);
+    }
+    if ((crop !== 'corn' && crop !== 'soybean') || climate().meta.years.indexOf(year) < 0) return null;
+    var g = {}, k; for (k in f) g[k] = f[k]; g.lastCrop = crop === 'corn' ? 'soybean' : 'corn';
+    return evalField(farm, g, crop === 'corn' ? 'corn' : 'soy', baseWx(year), usualShift(), {}, getRef(farm), false, heatOf(), 1, null).pct;
+  }
+  // planting dates of one plan, in words, with where they come from
+  function plantingWords(fieldId, planId, controls) {
+    var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || f.otherCrop) return [];
+    var sh = shiftOf(controls.weather || {}, controls.crops);
+    if (f.lib) return libPlanCrops(f, planId).map(function (id, i) { return calWords(id, sh, i === 0); });
+    var plan = planShifted(planInfo(planId), sh.pd);
+    return plan.segs.filter(function (g) { return g.crop !== 'none'; }).map(function (g) {
+      return (g.crop === 'soybean' ? 'soybeans' : g.crop === 'rye' ? 'cereal rye' : g.crop) + ' planted about ' + dayWords(g.from);
+    });
+  }
+
   // ================================================================ money and risk per option (FS.engine.finance)
   // For every plan option of one field, over all past seasons: gross revenue, itemised costs, net return, the spread (worst / typical / best season),
   // the share of seasons with a loss, a simplified revenue-protection insurance, and a price band from the RMA volatility factor.
@@ -1598,7 +1652,7 @@ window.FS = window.FS || {};
     var vol = E.volatility || {};
     function season(E2, T, sf, premium, i, bu) {
       var m = money(E2, o, T.crop, f.lastCrop, (bu || T.bu)[i], T.hasRye, sf), budgetIns = m.parts.insurance, gross = m.rev, costs0 = m.cost - budgetIns;
-      var guarantee = level / 100 * (E.normalYield[T.crop] || 0) * (E.price[T.crop] || 0), pay = Math.max(0, guarantee - gross);
+      var guarantee = level / 100 * normalBu(f.id, T.crop) * (E.price[T.crop] || 0), pay = Math.max(0, guarantee - gross);
       return { m: m, gross: gross, net0: gross - costs0, net1: gross - costs0 - premium + pay, pay: pay, guarantee: guarantee };
     }
     var items = ids.map(function (pid) {
@@ -1615,10 +1669,11 @@ window.FS = window.FS || {};
         labor: parts.labor, other: parts.other, operating: opCost, landRent: parts.landRent, costShare: parts.costShare,
         netBeforeRent: mean(net0) + parts.landRent, premium: premium, payout: mean(pay), budgetPremium: budgetIns };
       it.net = spread(net0, years);
+      it.netSeries = net0;
       it.netIns = spread(net1, years);
       // stress test: the same seasons with the weather deviations widened to the observed Iowa spread (RISK_K, as the engine's risk numbers do)
       var bw = widened(T), w0 = [], w1 = [], wp = [], wpct = [];
-      for (i = 0; i < n; i++) { sn = season(E, T, sf, premium, i, bw); w0.push(sn.net0); w1.push(it.insurable ? sn.net1 : sn.net0); wp.push(it.insurable ? sn.pay : 0); wpct.push(bw[i] / (E.normalYield[crop] || 1) * 100); }
+      for (i = 0; i < n; i++) { sn = season(E, T, sf, premium, i, bw); w0.push(sn.net0); w1.push(it.insurable ? sn.net1 : sn.net0); wp.push(it.insurable ? sn.pay : 0); wpct.push(bw[i] / (normalBu(f.id, crop) || 1) * 100); }
       it.stress = { k: riskK(crop), pct: spread(wpct, years), net: spread(w0, years), netIns: spread(w1, years), payoutSeasons: wp.filter(function (v) { return v > 0.005; }).length, payoutMean: mean(wp) };
       it.insurance = { level: level, premium: premium, guarantee: last.guarantee, payoutSeasons: pay.filter(function (v) { return v > 0.005; }).length, payoutMean: mean(pay), payoutMax: Math.max.apply(null, pay), approximation: true };
       var v = vol[crop];
@@ -2153,7 +2208,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,

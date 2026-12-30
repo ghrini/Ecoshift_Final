@@ -18,6 +18,7 @@ const P0 = [
  ['prices drop 30%', { price: -30 }], ['corn price down 20%', { price: -20 }], ['crop prices up 10%', { price: 10 }], ['nitrogen up 50%', { nitro: 50 }],
  ['fertilizer prices rise 40%', { nitro: 40 }], ['nitrogen cost down 20%', { nitro: -20 }],
  ['reset', { none: 1 }, [['crops.plans.creek', 'rye-soy'], ['weather.tempShift', 2]]], ['start over', { none: 1 }, [['other.priceChange', 10]]],
+ ['what\'s my best option?', { none: 1, norun: 1, reply: /did best of the options tried on South 120|on South 120 would/ }],
  ['compare', { none: 1, reply: /current plan/i }], ['compare with my current plan', { none: 1, reply: /current plan/i }],
  ['what should I plant', { none: 1, reply: /option|current plan/i }], ['what is best for creek 40', { none: 1, reply: /Creek 40/ }],
  ['asdfghjkl', { none: 1 }], ['hello', { none: 1 }], ['', { none: 1, noreply: 1 }], ['    ', { none: 1, noreply: 1 }],

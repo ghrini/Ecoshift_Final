@@ -166,6 +166,7 @@
       '<select id="fs-crops-field" class="fs-select">' + fieldOptions() + '</select></div>' +
       '<div class="fs-row" id="fs-plan-row"><div class="fs-row-head"><label for="fs-crops-plan">Plan for next season</label></div>' +
       '<select id="fs-crops-plan" name="fs-plan" class="fs-select"></select></div>' +
+      '<div id="fs-yields-slot"></div>' +
       more('fs-more-crops',
         '<div id="fs-acres-slot"></div>' +
         '<div id="fs-own-slot"></div>' +
@@ -199,6 +200,7 @@
     root.crops.querySelector('#fs-acres-slot').innerHTML =
       (f.lib ? '' : slider('fs-crops-acres', 'Acres to try', 'crops.trialAcres.' + id, 0, f.acres, f.acres < 10 ? 0.01 : f.acres < 40 ? 1 : 5, 'acres'));
     root.crops.querySelector('#fs-own-slot').innerHTML = ownCrops(f);
+    if (FS.own) FS.own.render(root.crops.querySelector('#fs-yields-slot'), id, function () { A.runSimulation('own', 'Your own yields'); });
     shownField = id;
   }
 

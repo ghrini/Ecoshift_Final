@@ -1490,3 +1490,55 @@ body :is(button, summary) { min-height: 48px; }
 .fs-lib-input { display: grid; grid-template-columns: minmax(0, 1fr) 8em; align-items: center; gap: 8px; margin: 4px 0; }
 .fs-lib-input input { width: 100%; box-sizing: border-box; font: inherit; color: inherit; }
 @media (max-width: 640px) { .fs-q-plan { grid-template-columns: minmax(0, 1fr); } }
+
+/* Comparison first: one plain sentence at the top of Results, and a small link to the printable plan. */
+#fs-analysis .fs-run-msg > .fs-cmp { order: 0; }
+#fs-analysis .fs-cmp-line { margin: 0; font-weight: 600; line-height: 1.45; }
+#fs-analysis .fs-print-link { min-height: 36px; margin: 0 0 8px; text-decoration: underline; text-underline-offset: 3px; color: var(--text); font-size: 14px; }
+#fs-chat .fs-recs .fs-fin-line { font-size: 14px; }
+
+/* Your Own Yields, in the Crops panel */
+.fs-own-body { padding: 0 12px 12px; display: grid; gap: 8px; }
+.fs-own-body p, .fs-own-body h4 { margin: 0; }
+.fs-own-body, .fs-own-body p, .fs-own-body label, .fs-own-body h4, .fs-own-body button, .fs-own-body select, .fs-own-body input { font-size: 14px; line-height: 1.4; }
+.fs-own-body .fs-linkbtn { min-height: 36px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.fs-own-table td:nth-child(2), .fs-own-table td:nth-child(3) { white-space: nowrap; }
+.fs-own-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-items: end; }
+.fs-own-form label { display: grid; gap: 2px; }
+.fs-own-form input { font: inherit; width: 100%; box-sizing: border-box; min-height: 40px; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--panel-3); color: var(--text); }
+.fs-own-msg:empty { display: none; }
+.fs-own-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fs-own-table th, .fs-own-table td { text-align: left; padding: 4px 6px 4px 0; border-bottom: 1px solid var(--divider); font-weight: 400; vertical-align: middle; }
+.fs-own-table thead th { font-weight: 600; }
+.fs-own-table .fs-linkbtn { min-height: 36px; font-size: 13px; text-decoration: underline; color: var(--text); }
+
+/* Print Or Save Plan: a white page over the app; printing prints only that page */
+#fs-print { position: fixed; inset: 0; z-index: 2000; overflow: auto; background: #777; color: #000; color-scheme: light; padding: 12px; }
+.fs-print-bar { display: flex; gap: 8px; justify-content: center; margin: 0 auto 10px; flex-wrap: wrap; }
+.fs-print-bar button { font: 600 14px var(--font-sans); min-height: 44px; padding: 8px 16px; border: 1px solid #000; border-radius: 8px; background: #fff; color: #000; cursor: pointer; }
+.fs-print-page { box-sizing: border-box; max-width: 800px; margin: 0 auto; background: #fff; color: #000; padding: 24px 28px; font: 12px/1.35 var(--font-sans); }
+.fs-print-page * { color: #000; }
+.fs-print-page h1 { font-size: 20px; margin: 0; }
+.fs-print-page h2 { font-size: 13px; margin: 0 0 3px; }
+.fs-print-page p { margin: 0 0 4px; }
+.fs-print-page header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
+.fs-print-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.fs-print-page section { break-inside: avoid; }
+.fs-print-page table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: fixed; }
+.fs-print-page th, .fs-print-page td { border-bottom: 1px solid #999; padding: 2px 4px 2px 0; text-align: left; vertical-align: top; font-weight: 400; overflow-wrap: break-word; }
+.fs-print-page thead th { border-bottom: 1px solid #000; }
+.fs-print-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; margin-top: 12px; border-top: 1px solid #000; padding-top: 8px; font-size: 11px; }
+.fs-print-notes ul { margin: 0 0 8px; padding-left: 16px; }
+.fs-print-foot { margin-top: 8px; border-top: 2px solid #000; padding-top: 6px; font-weight: 600; }
+@media (max-width: 700px) { .fs-print-fields, .fs-print-notes { grid-template-columns: 1fr; } .fs-print-page { padding: 16px 14px; } }
+@media print {
+  @page { margin: 10mm; }
+  body.fs-printing { background: #fff; height: auto; min-height: 0; overflow: visible; margin: 0; padding: 0; }
+  body.fs-printing > *:not(#fs-print) { display: none !important; }
+  body.fs-printing #fs-print { position: static; overflow: visible; background: #fff; padding: 0; }
+  .fs-print-bar { display: none !important; }
+  .fs-print-page { max-width: none; padding: 0; font-size: 10px; }
+  .fs-print-fields { grid-template-columns: 1fr 1fr; }
+  .fs-print-notes { grid-template-columns: 1fr 1fr; font-size: 9px; }
+  .fs-print-page table { font-size: 9px; }
+}
