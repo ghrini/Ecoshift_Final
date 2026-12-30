@@ -561,7 +561,7 @@ function serveStatic(req, res) {
   const file = path.normalize(path.join(PUBLIC, urlPath.endsWith("/") ? urlPath + "index.html" : urlPath));
   const rel = path.relative(PUBLIC, file);
   const hidden = rel.split(path.sep).some((part) => part.startsWith("."));
-  const serverOnly = /^(server|farmfit|farmmap|chatai|fieldgeo|fieldlive|fieldsat|fieldhealth|sim\.test)\.js$/i.test(path.basename(file));
+  const serverOnly = /^(server|farmfit|farmmap|chatai|fieldgeo|fieldlive|fieldsat|fieldhealth|cropdata|sim\.test)\.js$/i.test(path.basename(file));
   const ext = path.extname(file).toLowerCase();
   if (rel.startsWith("..") || path.isAbsolute(rel) || hidden || serverOnly || !MIME[ext]) return send(res, 404, "Not found");
   fs.stat(file, (err, st) => {
@@ -613,7 +613,7 @@ function send(res, status, body) {
 }
 
 // Each visitor gets a fair number of AI calls, so a shared link can't run up the key's bill.
-const AI_LIMIT = { brief: 8, simchat: 40, localfit: 10, outlooknote: 12, chat: 40, fields: 10, live: 30, health: 10, translate: 120, geocode: 150, farmmap: 20, outlook: 60, climate: 60, all: 600 }; // calls per visitor per 10 minutes; "all" = everyone together
+const AI_LIMIT = { brief: 8, simchat: 40, localfit: 10, outlooknote: 12, chat: 40, fields: 10, live: 30, health: 10, translate: 120, geocode: 150, farmmap: 20, outlook: 60, climate: 60, cropdata: 60, all: 600 }; // calls per visitor per 10 minutes; "all" = everyone together
 const WINDOW = 10 * 60_000;
 // X-Forwarded-For is only believed when TRUST_PROXY says how many proxies of ours sit in front of the server (0 = none: use the socket address).
 // With N hops the visitor is the Nth address from the right; anything further left was written by the visitor and can be faked.
@@ -634,7 +634,7 @@ function overLimit(req, kind) {
   const now = Date.now();
   const recent = (key) => (aiCalls.get(key) || []).filter((t) => now - t < WINDOW);
   const mine = recent(`${who}|${kind}`), everyone = recent("*");
-  const shared = !["geocode", "farmmap", "outlook", "climate"].includes(kind);   // address, map, forecast and climate lookups are not AI calls: they do not use the shared AI budget
+  const shared = !["geocode", "farmmap", "outlook", "climate", "cropdata"].includes(kind);   // address, map, forecast, climate and crop-data lookups are not AI calls: they do not use the shared AI budget
   if (mine.length >= AI_LIMIT[kind] || (shared && everyone.length >= AI_LIMIT.all)) return true;
   aiCalls.set(`${who}|${kind}`, [...mine, now]);
   if (shared) aiCalls.set("*", [...everyone, now]);
@@ -647,6 +647,7 @@ const CHAT = require("./chatai")({ geminiJSON, hasKey: () => !!GEMINI_KEY, readB
 const GEO = require("./fieldgeo")({ readBody, send });
 const LIVE = require("./fieldlive")({ readBody, send });
 const HEALTH = require("./fieldhealth")({ readBody, send });
+const CROPDATA = require("./cropdata")({ send });
 const TOO_MANY = { error: "That's a lot of requests in a short time. Wait a few minutes and try again." };
 const oops = (res) => (e) => { console.error(e); send(res, 500, { error: "Something went wrong on our side. Try again in a minute." }); };
 
@@ -696,6 +697,7 @@ function handle(req, res) {
   if (req.method === "GET" && req.url.startsWith("/api/climate?")) return overLimit(req, "climate") ? send(res, 429, TOO_MANY) : handleClimate(req, res).catch(oops(res));
   if (req.method === "POST" && req.url === "/api/simchat") return overLimit(req, "simchat") ? send(res, 429, TOO_MANY) : handleSimChat(req, res).catch(oops(res));
   if (req.method === "POST" && req.url === "/api/localfit") return overLimit(req, "localfit") ? send(res, 429, TOO_MANY) : FIT.handleLocalFit(req, res).catch(oops(res));
+  if (req.method === "GET" && req.url.startsWith("/api/cropdata?")) return overLimit(req, "cropdata") ? send(res, 429, TOO_MANY) : CROPDATA(req, res).catch(oops(res));
   if (req.method === "GET" && req.url.startsWith("/api/outlook?")) return overLimit(req, "outlook") ? send(res, 429, TOO_MANY) : FIT.handleOutlook(req, res).catch(oops(res));
   if (req.method === "GET" && req.url.startsWith("/api/farmmap?")) return overLimit(req, "farmmap") ? send(res, 429, TOO_MANY) : MAP.handleFarmMap(req, res).catch(oops(res));
   if (req.method === "POST" && req.url === "/api/farmmap/upload") return overLimit(req, "farmmap") ? send(res, 429, TOO_MANY) : MAP.handleUpload(req, res).catch(oops(res));

@@ -118,10 +118,10 @@ module.exports = function fieldhealth({ readBody, send }) {
       f.center = G.interiorPoint(f); return f;
     }).filter(Boolean);
     if (!fields.length) return send(res, 400, { error: "No fields to check." });
-    // only corn and soybeans are modelled: any other crop gets no health score and no yield guide, and is never read as one of them
+    // field health covers corn and soybeans only: any other crop gets no health score and no yield guide, and is never read as one of them
     const skipped = fields.filter((f) => !MODELLED(f.crop));
     const notModelled = Object.fromEntries(skipped.map((f) => [f.id, { name: f.name, crop: f.cropName || "other", notModelled: true,
-      error: `${f.cropName ? f.cropName.charAt(0).toUpperCase() + f.cropName.slice(1) : "This crop"} is not modelled yet, so there is no health score or yield guide.` }]));
+      error: `Field health and its yield guide cover corn and soybeans only, so there is none for ${f.cropName || "this crop"}.` }]));
     if (skipped.length === fields.length) return send(res, 200, { season: null, images: 0, fields: notModelled, sources: [], evidence: EV.legend() });
     fields.splice(0, fields.length, ...fields.filter((f) => MODELLED(f.crop)));
     const normal = b.normalYield || {}, now = Date.now(), d = new Date(now);

@@ -39,7 +39,7 @@
   };
   // "(current plan)" is only true while some field is on that plan (a farmer who already plants rye has another current plan)
   function isCurrentSomewhere(p) { var pl = D.initialControls.crops.plans; return D.farm.fields.some(function (f) { return pl[f.id] === p; }); }
-  function short(p) { var t = SHORT_PLAN[p]; if (t && !isCurrentSomewhere(p)) t = t.replace(/ \(current plan\)/, ''); return t || plain((D.plans[p] || {}).label || p); }
+  function short(p) { if (/^g:/.test(p)) return plain((D.plans[p] || {}).label || p).toLowerCase(); var t = SHORT_PLAN[p]; if (t && !isCurrentSomewhere(p)) t = t.replace(/ \(current plan\)/, ''); return t || plain((D.plans[p] || {}).label || p); }
   function planPhrase(id) { var t = PLAN_PHRASE[id]; if (t && !isCurrentSomewhere(id)) t = t.replace(/ \(your current plan\)/, ''); return t || plain((D.plans[id] || {}).label || id); }
   function planPlain(p) { return short(p).replace(/ \(current plan\)/, ''); }
   var PRIO_LABEL = { balanced: 'Balanced', profit: 'Profit', risk: 'Lowest risk', cover: 'Most ground cover' };
@@ -174,7 +174,7 @@
   // ---------- comparison rows (from the engine, with graceful fallbacks) ----------
   function normCmp(c, fid) {
     return { fieldId: fid, plan: c.plan, isCurrent: !!c.isCurrent, deltaPerAcre: c.deltaPerAcre || 0, worst5: c.worst5PerAcre || 0, betterSeasons: c.betterSeasons, nSeasons: c.nSeasons,
-      greenCoverMonthsAdded: c.greenCoverMonthsAdded || 0, card: c.card || null, moneyNote: c.moneyNote || null, tooClose: !!c.tooClose, risk: c.risk, label: c.label, mode: 'cmp' };
+      greenCoverMonthsAdded: c.greenCoverMonthsAdded || 0, card: c.card || null, moneyNote: c.moneyNote || null, tooClose: !!c.tooClose, risk: c.risk, label: c.label, mode: 'cmp', lib: !!c.lib, words: c.lead };
   }
   function normRec(r) {
     return { fieldId: r.fieldId, plan: r.plan, isCurrent: false, deltaPerAcre: r.deltaPerAcre || 0, betterSeasons: r.betterSeasons, nSeasons: r.nSeasons,
@@ -217,7 +217,61 @@
   var OATS_MONEY = 'Money is not shown while oats is in the plan, because oats price and cost are rough guesses with no source yet.';
   function moneyOk() { return !FS.moneyOk || FS.moneyOk(); }
   function whyHidden() { return moneyOk() ? OATS_MONEY : FS.engine.noMoneyText; }
-  function notModelled(f) { return f.name + ' is ' + f.otherCrop + ', which is not modelled yet. Only corn and soybeans are modelled.'; }
+  function notModelled(f) { return f.name + ' is ' + f.otherCrop + ', which is not modelled yet. It is not one of the crops this tool models.'; }
+
+  // ---------- fields modelled by the crop library (croplib.js): any crop, anywhere ----------
+  function libFields() { return D.farm.fields.filter(function (f) { return f.lib; }); }
+  function libWords(r) {
+    var s = r.summary;
+    return D.farm.fields.map(function (f) {
+      var x = s.fields[f.id];
+      if (f.otherCrop) return f.name + ': ' + f.otherCrop + ', not modelled yet';
+      return x.lib ? f.name + ': ' + x.lib.lines.map(cap).join(' ').replace(/\.$/, '') : f.name + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop';
+    }).join('. ') + '.';
+  }
+  function libDataReply() {
+    var L = FS.lib, d = L.data, ys = climYears(), span = ys.length ? ys[0] + '-' + ys[ys.length - 1] : '';
+    var wx = (D.climate && D.climate.meta && D.climate.meta.short) || 'NASA POWER';
+    return 'The weather is ' + wx + ' daily weather' + (span ? ' for ' + span : '') + ', for a grid square about 50 km wide. For this farm: ' + FS.sourcesLine() + '. Crop water use and the yield response come from FAO papers 56 and 33. ' +
+      (d && d.sources && d.sources.length ? 'Files used for your spot: ' + d.sources.join('; ') + '. ' : 'No crop calendar or yield file has been read for your spot. ') +
+      'Yearly yield records to compare the model with exist only for ' + L.GDHY_WORDS + '. The crop model for these fields has not been fitted to harvests' + (libFields().length < D.farm.fields.length ? '. ' + FS.engine.checkText() : '.');
+  }
+  function moneyLines(state) {
+    var r = state.current; if (!r) return null;
+    var out = libFields().map(function (f) { var x = r.summary.fields[f.id]; return x && x.lib ? f.name + ' (' + x.planLabel.toLowerCase() + '): ' + x.lib.money : ''; }).filter(Boolean);
+    return out.length ? out.join(' ') : null;
+  }
+  // questions and crop requests about a library field; null leaves the message to the rules below
+  function libAnswer(raw, state, controls) {
+    var L = FS.lib; if (!L || !FS.engine.libPlan || !libFields().length) return null;
+    var t = raw.toLowerCase().replace(/['’]/g, '');
+    var named = D.farm.fields.filter(function (f) { return t.indexOf(String(f.name).toLowerCase()) >= 0; })[0];
+    var rest = named ? t.replace(String(named.name).toLowerCase(), ' ') : t;
+    var dir = /\b(north|creek|west|south)\b/.exec(rest);
+    var fid = named ? named.id : dir && fieldById(dir[1]) ? dir[1] : state.selectedField, f = fieldById(fid);
+    if (!f || !f.lib) f = libFields()[0];
+    fid = f.id;
+    rest = rest.replace(/\b(north|creek|west|south)\b/g, ' ');
+    var priceTalk = /\bprices?\b|\bcosts?\b/.test(t) && /\d/.test(t);
+    var words = L.wordsIn(rest.replace(/\b[a-z]+ (?:prices?|costs?)\b/g, ' '));
+    if (/\breset\b|\bundo\b|start over/.test(t)) return null;
+    if (/\b(?:data|sources?|come from|comes from)\b|where .* from/.test(t)) return { reply: libDataReply(), actions: [] };
+    if (!priceTalk && /\b(?:money|profit\w*|earn\w*|revenue|income|cheapest|lucrative)\b/.test(t) && !/\bcare|prefer|rank|priority|focus\b/.test(t))
+      return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
+    if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
+      var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe model only sees water (and published preceding-crop effects), so it does not pick a winner for you. A crop being listed does not mean it is grown or sold near you. Other options:', actions: [], items: others, kind: 'cmp' };
+    }
+    if (words.length && !priceTalk) {
+      var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);
+      if (crops.length === 1 && cur.length > 1 && cur[1] !== crops[0]) crops.push(cur[1]);
+      var pid = FS.engine.libPlan(fid, crops);
+      if (!pid) return null;
+      var label = D.plans[pid].label;
+      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.', actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
+    }
+    return null;
+  }
   function errPoints(summary) {
     var m = /typical error (?:of )?(\d+) points?/.exec((summary && summary.validation && summary.validation.text) || '');
     return m ? +m[1] : null;
@@ -286,6 +340,7 @@
   function rankAnswer(kind, fid, state) {
     var f = fieldById(fid);
     if (f.otherCrop) return { reply: notModelled(f), actions: [] };
+    if (f.lib) return { reply: 'For these crops the model only sees water, so it does not rank them by profit or risk. Ask "compare" to see each option on ' + f.name + '. I changed nothing.', actions: [] };
     if (!moneyOk()) return { reply: FS.engine.noMoneyText + ' So plans are not ranked by profit or risk here. Ask "compare" to see each plan\'s harvest as a percent of a normal crop. I changed nothing.', actions: [] };
     var rk = rankRows(kind, fid, state);
     if (!rk || !rk.ok.length) return { reply: 'Run a simulation first, then ask again.', actions: [] };
@@ -375,10 +430,16 @@
     var actions = [], applied = [], notes = [], same = [], labelBits = [], parsed = false, assumed = [], planned = {};
     var wantsRun = /\b(simulate|run|what if|what-if|whatif|test|show me|show|try|what about)\b/.test(t);
 
+    var lib = libAnswer(raw, state, controls);
+    if (lib) return lib;
+
     // crops the model does not have: say so plainly instead of answering about another crop
     var other = /\b(lavender|wheat|alfalfa|hay|hemp|sunflowers?|barley|sorghum|milo|canola|potato(?:es)?|vegetables?|pumpkins?|tomato(?:es)?|grapes?|clover|sugar ?beets?|peas|lentils|cotton|rice|tobacco|switchgrass|prairie|pasture|trees?|orchard|apples?|berries|strawberr(?:y|ies)|flax|buckwheat|millet|triticale|turnips?|radish(?:es)?)\b/.exec(t);
-    if (other && !/\b(corn|soy\w*|beans?|rye|oats?)\b/.test(t) && /\b(plant|grow|try|switch|put|add|start|instead|what about|how about|should|could|can)\b/.test(t))
-      return { reply: 'This simulator only knows corn, soybeans, oats and a rye cover crop, so it cannot say how ' + other[1] + ' would do on your fields. For ' + other[1] + ', ask your local extension office or a grower who already raises it. You can still compare the crops I know, for example "what if West 40 goes to soybeans?".', actions: [] };
+    if (other && !/\b(corn|soy\w*|beans?|rye|oats?)\b/.test(t) && /\b(plant|grow|try|switch|put|add|start|instead|what about|how about|should|could|can)\b/.test(t)) {
+      if (FS.lib && FS.lib.fromWord(other[1]))
+        return { reply: 'I can model ' + other[1] + ', but it has to be set as a field\'s crop first: open Crops, then More Options, and pick it under "It grows now" (or use "Your farm · Change"). I changed nothing.', actions: [] };
+      return { reply: 'This simulator only knows corn, soybeans, oats and the other crops in its crop list, and ' + other[1] + ' is not one of them, so it cannot say how ' + other[1] + ' would do on your fields. Ask your local extension office or a grower who already raises it. You can still compare the crops I know, for example "what if West 40 goes to soybeans?".', actions: [] };
+    }
 
     // quick intents on the whole text
     if (/\breset\b|start over|back to normal|clear (?:everything|all)(?! (?:the |my )?(?:weather )?(?:events?|spells?))|\bdefaults?\b/.test(t))
@@ -997,6 +1058,11 @@
   };
 
   function farmLine(r) {
+    if (r.summary.lib) {
+      var w_ = FS.weatherPhrase ? FS.weatherPhrase(r.inputs.weather) : scen(r.inputs.weather.scenario).phrase;
+      var ir_ = FS.irrigationWords && FS.irrigationWords(r.inputs.crops && r.inputs.crops.irrigation); if (ir_) w_ += ', ' + ir_;
+      return 'In ' + w_ + '. ' + libWords(r);
+    }
     var wp = FS.weatherPhrase ? FS.weatherPhrase(r.inputs.weather) : scen(r.inputs.weather.scenario).phrase;
     var irr = FS.irrigationWords && FS.irrigationWords(r.inputs.crops && r.inputs.crops.irrigation); if (irr) wp += ', ' + irr;
     var ps = Number(r.inputs.crops && r.inputs.crops.plantShiftDays) || 0; if (ps && FS.plantWords) wp += ', planting ' + FS.plantWords(ps);
@@ -1042,7 +1108,7 @@
   function itemHtml(it, idx, kind) {
     var f = fieldById(it.fieldId), seasons = bits(it), lead, more = [];
     if (kind === 'cmp') {
-      var m = it.moneyNote ? it.moneyNote.replace(/\.$/, '') : moneyShort(it.deltaPerAcre);
+      var m = it.lib ? it.words : it.moneyNote ? it.moneyNote.replace(/\.$/, '') : moneyShort(it.deltaPerAcre);
       lead = esc(cap(planPlain(it.plan))) + ': ' + esc(m) + (it.tooClose && !it.moneyNote ? ' (too close to call)' : '') + (seasons ? '; ' + esc(seasons) : '') + '.';
       if (seasons) more.push('<li>' + SEASON_CAVEAT + '</li>');
       more.push('<li>' + esc(cap(coverPhrase(it.greenCoverMonthsAdded))) + ' compared with your current plan.</li>');
@@ -1088,7 +1154,7 @@
     }
     if (m.foot) h += '<p>' + esc(m.foot) + '</p>';
     if (m.trace && m.trace.length) h += traceHtml(m.trace);
-    d.innerHTML = h;
+    d.innerHTML = FS.units ? FS.units.prose(h) : h;
     return d;
   }
   function append(m) {
@@ -1129,6 +1195,7 @@
   function resultLine(fid) {
     var r = S.get().current, s = r.summary, f = fieldById(fid || S.get().selectedField), x = s.fields[f.id];
     if (f.otherCrop) return 'Result: ' + farmLine(r);
+    if (s.lib) return 'Result: ' + farmLine(r) + (x.lib ? ' ' + x.lib.money : '');
     if (moneyHidden(s)) return 'Result: In ' + scen(r.inputs.weather.scenario).phrase + ', ' + f.name + ' makes ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop. ' + whyHidden();
     if (FS.absMoneyOk && !FS.absMoneyOk()) return 'Result: ' + farmLine(r);   // that line already lists every field's yield
     return 'Result: ' + farmLine(r) + ' ' + f.name + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop.';
@@ -1239,7 +1306,7 @@
     var fields = farm.fields.map(function (f) {
       var x = sm && sm.fields && sm.fields[f.id], so = f.soil || {};
       return { id: f.id, name: f.name, acres: f.acres, lastCrop: f.otherCrop ? f.otherCrop + ' (not modelled yet)' : f.lastCrop, plannedNow: st.controls.crops.plans[f.id], currentPlan: D.initialControls.crops.plans[f.id],
-        allowedPlans: (D.planOptions[f.lastCrop] || []).map(function (p) { return { id: p, label: plain((D.plans[p] || {}).label || p) }; }),
+        allowedPlans: (D.planOptions[f.optionsKey || f.lastCrop] || []).map(function (p) { return { id: p, label: plain((D.plans[p] || {}).label || p) }; }),
         soil: { name: so.name, drainage: so.drainage, waterHoldingMmPerM: so.awcMmPerM, slopePct: so.slopePct, tiled: !!so.tiled },
         lastRun: x ? { yieldPctOfNormal: Math.round(x.yieldPctOfNormal), note: x.note || null, moneyNote: x.moneyNote || null } : null };
     });
@@ -1250,6 +1317,8 @@
       settingsNow: st.controls, seasonsAvailable: yrs.length ? yrs[0] + '-' + yrs[yrs.length - 1] : '1982-2025',
       namedWeather: (D.weatherScenarios || []).map(function (x) { return { id: x.id, label: x.label }; }),
       lastRun: lastRun, farmerNotes: FS.chat.advice ? FS.chat.advice.lines : [],
+      cropLibrary: libFields().length ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
+        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details } : { field: f.name }; }) } : null,
       sources: FS.sourcesLine(), checked: FS.engine.checkText(),
       economics: !moneyOk() ? { note: FS.engine.noMoneyText + ' Do not quote any dollar or bushel figure.' } : { pricePerBu: (D.economics || {}).price, normalYieldBuPerAcre: (D.economics || {}).normalYield, fullCostPerAcreIncludingLand: (D.economics || {}).costPerAcre,
         nitrogen: (D.economics || {}).nitrogen, coverCropCostShare: (D.economics || {}).costShareRye, sources: (D.economics || {}).sources }

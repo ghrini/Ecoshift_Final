@@ -226,14 +226,14 @@
     var c = g.cond, t = [], crop = function (id) { var f = (FS.data.farm.fields || []).filter(function (x) { return x.id === id; })[0]; return f ? f.lastCrop : 'corn'; };
     t.push('Your fields are in the simulator, drawn from their real outlines.');
     g.fields.forEach(function (f) {
-      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [ac(f.acres) + ' acres', f.otherCrop ? f.otherCrop + ', not modelled yet (it stays on the map, with no harvest or health estimate)' : 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : 'corn')];
+      var x = (c.fields || {})[f.id] || {}, tr = x.terrain, so = x.soil, bits = [FS.units ? FS.units.area(f.acres) : ac(f.acres) + ' acres', f.otherCrop && !(FS.lib && FS.lib.fromWord(f.otherCrop)) ? f.otherCrop + ', not modelled yet (it stays on the map, with no harvest or health estimate)' : (f.otherCrop ? 'crop ' + f.otherCrop : 'last crop ' + (crop(f.id) === 'soybean' ? 'soybeans' : FS.lib && FS.lib.has(crop(f.id)) ? FS.lib.name(crop(f.id)) : 'corn'))];
       if (tr) bits.push(tr.slopePct + '% average slope, ' + tr.elevationM + ' m high (' + tr.minM + ' to ' + tr.maxM + ' m)');
       if (so) bits.push(so.name + ', ' + String(so.drainage || '').toLowerCase() + ', holds ' + so.awcMmPerM + ' mm of water per metre');
       t.push(f.name + ': ' + bits.join('; ') + '.');
     });
     if (c.sources && c.sources.length) t.push('Used: ' + c.sources.join(' '));
     if (c.gaps && c.gaps.length) t.push('Gaps: ' + c.gaps.join(' '));
-    t.push('Set each field\'s last crop with a "crop" property in the file (corn or soybean are modelled), or change it under "Your farm · Change". This farm has not been checked against its own harvests.');
+    t.push('Set each field\'s crop with a "crop" property in the file, or change it in the Crops box. This farm has not been checked against its own harvests.');
     return t.join('\n');
   }
 
@@ -342,7 +342,7 @@
           '<p id="fs-imp-types"><b>Files that work:</b> ' + TYPES_WORDS + '. Other files (shapefiles, KMZ, CSV, images) are not accepted.</p>' +
           '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), as exported by geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView.</li>' +
           '<li>Up to 4 fields (the largest 4 if there are more), each 0.25 to 5000 acres; 5 MB at most.</li>' +
-          '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn and soybeans are modelled; other crops stay on the map as not modelled yet.</li>' +
+          '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn, soybeans, wheat, rice and the other crops in the list under Your Farm are modelled; a crop not in that list stays on the map as not modelled yet.</li>' +
           '<li>Download the samples to see the format: <a href="sample-fields.geojson" download>Iowa</a>, <a href="california-fields.geojson" download>California</a>.</li></ul>' +
         '</details>' +
         '<p id="fs-imp-status" class="fs-imp-status" role="status" hidden></p>' +

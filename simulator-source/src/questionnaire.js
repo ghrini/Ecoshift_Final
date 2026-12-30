@@ -51,6 +51,25 @@
   function vals(list) { return list.map(function (x) { return x[0]; }); }
   var LIMITS = []; LIMIT_GROUPS.forEach(function (g) { LIMITS = LIMITS.concat(g[1]); });
 
+  // ---------------------------------------------------------------- crops and units
+  // Crop values: 'corn' and 'soybean' as before, any other crop by its library id (croplib.js).
+  function cropIds() { return ['corn', 'soybean'].concat(FS.lib ? FS.lib.ORDER.filter(function (c) { return c !== 'maize' && c !== 'soybean'; }) : []); }
+  function cropOk(c) { return cropIds().indexOf(c) >= 0; }
+  function cropWord(c) { return c === 'corn' ? 'corn' : c === 'soybean' ? 'soybeans' : FS.lib ? FS.lib.name(c) : c; }
+  function cropOptions(sel, blank, suffix) {
+    return (blank ? '<option value="">' + blank + '</option>' : '') + cropIds().map(function (c) {
+      var w = cropWord(c); return '<option value="' + c + '"' + (sel === c ? ' selected' : '') + '>' + w.charAt(0).toUpperCase() + w.slice(1) + (suffix || '') + '</option>';
+    }).join('');
+  }
+  // hectares outside the U.S. unless the farmer chose otherwise (units.js)
+  function metricFor(a) {
+    if (FS.units && FS.units.choice) return FS.units.choice === 'metric';
+    var p = a && a.point;
+    return !!p && !(p.cc ? p.cc === 'US' : !FS.calendar || FS.calendar.isUS(p.lat, p.lon));
+  }
+  var AC_PER_HA = 2.47105;
+  function areaText(a, acres) { return metricFor(a) ? String(Math.round(acres / AC_PER_HA * 100) / 100) : String(acres); }
+
   // ---------------------------------------------------------------- answers
   var DEFAULT_FIELDS = null;
   Q.setDefaultFields = function (f) { DEFAULT_FIELDS = f.map(function (x) { return { id: x.id, acres: x.acres, lastCrop: x.lastCrop }; }); };
@@ -74,7 +93,7 @@
       if (raw.example) { var ex = Q.example(); ex.fieldCount = countOf(raw.fieldCount); return ex; }
       var a = Q.blank();
       if (!siteById(raw.site) || !Array.isArray(raw.fields) || raw.fields.length !== 4) return null;
-      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 1 && f.acres <= 640 && (f.lastCrop === 'corn' || f.lastCrop === 'soybean'); });
+      var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 0.25 && f.acres <= 640 && cropOk(f.lastCrop); });
       if (!okF) return null;
       a.site = raw.site;
       a.fieldCount = countOf(raw.fieldCount);
@@ -84,7 +103,15 @@
       var pm = Math.round(Number(raw.plantMonth)); a.plantMonth = pm >= 1 && pm <= 12 ? pm : null;
       // imported field outlines and the conditions at them (fieldimport.js): kept as they are, checked in app.js and the engine
       a.geo = raw.geo && typeof raw.geo === 'object' && Array.isArray(raw.geo.fields) && raw.geo.fields.length && raw.geo.cond && typeof raw.geo.cond === 'object' ? raw.geo : null;
-      a.fields = POS.map(function (p) { var f = raw.fields.filter(function (x) { return x.id === p[0]; })[0]; return { id: p[0], acres: Math.round(f.acres), lastCrop: f.lastCrop }; });
+      a.fields = POS.map(function (p) {
+        var f = raw.fields.filter(function (x) { return x.id === p[0]; })[0], o = { id: p[0], acres: Math.round(f.acres * 100) / 100, lastCrop: f.lastCrop };
+        if (cropOk(f.crop1)) o.crop1 = f.crop1;
+        if (cropOk(f.crop2)) o.crop2 = f.crop2;
+        if (f.own) o.own = true;
+        return o;
+      });
+      // the crop calendar and yield figures last read for this point (app.js reads them again on each visit)
+      if (raw.cropdata && raw.cropdata.data && typeof raw.cropdata.key === 'string') a.cropdata = raw.cropdata;
       if (raw.v !== 2) {   // the one-panel save: priority, costShare, irrigate
         var lp = { profit: ['Profit'], risk: ['Low risk / steady income'], cover: ['Soil health'] }[raw.priority];
         a.priorities = lp || []; a.costShare = raw.costShare ? 'yes' : ''; a.water = raw.irrigate ? 'irrigated' : '';
@@ -109,7 +136,15 @@
       greeting: a.name ? 'Hi ' + a.name + '.' : '', lines: [], notes: [], card: { rye: { work: [], risks: [] }, oats: { work: [], risks: [] }, any: { work: [], risks: [] } }, sim: {}, advice: {} };
     var covers = has(a, 'practices', 'covers'), sim = d.sim, adv = d.advice;
     var us = Q.usAnswers(a), iowa = Q.iowaAnswers(a), costShareWords = iowa ? 'it pays $30 an acre the first year' : us ? 'check what your state\'s program pays' : 'check whether a program near you pays for it';
-    d.fields = a.fields.map(function (f) { var o = { id: f.id, acres: f.acres, lastCrop: f.lastCrop }; if (covers) o.currentPlan = f.lastCrop === 'corn' ? 'rye-soy' : 'rye-corn'; return o; });
+    d.fields = a.fields.map(function (f) {
+      var o = { id: f.id, acres: f.acres, lastCrop: f.lastCrop }, c1 = f.crop1, c2 = f.crop2;
+      if (covers && (f.lastCrop === 'corn' || f.lastCrop === 'soybean')) o.currentPlan = f.lastCrop === 'corn' ? 'rye-soy' : 'rye-corn';
+      o.crops = [c1, c2].filter(Boolean);
+      if (c2 && !c1) o.crops = [f.lastCrop === 'corn' ? 'soybean' : f.lastCrop === 'soybean' ? 'corn' : f.lastCrop, c2];
+      if (c1 && !c2 && c1 === f.lastCrop && (c1 === 'corn' || c1 === 'soybean')) o.currentPlan = c1 === 'corn' ? 'corn-corn' : 'soy-soy';
+      if (f.own) o.own = true;
+      return o;
+    });
     if (covers) sim['practices:covers'] = 1;
     // water
     var noIrrig = has(a, 'limits', 'irrigation');
@@ -135,7 +170,7 @@
       srcs.forEach(function (s) { adv[s] = 1; });
     }
     if (first) {
-      var rest = a.priorities.slice(1), pr = !us ? 'You put ' + first + ' first. Outside the U.S. money is not shown, so options are ranked by ground cover only.' : PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
+      var rest = a.priorities.slice(1), pr = !us ? 'You put ' + first + ' first. Outside the U.S. there are no U.S. price or cost figures, so a crop switch is suggested only when your own costs or a published rotation effect give a reason.' : PRIO_MAP[first] ? 'Ranked by ' + PRIO_WORDS[d.priority] + ', because you put ' + first + ' first.' : 'You put ' + first + ' first. The simulator has no ranking for that, so options are ranked by ' + PRIO_WORDS.balanced + '.';
       note(pr + (rest.length ? ' Next: ' + rest.join(', ') + '.' : ''), a.priorities.slice(1).map(function (p) { return 'priorities:' + p; }), null);
     }
     if (a.trial === 'half' || a.trial === 'all') note('You would start with ' + (a.trial === 'all' ? 'all of it' : 'about half the farm') + ': the trial covers the whole field, on every field you choose.', ['trial:' + a.trial], null);
@@ -199,7 +234,9 @@
     row('name', 'Name', a.name, 'advice');
     row('location', 'Farm', a.point ? (a.point.label || 'Your location') + (a.place || (a.point && !builtin(a.point)) ? ' (its own weather and soil)' : ' (' + countyName(a.site) + ' data, fitted to your spot)') : countyName(a.site), 'sim');
     if (a.plantMonth && FS.calendar) row('location', 'Usual planting month', FS.calendar.monthName(a.plantMonth), 'sim');
-    row('fields', 'Fields', a.fields.map(function (f) { return fieldName(f) + ' acres, ' + (f.lastCrop === 'corn' ? 'corn' : 'soybeans') + ' last year'; }).join('; '), 'sim');
+    row('fields', 'Fields', a.fields.map(function (f) {
+      return labelOf(POS, f.id) + ' ' + areaText(a, f.acres) + (metricFor(a) ? ' ha' : ' acres') + ', ' + cropWord(f.lastCrop) + ' last year' + (f.crop1 ? ', ' + cropWord(f.crop1) + ' this year' : '') + (f.crop2 ? ', then ' + cropWord(f.crop2) : '');
+    }).join('; '), 'sim');
     single('you', 'Own or rent', 'tenure', TENURE); single('you', 'Lease', 'lease', LEASE); single('you', 'Years on this land', 'experience', EXPERIENCE);
     many('you', 'Already doing', 'practices', PRACTICES); many('you', 'Animals', 'livestock', LIVESTOCK);
     single('water', 'Water', 'water', WATER);
@@ -259,7 +296,7 @@
           '<input type="hidden" id="fs-q-point" value="' + esc(p ? JSON.stringify(p) : '') + '">' +
           '<input type="hidden" id="fs-q-site" value="' + esc(a.site || '') + '">' +
           '<p id="fs-q-geo" class="fs-q-status" role="status" aria-live="polite"></p>' +
-          '<div id="fs-q-plantrow" class="fs-q-plant" hidden><label class="fs-q-label" for="fs-q-plant">Usual Planting Month (Maize)</label><select id="fs-q-plant" class="fs-select"><option value="">Work it out from my farm\'s weather</option>' +
+          '<div id="fs-q-plantrow" class="fs-q-plant" hidden><label class="fs-q-label" for="fs-q-plant">Usual Planting Month (Main Crop)</label><select id="fs-q-plant" class="fs-select"><option value="">Work it out for me</option>' +
           (FS.calendar ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : []).map(function (m) { return '<option value="' + m + '"' + (a.plantMonth === m ? ' selected' : '') + '>' + FS.calendar.monthName(m) + '</option>'; }).join('') +
           '</select><p class="fs-q-plain" id="fs-q-plantnote"></p></div></div>';
       },
@@ -289,15 +326,17 @@
           var here = builtin(pt), abroad = pt.cc ? pt.cc !== 'US' : FS.calendar && !FS.calendar.isUS(pt.lat, pt.lon);
           if (here) siteIn.value = here.id;
           say('✓ ' + (pt.label || pt.lat + ', ' + pt.lon) + (here ? '. Starting from ' + here.name + ' (' + Math.round(n && n.site.id === here.id ? n.km : dist(pt.lat, pt.lon, here.lat, here.lon)) + ' km away), fitted to your exact spot.'
-            : '. We will get weather and soil for your own spot (needs the EcoShift server). The crop model was built on U.S. Corn Belt harvests, so read the results as a rough guide.' +
-              (abroad ? ' Money is not shown outside the U.S.; harvests are shown as a percent of a normal crop.' : '')));
+            : '. We will get weather and soil for your own spot (needs the EcoShift server). ' +
+              (abroad ? 'Outside the U.S., crops are modelled from the water they use and the model has not been fitted to your area\'s harvests. Money comes only from your country\'s published farm-gate prices or your own, never U.S. prices.'
+                      : 'The crop model was built on U.S. Corn Belt harvests, so read the results as a rough guide.')));
           plantRow(here ? null : pt);
         }
         function plantRow(pt) {
           var row = r.querySelector('#fs-q-plantrow'); if (!row) return;
           row.hidden = !pt; if (!pt) return;
-          r.querySelector('#fs-q-plantnote').textContent = Math.abs(pt.lat) < 23.5
-            ? 'In the tropics the season depends on the rains, so set the month you usually plant. If you leave it, EcoShift picks the start of the rainy season in your farm\'s weather record.'
+          var abroad_ = !(pt.cc ? pt.cc === 'US' : !FS.calendar || FS.calendar.isUS(pt.lat, pt.lon));
+          r.querySelector('#fs-q-plantnote').textContent = abroad_
+            ? (Math.abs(pt.lat) < 23.5 ? 'In the tropics the season depends on the rains, so set the month you usually plant. ' : '') + 'If you leave it, EcoShift uses the published crop calendar for your area, or a rule of thumb from latitude and your farm\'s rains where there is none.'
             : pt.lat < 0 ? 'South of the equator the season is taken to start in spring, around October. Change it if you plant at another time.'
             : Math.abs(pt.lat) < 35 ? 'If you leave it, EcoShift uses late April, or the start of the rains where one rainy season brings most of the year\'s rain.'
             : 'Change this if you do not plant in late April or May.';
@@ -386,23 +425,44 @@
           } catch (e) { loc.disabled = false; say('We could not get your location. Type your address instead.'); }
         });
       } },
-    { id: 'fields', title: 'Your Four Fields', hint: 'Acres (1 to 640) and last year\'s crop for each.',
+    { id: 'fields', title: 'Your Four Fields', hint: function (a) { return (metricFor(a) ? 'Hectares (0.1 to 259)' : 'Acres (1 to 640)') + ' and last year\'s crop for each.'; },
       render: function (a) {
+        var metric = metricFor(a), unit = metric ? 'hectares' : 'acres';
         return a.fields.map(function (f) {
           var n = labelOf(POS, f.id);
           return '<div class="fs-q-field" role="group" aria-label="' + n + ' field"><span class="fs-q-pos">' + n + '</span>' +
-            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, acres</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" min="1" max="640" step="1" inputmode="numeric" value="' + f.acres + '"><span class="fs-q-unit" aria-hidden="true">acres</span>' +
-            '<label class="fs-sr" for="fs-q-crop-' + f.id + '">' + n + " field, last year's crop</label><select class=\"fs-select fs-q-crop\" id=\"fs-q-crop-" + f.id + '"><option value="corn"' + (f.lastCrop === 'corn' ? ' selected' : '') + '>Corn last year</option><option value="soybean"' + (f.lastCrop === 'soybean' ? ' selected' : '') + '>Soybeans last year</option></select></div>';
-        }).join('');
+            '<label class="fs-sr" for="fs-q-acres-' + f.id + '">' + n + ' field, ' + unit + '</label><input type="number" class="fs-q-num" id="fs-q-acres-' + f.id + '" ' + (metric ? 'min="0.1" max="259" step="any" inputmode="decimal"' : 'min="1" max="640" step="1" inputmode="numeric"') + ' value="' + areaText(a, f.acres) + '"><span class="fs-q-unit" aria-hidden="true">' + (metric ? 'ha' : 'acres') + '</span>' +
+            '<label class="fs-sr" for="fs-q-crop-' + f.id + '">' + n + " field, last year's crop</label><select class=\"fs-select fs-q-crop\" id=\"fs-q-crop-" + f.id + '">' + cropOptions(f.lastCrop, '', ' last year') + '</select></div>';
+        }).join('') +
+          '<details class="fs-fold fs-q-this"' + (a.fields.some(function (f) { return f.crop1 || f.crop2; }) ? ' open' : '') + '><summary>This Year\'s Crops</summary><p class="fs-q-plain">Say what goes in now, and a second crop if you grow two. Left as they are, corn and soybeans swap and other crops stay.</p>' +
+          a.fields.map(function (f) {
+            var n = labelOf(POS, f.id);
+            return '<div class="fs-q-plan" role="group" aria-label="' + n + ' field, this year"><span class="fs-q-pos">' + n + '</span>' +
+              '<label class="fs-sr" for="fs-q-crop1-' + f.id + '">' + n + " field, this year's crop</label><select class=\"fs-select\" id=\"fs-q-crop1-" + f.id + '">' + cropOptions(f.crop1, 'Usual rotation') + '</select>' +
+              '<label class="fs-sr" for="fs-q-crop2-' + f.id + '">' + n + ' field, second crop</label><select class="fs-select" id="fs-q-crop2-' + f.id + '">' + cropOptions(f.crop2, 'No second crop') + '</select></div>';
+          }).join('') + '</details>';
       },
-      collect: function (a, r) { a.fields.forEach(function (f) { var i = r.querySelector('#fs-q-acres-' + f.id); if (!i) return; f.raw = i.value; f.lastCrop = val(r, 'fs-q-crop-' + f.id) === 'soybean' ? 'soybean' : 'corn'; }); },
+      collect: function (a, r) {
+        a.fields.forEach(function (f) {
+          var i = r.querySelector('#fs-q-acres-' + f.id); if (!i) return;
+          f.raw = i.value; f.shown = areaText(a, f.acres);
+          var last = val(r, 'fs-q-crop-' + f.id), c1 = val(r, 'fs-q-crop1-' + f.id), c2 = val(r, 'fs-q-crop2-' + f.id);
+          f.lastCrop = cropOk(last) ? last : 'corn';
+          if (cropOk(c1)) f.crop1 = c1; else delete f.crop1;
+          if (cropOk(c2)) f.crop2 = c2; else delete f.crop2;
+        });
+      },
       validate: function (a, r) {
+        var metric = metricFor(a);
         for (var i = 0; i < a.fields.length; i++) {
           var f = a.fields[i], v = Number(f.raw);
           if (f.raw === undefined) continue;
-          if (f.raw === '' || !isFinite(v) || v < 1 || v > 640 || Math.round(v) !== v) return { msg: 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 1 to 640.', el: r.querySelector('#fs-q-acres-' + f.id) };
+          if (metric ? (f.raw === '' || !isFinite(v) || v < 0.1 || v > 259) : (f.raw === '' || !isFinite(v) || v < 1 || v > 640 || Math.round(v) !== v))
+            return { msg: (metric ? 'Hectares for the ' + labelOf(POS, f.id) + ' field must be a number from 0.1 to 259.' : 'Acres for the ' + labelOf(POS, f.id) + ' field must be a whole number from 1 to 640.'), el: r.querySelector('#fs-q-acres-' + f.id) };
         }
-        a.fields.forEach(function (f) { if (f.raw !== undefined) { f.acres = Math.round(Number(f.raw)); delete f.raw; } });
+        a.fields.forEach(function (f) {
+          if (f.raw !== undefined) { if (f.raw !== f.shown) f.acres = metric ? Math.max(0.25, Math.min(640, Math.round(Number(f.raw) * AC_PER_HA * 100) / 100)) : Math.round(Number(f.raw)); delete f.raw; delete f.shown; }
+        });
         return null;
       } },
     { id: 'you', short: 'You And Your Farm', title: 'You And Your Farm', hint: 'This helps us suggest changes that fit how you work. Skip anything you would rather not answer.',

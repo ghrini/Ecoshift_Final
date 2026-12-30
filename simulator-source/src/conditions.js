@@ -60,15 +60,21 @@
     var F = FS.data.farm.fields, E = FS.data.economics || {}, now = new Date(), r0 = req.fields[0] && req.fields[0].ring[0], lat0 = r0 ? r0[1] : 42, lon0 = r0 ? r0[0] : -93;
     var irr = !!(FS.farmSetup && FS.farmSetup.canIrrigate), own = FS.engine && FS.engine.site ? FS.engine.site() : {};
     // the season just grown: the farm's own planting date (calendar.js), in the latest year that is at least a month behind us
-    function planted(crop) {
+    function planted(crop, id) {
+      if (id && FS.lib && FS.lib.data) {   // a library crop: its calendar date
+        var c = FS.lib.calendarFor(id, false, null, null), d = FS.lib.dayOfDoy(c.plant), w = Date.UTC(now.getUTCFullYear(), d.month - 1, d.day);
+        if (w > now.getTime() - 30 * 864e5) w = Date.UTC(now.getUTCFullYear() - 1, d.month - 1, d.day);
+        return new Date(w).toISOString().slice(0, 10);
+      }
       var p = own.own && own.plant ? own.plant : FS.calendar.plantingFor('corn', lat0, lon0), t = Date.UTC(now.getUTCFullYear(), p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
       if (t > now.getTime() - 30 * 864e5) t = Date.UTC(now.getUTCFullYear() - 1, p.month - 1, p.day) + (crop === 'soybean' ? 17 * 864e5 : 0);
       return new Date(t).toISOString().slice(0, 10);
     }
     // the county yield guide only exists for U.S. farms
     return { normalYield: !FS.moneyOk || FS.moneyOk() ? E.normalYield || {} : {}, fields: req.fields.map(function (x) {
-      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, crop = f.otherCrop || (f.lastCrop === 'soybean' ? 'soybean' : 'corn');
-      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: planted(crop), irrigable: irr };
+      var f = F.filter(function (q) { return q.id === x.id; })[0] || {}, lib = f.lib && FS.lib && FS.lib.has(f.lastCrop) ? f.lastCrop : null,
+        crop = f.otherCrop || (lib ? (lib === 'maize' ? 'corn' : /^wheat/.test(lib) ? 'wheat' : lib) : f.lastCrop === 'soybean' ? 'soybean' : 'corn');
+      return { id: x.id, name: x.name, ring: x.ring, holes: x.holes || [], soilTest: testOf(x.id) || undefined, crop: crop, plantDate: planted(crop, lib), irrigable: irr };
     }) };
   }
   function loadHealth(req, force) {

@@ -1,6 +1,10 @@
 # Not needed on Vercel: the Python map tools (they need a full server), raw data, tests and build sources
 farmmap/
-simulator-source/
+# of the simulator sources only the global crop files are needed: /api/cropdata reads them
+simulator-source/*
+!simulator-source/data
+simulator-source/data/*
+!simulator-source/data/global
 Dockerfile
 .dockerignore
 *.zip

@@ -5,11 +5,13 @@
   var FS = window.FS, D = FS.data, S = FS.store, A = FS.actions;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function usd(n, signed) { var r = Math.round(n), s = Math.abs(r).toLocaleString('en-US'); return (r < 0 ? '−' : signed && r > 0 ? '+' : '') + '$' + (r === 0 ? '0' : s); }
+  function usd(n, signed) { var r = Math.round(FS.units && FS.units.metric() ? n * FS.units.AC_PER_HA : n), s = Math.abs(r).toLocaleString('en-US'); return (r < 0 ? '−' : signed && r > 0 ? '+' : '') + '$' + (r === 0 ? '0' : s); }
   function pc(n) { return Math.round(n) + '%'; }
   var NAME = { 'soy': 'Soybeans', 'rye-soy': 'Rye, Then Soybeans', 'corn-corn': 'Corn After Corn', 'oats-cover': 'Oats, Then Cover', 'corn': 'Corn', 'rye-corn': 'Rye, Then Corn', 'soy-soy': 'Soybeans After Soybeans' };
   var HEAD = { 'soy': 'Soybeans', 'rye-soy': 'Rye + Soy', 'corn-corn': 'Corn After Corn', 'oats-cover': 'Oats', 'corn': 'Corn', 'rye-corn': 'Rye + Corn', 'soy-soy': 'Soy After Soy' };
   function planName(p) { return NAME[p] || p; }
+  function metricU() { return !!(FS.units && FS.units.metric()); }
+  function areaU() { return metricU() ? 'hectare' : 'acre'; }
   function moneyOk() { return !FS.absMoneyOk || FS.absMoneyOk(); }
 
   function season(y) { return FS.calendar ? FS.calendar.seasonName(y) : String(y); }
@@ -33,13 +35,13 @@
   // ---- the one compact line
   function lineText(f, it) {
     var p = it.pct, t = 'usually ' + pc(p.median) + ' of a normal crop (worst ' + pc(p.worst) + ', best ' + pc(p.best) + ')';
-    if (!it.moneyHidden && moneyOk()) t += ', profit about ' + usd(it.net.mean) + ' an acre';
+    if (!it.moneyHidden && moneyOk()) t += ', profit about ' + usd(it.net.mean) + ' ' + (metricU() ? 'a hectare' : 'an acre');
     return t;
   }
   function cardLine(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
     if (!it) return '';
-    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per acre after all costs.">' + esc(lineText(f, it)) + badge(f, it) + '</div>';
+    return '<div class="fs-fin-line" title="Over the ' + f.nSeasons + ' past seasons the model replayed, as a share of a normal crop (worst, typical = median, best). Net is the average net return per ' + areaU() + ' after all costs.">' + esc(lineText(f, it)) + badge(f, it) + '</div>';
   }
   function cardMore(fieldId, plan, controls) {
     var f = fin(fieldId, controls || S.get().controls), it = itemOf(f, plan);
@@ -48,8 +50,8 @@
       ['Gross revenue', usd(b.revenue)], ['Seed', usd(b.seed)], ['Fertilizer', usd(b.fertilizer)], ['Fuel and machinery', usd(b.machinery)], ['Irrigation and water', usd(b.irrigation)],
       ['Cover crop establishment', usd(b.cover)], ['Labor', usd(b.labor)], ['Chemicals, interest, other', usd(b.other)], ['Land rent', usd(b.landRent)], ['Cost-share', usd(b.costShare)]];
     return '<details class="fs-fin-d"><summary>Costs And Profit</summary><ul class="fs-detail-list">' +
-      rows.map(function (r) { return '<li>' + r[0] + ': ' + r[1] + ' per acre</li>'; }).join('') +
-      '<li><strong>Net return:</strong> ' + usd(it.net.mean) + ' per acre on average; worst season ' + usd(it.net.worst) + ' (' + it.net.worstYear + '); a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.</li></ul></details>';
+      rows.map(function (r) { return '<li>' + r[0] + ': ' + r[1] + ' per ' + areaU() + '</li>'; }).join('') +
+      '<li><strong>Net return:</strong> ' + usd(it.net.mean) + ' per ' + areaU() + ' on average; worst season ' + usd(it.net.worst) + ' (' + it.net.worstYear + '); a loss in ' + it.net.lossSeasons + ' of ' + f.nSeasons + ' seasons.</li></ul></details>';
   }
 
   // ---- compact range bar (worst to best, tick at the typical season)
@@ -94,7 +96,7 @@
       { head: 'Price Swing' },
       { label: 'Net at a low price', get: function (it) { return it.band ? usd(it.band.low) : null; } }, { label: 'Net at a high price', get: function (it) { return it.band ? usd(it.band.high) : null; } }
     ];
-    var h = '<p class="fs-fin-note">Dollars per acre, ' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
+    var h = '<p class="fs-fin-note">Dollars per ' + areaU() + ', ' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ' seasons replayed with today’s prices and costs. Net return is after every cost, including land rent and labor, so a loss means the crop did not cover its full budget.</p>' + table(f, rows, items);
     var sf = f.safer ? 'Safer Choice on ' + esc(f.fieldName) + ': ' + esc(planName(f.safer)) + '.' : 'No option on ' + esc(f.fieldName) + ' qualifies as a Safer Choice.';
     h += '<p><b>' + sf + '</b> ' + esc(ruleText(f)) + '</p>';
     var v = f.volatility, lowHigh = [];

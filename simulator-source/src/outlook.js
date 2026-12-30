@@ -148,11 +148,11 @@
     try {
       var o = FS.engine.outlook(modelDays()), year = new Date(t(data.seasonStart) - FS.calendar.shiftDays() * DAY).getUTCFullYear() + 1;
       model = { year: year, days: o.days || 0, fields: o.normal.map(function (n, i) {
-        var f = o.outlook[i], grain = n.crop === 'corn' || n.crop === 'soybean' || n.crop === 'oats';
+        var f = o.outlook[i], grain = n.lib || n.crop === 'corn' || n.crop === 'soybean' || n.crop === 'oats';
         var nm = quant(n.bu, 0.5), om = quant(f.bu, 0.5);
-        var bu = !FS.moneyOk || FS.moneyOk();   // outside the U.S.: percent of a normal crop, never bushels
+        var bu = (!FS.moneyOk || FS.moneyOk()) && !n.lib;   // outside the U.S. and for library crops: percent of a normal crop, never bushels
         if (!bu) { nm = quant(n.pct, 0.5); om = quant(f.pct, 0.5); }
-        return { name: n.name, acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
+        return { name: n.name, pc: n.lib ? '%' : '', acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
                  pct: nm > 0 ? (om - nm) / nm * 100 : null };
       }) };
     } catch (e) { console.error('[Field Shift] outlook model failed:', e); model = { error: 'The simulator could not replay the seasons with these days.' }; }
@@ -244,7 +244,7 @@
     if (early) {   // before planting the model does not let these days change the harvest, so no "change" column is shown
       var rowsE = model.fields.map(function (f) {
         if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="2">' + none(f) + '</td></tr>';
-        return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td></tr>';
+        return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td></tr>';
       }).join('');
       return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
         '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">Range (10th–90th)</th></tr></thead><tbody>' + rowsE + '</tbody></table></div>' +
@@ -253,7 +253,7 @@
     var rows = model.fields.map(function (f) {
       if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="4">' + none(f) + '</td></tr>';
       var pr = f.pct == null ? null : r1(f.pct), pc = pr == null ? '–' : (pr > 0 ? '+' : pr < 0 ? '−' : '') + Math.abs(pr) + '%';
-      return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + '</td><td>' + r0(f.med) + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
+      return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.med) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
     }).join('');
     return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
       '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">With these 30 days (median)</th><th scope="col">Range (10th–90th)</th><th scope="col">Change</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +

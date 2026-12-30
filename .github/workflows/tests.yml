@@ -30,7 +30,7 @@ jobs:
         working-directory: .
         run: node -e "require('./server.js'); require('./api/index.js'); console.log('ok')"
       - name: Crop model tests
-        run: node --test tests/engine.test.js
+        run: node --test tests/engine.test.js tests/croplib.test.js tests/cropdata.test.js
       - name: Chat tests
         run: node verify/qa2/chat_test.js dist/simulator.test.html chat-report.md
       - name: Questionnaire and layout tests

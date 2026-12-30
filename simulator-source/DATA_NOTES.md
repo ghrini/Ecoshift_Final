@@ -100,7 +100,7 @@ Built by `python3 tools/build_sites.py` (standard library only; reuses the funct
 
 ## Global Data
 
-Files are in `data/global/`. The scripts that build them are in `tools/global/`. All checksums are SHA-256. Downloads and checks were made on 30 December 2026. The app does not read these files yet.
+Files are in `data/global/`. The scripts that build them are in `tools/global/`. All checksums are SHA-256. Downloads and checks were made on 30 December 2026. The app reads them through `GET /api/cropdata` (`cropdata.js`); see "Global Crops" and "Global Method" below.
 
 ### Before using any of it
 - **Calendars are gap-filled.** A planting date in a cell does not mean the crop is grown there.
@@ -182,3 +182,57 @@ Files are in `data/global/`. The scripts that build them are in `tools/global/`.
 
 ### Finding a farm's country
 Photon (`https://photon.komoot.io/reverse?lat=..&lon=..`) returns a two-letter `countrycode`; turn it into ISO3 with `iso_country_codes.csv`. Checked on 30 December 2026 for France, India, Kenya, Brazil and Australia: all correct. A remote point in the Australian outback returned nothing until `&radius=500` (km) was added; `src/questionnaire.js` now sends it. The built page `public/deepdive/index.html` changes only when it is rebuilt. If it still returns nothing, ask the farmer to pick the country. The data is from OpenStreetMap, which requires attribution.
+
+## Global Crops
+
+The crop library (`src/croplib.js`) holds 20 crops. Coefficients are from `data/global/fao56_crops.csv` (FAO-56; the values are typed into `croplib.js` and `tests/croplib.test.js` compares them with the CSV). Kc is initial / mid-season / end (Table 12), rooting depth in m and p are Table 22, Ky is Table 24 (FAO Irrigation and Drainage Paper 33), stage lengths are Table 11.
+
+| Crop | Kc | Rooting depth, p | Ky | Stage rows (days) | What is our own assumption |
+|---|---|---|---|---|---|
+| Maize | 0.3 / 1.2 / 0.475 | 1.0-1.7, 0.55 | 1.25 | 6 maize (grain) rows | Kc end: middle of 0.60-0.35 |
+| Wheat, spring type | 0.3 / 1.15 / 0.325 | 1.0-1.5, 0.55 | 1.15 | Barley/Oats/Wheat rows | Kc end: middle of 0.25-0.4 |
+| Wheat, winter type | 0.7 (0.4 frozen soil) / 1.15 / 0.325 | 1.5-1.8, 0.55 | 1.05 | Winter Wheat rows | "frozen soil" = coldest month below 0 C; Kc end middle |
+| Rice | 1.05 / 1.2 / 0.75 | 0.5-1.0, 0.20 | none, 1 used | Rice rows | Ky; Kc end middle of 0.90-0.60; paddy rule below |
+| Sorghum (grain) | 0.3 / 1.05 / 0.55 | 1.0-2.0, 0.55 | 0.9 | Sorghum rows | Kc mid: middle of 1.00-1.10 |
+| Millet | 0.3 / 1.0 / 0.3 | 1.0-2.0, 0.55 | none, 1 used | Millet rows | Ky |
+| Barley | 0.3 / 1.15 / 0.25 | 1.0-1.5, 0.55 | none, 1 used | Barley/Oats/Wheat rows | Ky |
+| Oats | 0.3 / 1.15 / 0.25 (FAO-56 Table 12, not in the CSV) | 1.0-1.5, 0.55 (Table 22) | none, 1 used | Barley/Oats/Wheat rows | Ky |
+| Cereal rye | as winter wheat | as winter wheat | none, 1 used | Winter Wheat rows | all coefficients borrowed from winter wheat; Ky |
+| Soybean | 0.4 / 1.15 / 0.5 | 0.6-1.3, 0.50 | 0.85 | Soybeans rows | |
+| Groundnut | 0.4 / 1.15 / 0.6 | 0.5-1.0, 0.50 | 0.70 | Groundnut rows | |
+| Beans, dry | 0.4 / 1.15 / 0.35 | 0.6-0.9, 0.45 | 1.15 | Beans (dry) rows | |
+| Peas, dry | 0.4 / 1.15 / 0.3 | 0.6-1.0, 0.40 | 1.15 | Peas rows | |
+| Lentil | 0.4 / 1.10 / 0.3 | 0.6-0.8, 0.50 | none, 1 used | Lentil rows | Ky |
+| Chickpea | 0.4 / 1.0 / 0.35 | 0.6-1.0, 0.50 | none, 1 used | lentil rows | stage shares borrowed; Ky |
+| Potato | 0.5 / 1.15 / 0.75 | 0.4-0.6, 0.35 | 1.1 | Potato rows | "30/45" read as 37.5 |
+| Cassava (year 1) | 0.3 / 0.8 / 0.3 | 0.5-0.8, 0.35 | none, 1 used | Cassava year 1 | Ky |
+| Cotton | 0.35 / 1.175 / 0.6 | 1.0-1.7, 0.65 | 0.85 | Cotton rows | middles of the Kc ranges |
+| Sunflower | 0.35 / 1.075 / 0.35 | 0.8-1.5, 0.45 | 0.95 | Sunflower row | Kc mid middle of 1.0-1.15 |
+| Canola / rapeseed | 0.35 / 1.075 / 0.35 | 1.0-1.5, 0.60 | none, 1 used | sunflower row | stage shares borrowed; Kc mid middle; Ky |
+
+Sources: FAO-56, https://www.fao.org/4/x0490e/x0490e0b.htm (Tables 11, 12) and https://www.fao.org/4/x0490e/x0490e0e.htm (Tables 22, 24). "none, 1 used": FAO-33 gives no factor, so harvest is taken to fall in step with water use. The screen says so.
+
+Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and the rotation effects are described under "Global Data" above. GGCMI has no calendar for chickpea, lentil or oats: those use the farmer's planting month or the old rule of thumb, and say so. U.S. bushel weights used only for display (USDA standard): maize, sorghum and rye 56 lb; wheat and soybean 60 lb; barley 48 lb; oats 32 lb.
+
+## Global Method
+
+**Which model a field uses.** A U.S. field whose crops are corn and soybeans keeps the fitted Iowa model, unchanged. Every field outside the U.S., any field with another crop, and a corn or soybean field growing two crops in a year use the crop library. If the files cannot be read and the farm has only corn and soybeans, the earlier behaviour is kept.
+
+**Water balance.** Daily FAO-56 balance on the farm's own NASA POWER weather and soil. Stage lengths are the Table 11 row whose total is closest to the GGCMI season, stretched to it (our choice; the row's region is not matched). Kc follows the FAO-56 curve. p is adjusted by 0.04 x (5 - ETc). Table 22's smaller rooting depth is used when irrigated, the larger when rainfed, as its note says. Our assumptions, as in the corn and soybean model: runoff shares, bare soil Kc 0.30 over 1 m, a season search that starts a year early at 25% depletion (with last year's crop), roots reaching full depth at the start of mid-season.
+
+**Yield.** Ya/Ym = 1 - Ky (1 - ETa/ETc) over the whole season (FAO-33). No heat, frost, waterlogging, pest or nutrient effect is modelled, and nothing is fitted. A field's normal season is its median of this factor over all past seasons under its current plan; if that median is under 0.2, no harvest figure is given. Percent of normal is capped at 125.
+
+**Irrigation and paddy rice.** "Irrigated" means water whenever the easily available water is used up (FAO-56 chapter 8); the water needed is reported. Irrigated rice is a labelled simplification: it is taken as never short of water (ponding is not simulated). Rainfed rice follows its water like any crop, with p = 0.20.
+
+**Planting date.** GGCMI for the farm's 0.5 degree cell (rainfed, or irrigated when irrigating); a planting month the farmer gives replaces it for the first crop; otherwise the rule of thumb in `calendar.js`. GGCMI values are gap-filled: a date does not mean the crop is grown there.
+
+**Normal yield.** The farmer's own figure if given; else GDHY: a least-squares straight line through the cell's values (at least 10 years, reaching 2012 or later), read at the last year with a value; else the FAOSTAT national mean of the last 5 years; else the farmer is asked. No neighbouring cell is used.
+
+**Money.** Revenue = tonnes per hectare x the latest FAOSTAT national producer price in local currency (only rows whose currency is confirmed) or the farmer's own price. Costs are the farmer's; profit is shown only when they are given. Iowa budgets are used only for U.S. corn and soybeans.
+
+**Preceding crop.** Only rows marked `verified=yes`, read at run time. Two comparisons are kept apart: Zhao et al. 2022 (after a legume against after a non-legume) and Mudare et al. 2025 (after a different crop against after the same crop). Which crops each group word covers is our reading (`GROUPS` and `precedeScore` in `croplib.js`). Regional and sub-group rows are quoted, not applied; a row whose interval reaches zero counts as no effect. The effect is applied only as the difference from how the field is normally run, so it is not added twice to a normal yield that already includes it. These are world trial averages, not results for one field.
+
+**Check against records.** For a single crop planted and harvested in the same calendar year with a GDHY record, the screen reports the correlation between the model's and the record's year-to-year differences (trend removed, at least 15 seasons). GDHY is itself an estimate. Yield records exist only for maize, rice, wheat and soybean, and the library has not been validated for any crop.
+
+**Suggestions.** A crop switch is suggested only when the farmer's own costs and prices show a gain, or when the field would grow the same crop twice running and a verified effect favours another. Comparisons are available for every crop.
+

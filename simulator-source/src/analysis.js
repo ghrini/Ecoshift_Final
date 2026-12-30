@@ -36,7 +36,7 @@
     var empty = listEl.querySelector('.fs-empty'); if (empty) empty.remove();
     var savedDetails = Array.from(listEl.querySelectorAll('details[open][id]'), function (fold) { return fold.id; });
     var scroll = listEl.scrollTop;
-    var d = document.createElement('div'); d.className = 'fs-msg assistant fs-run-msg'; d.innerHTML = runHtml(r);
+    var d = document.createElement('div'); d.className = 'fs-msg assistant fs-run-msg'; d.innerHTML = FS.units ? FS.units.prose(runHtml(r)) : runHtml(r);
     // Results show the latest run. Keep the farmer's place in any details they already opened.
     listEl.replaceChildren(d);
     savedDetails.forEach(function (id) { var fold = document.getElementById(id); if (fold) fold.open = true; });
@@ -75,7 +75,8 @@
   };
   function planPhrase(id, x) { return PLAN_PHRASE[id] || ('going with ' + planName(x)); }
   function sentence(s) { s = String(s).trim(); return /[.!?]$/.test(s) ? s : s + '.'; }
-  function perAcre(d) { return d === 0 ? 'about the same as your current plan' : 'about $' + Math.abs(d) + ' ' + (d < 0 ? 'less' : 'more') + ' per acre than your current plan'; }
+  function perAcre(d) { return d === 0 ? 'about the same as your current plan' : metric() ? 'about $' + Math.round(Math.abs(d) * FS.units.AC_PER_HA) + ' ' + (d < 0 ? 'less' : 'more') + ' per hectare than your current plan' : 'about $' + Math.abs(d) + ' ' + (d < 0 ? 'less' : 'more') + ' per acre than your current plan'; }
+  function metric() { return !!(FS.units && FS.units.metric()); }
   function joinAnd(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
   // Outside Iowa the costs are still Iowa State budgets (Iowa land rent, Iowa yields), so a farm-wide dollar total would
   // mislead; differences between plans hold up much better and are still shown.
@@ -117,13 +118,28 @@
   function scenarioBanner(r) { try { return FS.scenarios ? FS.scenarios.runBanner(r) : ''; } catch (e) { return ''; } }
   function scenarioCompare(r) { try { return FS.scenarios ? FS.scenarios.compareHtml(r) : ''; } catch (e) { console.error(e); return ''; } }
 
+  // fields modelled by the crop library: harvest and money per crop, with where each figure comes from folded away
+  function libHtml(fields, libs) {
+    return libs.map(function (f) {
+      var x = fields[f.id], L = x.lib;
+      var rows = L.crops.map(function (c, i) {
+        return '<li><b>' + esc(cap(c.name)) + '</b><ul class="fs-detail-list">' + L.details[i].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></li>';
+      }).join('');
+      return '<div class="fs-lib-field"><p><b>' + esc(f.name) + '</b> (' + esc(x.planLabel.toLowerCase()) + ', ' + season(L.year) + '). ' + L.lines.map(function (t) { return esc(cap(t)); }).join(' ') + '</p>' +
+        '<p>' + esc(cap(L.waterWords)) + '. ' + esc(L.money) + '</p>' +
+        '<details class="fs-fold" id="fs-lib-' + f.id + '"><summary>Where These Figures Come From</summary><ul class="fs-detail-list">' + rows + '</ul></details></div>';
+    }).join('');
+  }
+  function cap(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
+
   function runHtml(r) {
     var s = r.summary, delta = s.farm.returnVsBaselineTotal, cur0 = D.initialControls.crops.plans;
     var every = D.farm.fields.filter(function (f) { return s.fields[f.id]; });
     var skipped = every.filter(function (f) { return s.fields[f.id].notModelled; }), all = every.filter(function (f) { return !s.fields[f.id].notModelled; });
-    var skippedLine = skipped.length ? '<p class="fs-result-limit">' + skipped.map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].notModelled) + ', not modelled yet.'; }).join(' ') + ' Only corn and soybeans are modelled.</p>' : '';
+    var skippedLine = skipped.length ? '<p class="fs-result-limit">' + skipped.map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].notModelled) + ', not modelled yet.'; }).join(' ') + ' It is not one of the crops this tool models.</p>' : '';
+    var libs = all.filter(function (f) { return s.fields[f.id].lib; }), allLib = !!libs.length && libs.length === all.length;
     // a field counts as "changed" only if its plan differs AND some acres are actually tried
-    var changed = all.filter(function (f) { return r.inputs.crops && r.inputs.crops.plans[f.id] !== cur0[f.id] && s.fields[f.id].trialAcres !== 0; });
+    var changed = all.filter(function (f) { return !s.fields[f.id].lib && r.inputs.crops && r.inputs.crops.plans[f.id] !== cur0[f.id] && s.fields[f.id].trialAcres !== 0; });
     var sc = scenarioPhrase(r), open, h, tot = 0, ac = 0;
     var ps = Number(r.inputs.crops && r.inputs.crops.plantShiftDays) || 0;
     if (ps) sc += ', planting ' + Math.abs(ps) + ' days ' + (ps < 0 ? 'earlier' : 'later');
@@ -131,15 +147,16 @@
     if (irr) sc += ', ' + irr;
     all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
-    var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote; }), farmMoney = FS.absMoneyOk();
-    var moneyLimit = !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
+    var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote && !s.fields[f.id].lib; }), farmMoney = FS.absMoneyOk() && !libs.length;
+    var moneyLimit = allLib ? ' Money is shown only from your country’s published farm-gate prices or prices you enter.' : !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
       oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
       !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
-    open = !all.length ? 'None of these fields is corn or soybeans, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
+    open = !all.length ? 'None of these fields has a crop this tool models, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
       (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
     h = '<p class="fs-sum-line">' + open + '</p>' +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
+      libHtml(s.fields, libs) +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
@@ -176,7 +193,7 @@
     h += '<ul class="fs-detail-list">';
     all.forEach(function (f) {
       var x = s.fields[f.id], d = Math.round(x.returnVsBaselinePerAcre);
-      h += '<li>' + esc(f.name) + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop, ' + (x.moneyNote ? esc(sentence(x.moneyNote)) : perAcre(d) + '.') + '</li>';
+      h += '<li>' + esc(f.name) + ': ' + Math.round(x.yieldPctOfNormal) + '% of a normal crop, ' + (x.lib ? esc(x.note.toLowerCase()) + '.' : x.moneyNote ? esc(sentence(x.moneyNote)) : perAcre(d) + '.') + '</li>';
     });
     var seen = {};
     ev.forEach(function (e) { var t = plainEvent(e); if (t && !seen[t] && Object.keys(seen).length < 6) { seen[t] = 1; h += '<li>' + esc(t) + '</li>'; } });
@@ -214,7 +231,7 @@
         else {
           var amt = Math.round(Math.abs(d));
           cl = d >= 10 ? 'up' : d <= -10 ? 'down' : 'same';
-          label = season(y) + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + amt + ' per acre ' + (d > 0 ? 'more' : 'less') + ' than your current plan');
+          label = season(y) + ': ' + planName + (cl === 'same' ? ' earned about the same as your current plan' : ' earned $' + (metric() ? Math.round(amt * FS.units.AC_PER_HA) + ' per hectare ' : amt + ' per acre ') + (d > 0 ? 'more' : 'less') + ' than your current plan');
         }
       } else {
         var pc = pct == null ? null : Math.round(pct);
@@ -224,7 +241,7 @@
       }
       h += '<button type="button" class="fs-sq is-' + cl + (y === sel ? ' is-sel' : '') + '" data-year="' + y + '" aria-pressed="' + (y === sel ? 'true' : 'false') + '" aria-label="' + esc(label) + '" title="' + esc(label) + '">' + season(y) + '</button>';
     });
-    h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + '. Olive = $10+ an acre more than your plan · Brown = $10+ less · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
+    h += '</div><p class="fs-strip-cap">' + (diff ? data.years[0] + '–' + data.years[n - 1] + (metric() ? '. Olive = $25+ a hectare more than your plan · Brown = $25+ less' : '. Olive = $10+ an acre more than your plan · Brown = $10+ less') + ' · Grey = about the same.' : data.years[0] + '–' + data.years[n - 1] + '. Olive = good year · Brown = bad year · Grey = about normal.') + '</p>';
     wrap.innerHTML = h;
     if (focusYear != null) { var b = wrap.querySelector('[data-year="' + focusYear + '"]'); if (b) b.focus(); focusYear = null; }
   }

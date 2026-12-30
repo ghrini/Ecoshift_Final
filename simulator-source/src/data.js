@@ -119,7 +119,10 @@ FS.data = {
     idals: { label: 'Iowa cover crop cost-share', url: 'https://iowaagriculture.gov/news/cover-crop-cost-share-program-2026' },
     fao56: { label: 'FAO Paper 56 (ET0)', url: 'https://www.fao.org/4/x0490e/x0490e0e.htm' },
     fao33: { label: 'FAO Paper 33 (Ky)', url: 'https://fao.org/4/i2800e/i2800e02.pdf' },
-    nass: { label: 'USDA NASS Quick Stats (Iowa yields)', url: 'https://quickstats.nass.usda.gov/' }
+    nass: { label: 'USDA NASS Quick Stats (Iowa yields)', url: 'https://quickstats.nass.usda.gov/' },
+    ggcmi: { label: 'GGCMI Phase 3 crop calendar', url: 'https://doi.org/10.5281/zenodo.5062513' },
+    gdhy: { label: 'GDHY gridded yields', url: 'https://doi.org/10.1594/PANGAEA.909132' },
+    faostat: { label: 'FAOSTAT yields and prices', url: 'https://www.fao.org/faostat/' }
   },
 
   initialControls: {

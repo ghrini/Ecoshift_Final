@@ -310,7 +310,7 @@ window.FS = window.FS || {};
       var li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button'; b.className = 'fv-row'; b.setAttribute('data-id', f.id);
       b.innerHTML = '<span class="fv-chip"></span><span class="fv-ftxt"><span class="fv-fname"></span><span class="fv-fcrop"></span></span><span class="fv-acres"></span>';
-      b.querySelector('.fv-fname').textContent = f.name; b.querySelector('.fv-acres').textContent = f.acres + ' ac';
+      b.querySelector('.fv-fname').textContent = f.name; b.querySelector('.fv-acres').textContent = FS.units ? FS.units.area(f.acres) : f.acres + ' ac';
       b.addEventListener('click', function () { FS.actions.selectField(f.id, 'map'); setSelected(f.id); });
       li.appendChild(b); ul.appendChild(li); rows[f.id] = { btn: b, chip: b.querySelector('.fv-chip'), crop: b.querySelector('.fv-fcrop') };
       var lb = document.createElement('span'); lb.className = 'fv-label'; lb.textContent = f.name; labelsEl.appendChild(lb); labelEls[f.id] = lb;
@@ -354,7 +354,7 @@ window.FS = window.FS || {};
       var i = Math.floor(pos), fr = pos - i, a = weeks[i].fields[fid], b = weeks[Math.min(i + 1, n - 1)].fields[fid], t = (b && a && a.crop === b.crop) ? fr : 0;
       if (!a) return { crop: 'none', stage: 'residue', green: 0.1, soilWater: 0.7, stress: 0, flags: [], dry: 0, wet: 0, frost: 0, heat: 0, prog: 0 };
       b = b || a;
-      var o = { crop: a.crop, stage: a.stage, flags: a.flags, green: lerp(a.green, b.green, t), soilWater: lerp(a.soilWater, b.soilWater, t), stress: lerp(a.stress, b.stress, t),
+      var o = { crop: a.crop, name: a.name, stage: a.stage, flags: a.flags, green: lerp(a.green, b.green, t), soilWater: lerp(a.soilWater, b.soilWater, t), stress: lerp(a.stress, b.stress, t),
                 wet: lerp(has(a.flags, 'waterlogged'), has(b.flags, 'waterlogged'), t), heat: lerp(has(a.flags, 'heat'), has(b.flags, 'heat'), t),
                 frost: lerp(has(a.flags, 'frost'), has(b.flags, 'frost'), t) };
       var pr = prog[fid]; if (pr) { var p0 = pr[i], p1 = pr[Math.min(i + 1, n - 1)]; o.prog = (a.stage === b.stage && a.crop === b.crop) ? lerp(p0, p1, fr) : p0; } else o.prog = 0;
@@ -577,7 +577,7 @@ window.FS = window.FS || {};
       FIELDS.forEach(function (f) {
         var s = w ? w.fields[f.id] : null, r = rows[f.id], c = s ? s.crop : 'none';
         r.chip.style.background = 'var(--crop-' + (T.crop[c] ? c : 'none') + ')';
-        r.crop.textContent = f.otherCrop ? cropName(f.otherCrop) + ' · not modelled yet' : s ? CROP_LABEL[c] + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
+        r.crop.textContent = f.otherCrop ? cropName(f.otherCrop) + ' · not modelled yet' : s ? (s.name ? cropName(s.name) : CROP_LABEL[c]) + ' · ' + (STAGE_LABEL[s.stage] || s.stage) + (s.flags.length ? ' · ' + s.flags.map(function (q) { return FLAG_LABEL[q] || q; }).join(', ') : '') : 'Waiting for a run';
         r.btn.classList.toggle('fv-flagged', !!(s && s.flags.length));
       });
       updateLegendDetails();
@@ -617,12 +617,12 @@ window.FS = window.FS || {};
       var f = FIELDS.filter(function (q) { return q.id === id; })[0], s = stateOf(id); if (!f) { box.textContent = ''; return false; }
       var fl = s.flags.length ? '<div class="fv-tip-flags">' + s.flags.map(function (q) { return '<span>' + (FLAG_LABEL[q] || q) + '</span>'; }).join('') + '</div>' : '';
       box.innerHTML = '<b></b><div class="fv-tip-sub"></div><div class="fv-tip-grid"><span>Soil water</span><span class="fv-m">' + Math.round(s.soilWater * 100) + '%</span><span>Stress</span><span class="fv-m">' + Math.round(s.stress * 100) + '%</span></div>' + fl;
-      box.querySelector('b').textContent = f.name + ' · ' + f.acres + ' ac';
-      box.querySelector('.fv-tip-sub').textContent = f.otherCrop ? cropName(f.otherCrop) + ', not modelled yet' : weeks ? CROP_LABEL[s.crop] + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
+      box.querySelector('b').textContent = f.name + ' · ' + (FS.units ? FS.units.area(f.acres) : f.acres + ' ac');
+      box.querySelector('.fv-tip-sub').textContent = f.otherCrop ? cropName(f.otherCrop) + ', not modelled yet' : weeks ? (s.name ? cropName(s.name) : CROP_LABEL[s.crop]) + ', ' + (STAGE_LABEL[s.stage] || s.stage) : 'Waiting for a run';
       var mg = mode === 'map' && mapGeo && mapGeo[id];
       if (mg) {
         var ex = document.createElement('div'); ex.className = 'fv-tip-map';
-        ex.textContent = (mg.acres != null ? 'Map outline about ' + Math.round(mg.acres) + ' acres. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
+        ex.textContent = (mg.acres != null ? 'Map outline about ' + (FS.units ? FS.units.area(mg.acres) : Math.round(mg.acres) + ' acres') + '. ' : '') + 'Found automatically; the simulation uses your answers for size and crops.';
         box.appendChild(ex);
       }
       return true;
@@ -794,7 +794,7 @@ window.FS = window.FS || {};
       showCount();
       FIELDS.forEach(function (f) {
         var r = rows[f.id]; if (!r) return;
-        r.btn.querySelector('.fv-fname').textContent = f.name; r.btn.querySelector('.fv-acres').textContent = f.acres + ' ac';
+        r.btn.querySelector('.fv-fname').textContent = f.name; r.btn.querySelector('.fv-acres').textContent = FS.units ? FS.units.area(f.acres) : f.acres + ' ac';
         labelEls[f.id].textContent = f.name;
       });
       credEl.textContent = 'Illustrative field layout · ' + dataWords() + (FS.farmSetup && FS.farmSetup.site ? ' · ' + FS.farmSetup.site.short : '');

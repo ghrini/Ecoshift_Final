@@ -39,10 +39,17 @@
     return { start: best, share: all > 0 ? sum / all : 0 };
   }
 
-  // THE ONE PLACE the default planting date comes from. Replace the body with a global crop calendar (planting dates by crop and place)
-  // when one is available; everything else (the model's season, dates on screen, field health) follows what this returns.
-  // Returns { month: 1-12, day, basis: 'latitude' | 'rains' }. monthly (optional) is C.monthly() of the farm's own weather.
-  C.plantingFor = function (crop, lat, lon, monthly) {
+  // THE ONE PLACE the default planting date comes from: the GGCMI Phase 3 crop calendar of the farm's 0.5 degree square when the server
+  // has answered for it (croplib.js holds the answer), else the rule of thumb below. basis says which: 'ggcmi' | 'latitude' | 'rains'.
+  C.plantingFor = function (crop, lat, lon, monthly, irrigated) {
+    var d = FS.lib && FS.lib.data, id = crop === 'corn' ? 'maize' : crop;
+    var same = d && d.point && Math.abs(d.point.lat - lat) < 0.26 && Math.abs(d.point.lon - lon) < 0.26;
+    var cal = same && d.crops[id] && d.crops[id].calendar, hit = cal && ((irrigated ? cal.ir : cal.rf) || cal.rf || cal.ir);
+    if (hit) { var t = FS.lib.dayOfDoy(Math.min(365, hit.plant)); return { month: t.month, day: t.day, basis: 'ggcmi' }; }
+    return C.ruleFor(crop, lat, lon, monthly);
+  };
+  // the rule of thumb: { month: 1-12, day, basis: 'latitude' | 'rains' }. monthly (optional) is C.monthly() of the farm's own weather.
+  C.ruleFor = function (crop, lat, lon, monthly) {
     var south = lat < 0, tropic = Math.abs(lat) < TROPIC, later = crop === 'soybean' ? 17 : 0;
     function at(month, day, basis) { var t = new Date(Date.UTC(2027, month - 1, day) + later * DAY); return { month: t.getUTCMonth() + 1, day: t.getUTCDate(), basis: basis }; }
     if (monthly && Math.abs(lat) < 35) {

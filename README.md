@@ -156,6 +156,8 @@ The three weather exponents (`gamma`, `b`, `eDur`) are **fitted** by `tools/vali
 
 <p align="center"><img src="docs/images/season-strip.jpg" width="900" alt="The example farm drawn through one season, April to October: fields change colour as crops emerge, grow, ripen and are harvested."><br><sub>One simulated season on the example farm: the fields are painted week by week from the model's own growth stages.</sub></p>
 
+**Other crops and other countries.** Twenty crops (wheat, maize, rice, sorghum, millet, barley, oats, cereal rye, soybean, groundnut, dry beans, dry peas, lentil, chickpea, potato, cassava, cotton, sunflower, canola) can be set on any field, anywhere. They are modelled from water alone: the FAO-56 soil-water balance with each crop's FAO-56 coefficients and the FAO-33 yield response, on the farm's own weather and soil, with GGCMI planting dates, GDHY or FAOSTAT normal yields, FAOSTAT farm-gate prices and published preceding-crop effects. These figures are **not fitted to or validated against harvests**. Sources and method: `simulator-source/DATA_NOTES.md` ("Global Crops", "Global Method").
+
 **What it compares.** For each field: corn, soybeans, corn after corn, soybeans after soybeans, cereal rye before corn or soybeans, and oats with a summer cover crop. Each option reports harvest and profit in a typical season and in the worst seasons, how many of the 44 seasons it beat the current plan, the evidence, the extra work and the information gaps.
 
 ---
@@ -409,7 +411,8 @@ The simulator also opens as a plain file (`public/deepdive/index.html`) and work
 
 | Command (in `simulator-source/`) | What it checks | Result |
 |---|---|---|
-| `node --test tests/engine.test.js` | The crop model: water balance, stages, planting, frost, rotation, money, insurance, climate scenarios | 38 of 38 pass |
+| `node --test tests/engine.test.js` | The crop model: water balance, stages, planting, frost, rotation, money, insurance, climate scenarios | 42 of 42 pass |
+| `node --test tests/croplib.test.js tests/cropdata.test.js` | The crop library (every crop against the FAO-56 table, the Ky rule, calendars, rotation, money, units) and `/api/cropdata` at five places | 36 of 36 pass |
 | `node verify/qa2/chat_test.js dist/simulator.test.html out.md` | 264 chat cases, including the 35 published in `verify/chat_rules.json`, and the "How This Answer Was Made" trace | 264 of 264 (100%) |
 | `node verify/qa2/setup_test.js dist/simulator.test.html` | Questionnaire, example farm, saved answers, phone layout | all pass |
 | `node verify/qa2/realmap_test.js dist/simulator.test.html outdir` | The farm map view | all pass |
