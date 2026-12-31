@@ -185,6 +185,12 @@
     function done(kind, altPlan, text) {
       out.kind = kind; out.alt = altPlan; out.altStats = altPlan ? A.stats(f.id, altPlan, controls) : null;
       out.sentence = pre + (pre ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+      // the farmer's own crop is never left out, but if the temperature check doubts it, that is said rather than calling it the best
+      var suits = f.lib && FS.engine.suitability(f.id), doubt = suits ? FS.lib.cropsOf(cur).filter(function (c) { return suits.some(function (s) { return s.id === c && !s.ok; }); }) : [];
+      if (doubt.length) {
+        out.sentence = out.sentence.replace(/^((?:With your changed settings: )?)[Yy]our current plan did best of the options tried/, '$1No option tried beat your current plan');
+        out.sentence += ' Our temperature check doubts that ' + doubt.map(FS.lib.name).join(' or ') + ' can ripen here; your own field knows better than this check.';
+      }
       return out;
     }
     if (mine.low) return done('none', null, 'No comparison on ' + f.name + ': for your current plan, rain alone gives too little water for a harvest figure.');

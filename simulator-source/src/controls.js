@@ -195,6 +195,8 @@
     var ex = (D.initialControls.other && D.initialControls.other.exclude) || [], chosen = S.get().controls.crops.plans[id];   // plans the farmer will not grow are not offered (the current plan stays)
     list.innerHTML = D.planOptions[f.optionsKey || f.lastCrop].filter(function (pid) { return pid === current || pid === chosen || ex.indexOf(pid) < 0; }).map(function (pid) {
       var name = D.plans[pid].label.replace(/\s*\(current plan\)/, '');
+      var no = (f.lib && FS.engine.suitability ? FS.engine.suitability(id) || [] : []).filter(function (s) { return !s.ok && FS.lib.cropsOf(pid)[0] === s.id; })[0];
+      if (no) name += ' (' + no.label + ')';
       return '<option value="' + pid + '">' + esc(name) + (pid === current ? ' (current)' : '') + '</option>';
     }).join('');
     root.crops.querySelector('#fs-acres-slot').innerHTML =

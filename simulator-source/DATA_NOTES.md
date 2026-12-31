@@ -220,7 +220,7 @@ Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and 
 
 **Water balance.** Daily FAO-56 balance on the farm's own NASA POWER weather and soil. Stage lengths are the Table 11 row whose total is closest to the GGCMI season, stretched to it (our choice; the row's region is not matched). Kc follows the FAO-56 curve. p is adjusted by 0.04 x (5 - ETc). Table 22's smaller rooting depth is used when irrigated, the larger when rainfed, as its note says. Our assumptions, as in the corn and soybean model: runoff shares, bare soil Kc 0.30 over 1 m, a season search that starts a year early at 25% depletion (with last year's crop), roots reaching full depth at the start of mid-season.
 
-**Yield.** Ya/Ym = 1 - Ky (1 - ETa/ETc) over the whole season (FAO-33). No heat, frost, waterlogging, pest or nutrient effect is modelled, and nothing is fitted. A field's normal season is its median of this factor over all past seasons under its current plan; if that median is under 0.2, no harvest figure is given. Percent of normal is capped at 125.
+**Yield.** Ya/Ym = 1 - Ky (1 - ETa/ETc) over the whole season (FAO-33). No heat, frost, waterlogging, pest or nutrient effect changes the harvest figure, and nothing is fitted (temperature only decides which crops are offered: see "Crop Suitability"). A field's normal season is its median of this factor over all past seasons under its current plan; if that median is under 0.2, no harvest figure is given. Percent of normal is capped at 125.
 
 **Irrigation and paddy rice.** "Irrigated" means water whenever the easily available water is used up (FAO-56 chapter 8); the water needed is reported. Irrigated rice is a labelled simplification: it is taken as never short of water (ponding is not simulated). Rainfed rice follows its water like any crop, with p = 0.20.
 
@@ -234,5 +234,60 @@ Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and 
 
 **Check against records.** For a single crop planted and harvested in the same calendar year with a GDHY record, the screen reports the correlation between the model's and the record's year-to-year differences (trend removed, at least 15 seasons). GDHY is itself an estimate. Yield records exist only for maize, rice, wheat and soybean, and the library has not been validated for any crop.
 
-**Suggestions.** A crop switch is suggested only when the farmer's own costs and prices show a gain, or when the field would grow the same crop twice running and a verified effect favours another. Comparisons are available for every crop.
+**Suggestions.** A crop switch is suggested only when the farmer's own costs and prices show a gain, or when the field would grow the same crop twice running and a verified effect favours another. Comparisons are available for every crop that passes the temperature check ("Crop Suitability").
 
+
+## Crop Suitability
+
+The harvest model sees only water, so on its own it could suggest a crop that cannot grow at a place. `L.temperature` (`src/croplib.js`, called from `src/engine.js`) checks temperature on the farm's own observed NASA POWER record (the what-if sliders do not change it). A crop that fails in more than half of the past seasons is left out of the option cards, the comparison sentence and the suggestions, and is listed with the reason under "Crops Left Out Here". The farmer's current crop is never removed; if the check doubts it, the sentence says so. A crop the farmer asks for still runs, with the warning. The U.S. corn and soybean model is not touched by this.
+
+### Sources (opened and read on 30 December 2026)
+- **AquaCrop**: FAO, AquaCrop Reference Manual version 7.3, July 2026, Annex I (page numbers below) and Annex II. Base and upper temperature, degree-days, heat at pollination. https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/annexesaquacropv73.pdf , SHA-256 `9eb3c1a2135933c2feb2741dfed042a6452f89674c7c06fce68d4fde57bc8836`. Degree-day method 3 is in chapter 3 of version 7.2, https://www.fao.org/media/docs/aquacroplibraries/default-document-library/chapter3aquacropversion7-2.pdf .
+- **Kenya AEZ**: Kassam, van Velthuizen, Fischer and Shah, Agro-ecological land resources assessment for agricultural development planning: a case study of Kenya, Main Report (FAO and IIASA, 1991; FAO 1993). Table 5.3 (optimum temperature by crop group), Table 5.5 (mean temperature range and growth-cycle length), Table 5.6 (suitability by thermal zone) and the text under 5.1.2. https://www.fao.org/4/t0737e/T0737E08.htm , SHA-256 `03b41335a62801d5b86d1cf993d8aa10c9d27d5b91ca0bf65871e8ec141b6b9f`.
+- **Frost**: Snyder and de Melo-Abreu, Frost protection: fundamentals, practice and economics, FAO Environment and Natural Resources Series 10, 2005, vol. 1, Table 4.5, p. 81 (after Ventskevich 1958). https://www.fao.org/4/y7223e/y7223e00.pdf , SHA-256 `cdc0750d7fdba7275380f4eb07a9b69672e6004470d864f1a73e937c5c3cf926`.
+- **FAO Irrigation and Drainage Paper 66**, herbaceous crops (https://www.fao.org/4/i2800e/i2800e07.pdf), for the note on short-season maize.
+- Not used: Sánchez et al. 2014 and Luo 2011 could not be opened from the build machine, and FAO ECOCROP was not reachable. No value is taken from them.
+
+Every value is in `data/global/crop_temperatures.csv`, with a `verified` column; `tests/suitability.test.js` compares it with the code.
+
+| Crop | Base / optimum / upper °C | Degree-days used | Mean while growing °C | Frost, early / later °C | Source pages |
+|---|---|---|---|---|---|
+| Maize | 8 / 20-35 / 30 | not used (1450 published) | at least 15 | -3 / -3 | AquaCrop p. 8, 10; AEZ; frost table |
+| Wheat, spring | 0 / 15-20 / 26 | 1500 | 10 to 22.5 | -10 / -4 | AquaCrop p. 40, 42; AEZ; frost table |
+| Wheat, winter | 0 / 15-20 / 26 | 1500 | at most 22.5 | not checked | AquaCrop p. 40, 42; AEZ |
+| Rice | 8 / 25-30 / 30 | 1500 | at least 20 | -1 / -1 | AquaCrop p. 20, 22; AEZ; frost table |
+| Sorghum | 8 / 20-35 / 30 | none published | at least 15 | -3 / -3 | AquaCrop p. 52; AEZ; frost table |
+| Millet (pearl) | none / 30-35 / none | none | at least 20 | -3 / -3 | AEZ; frost table |
+| Barley | 0 / 15-20 / 15 | not used (single value) | 10 to 22.5 | -8 / -4 | AquaCrop p. 44; AEZ; frost table |
+| Oats | none / 15-20 / none | none | 10 to 22.5 | -9 / -4 | AEZ; frost table |
+| Soybeans | 5 / 25-30 / 30 | 2000 | at least 17.5 | -4 / -3 | AquaCrop p. 24, 26; AEZ; frost table |
+| Groundnuts | none / 25-30 / none | none | at least 20 | -1 / -1 | AEZ; frost table (germination value only) |
+| Dry beans | 9 / 15-20 / 30 | not used (single calibration) | 10 to 25 | -6 / -4 | AquaCrop Annex II Table 15; AEZ; frost table |
+| Potatoes | 2 / 15-20 / 26 | 800 | 10 to 22.5 | -3 / -2 | AquaCrop p. 12; AEZ; frost table |
+| Cassava | 10 / 25-30 / 30 | none published | at least 17.5 | no value in the table | AquaCrop Annex II; AEZ |
+| Cotton | 12 / none / 35 | 1200 | at least 20 | -2 / -3 | AquaCrop p. 4, 6; AEZ; frost table |
+| Dry peas, lentils | none | none | not checked | -8 / -4 | frost table only |
+| Sunflowers | 4 / none / 30 | not used (medium to late cultivars) | not checked | -6 / -3 | AquaCrop p. 32, 34; frost table |
+
+**Not checked at all:** cereal rye, chickpeas, canola (rapeseed). No threshold was verified for them, and their cards say so.
+
+### How a season is judged
+- **Mean temperature** over the calendar season, against the range for which the AEZ study rates any growth cycle of the crop other than "N". Thermal zone 1 is read as above 25 °C (the report prints this footnote inconsistently). For maize and sorghum the report's own 15 °C floor is used.
+- **Degree-days** only where AquaCrop publishes a cultivar range: its low end is the requirement. It is a calibrated cultivar, not the earliest that exists. Maize is not gated this way, because short-season cultivars are used in cooler places and the 1450 figure would wrongly drop maize around Chartres.
+- **Frost**: a night at or below the colder end of the published range before the crop is ripe.
+- **Heat at flowering** (AquaCrop's pollination threshold) is a note on the card, never a reason to leave a crop out.
+
+### Our own choices (DESIGN)
+- A crop is left out when fewer than half of the seasons meet its needs.
+- It is tried at its own calendar date, a planting month the farmer gave, and the local maize and spring wheat dates; the best counts, because a calendar entry for a crop not grown there is gap-filled. Winter wheat, rye and cassava use their own date only. At another crop's date the season is no shorter than the shortest cycle in AEZ Table 5.5.
+- A degree-day crop may run past the calendar date, up to the longest cycle in Table 5.5, FAO-56 Table 11 or the calendar.
+- A season over 200 days for barley, oats, peas or lentils is an autumn sowing: mean temperature and frost are not applied to it. Winter wheat is not frost checked and has no lower mean limit.
+- Frost "early" covers the first FAO-56 stage; "later" the rest.
+- The heat note appears when it happens in more than a quarter of seasons.
+
+### Grown in the country, and nearby
+- If FAOSTAT records no yield for the country in the last five years of the file, the card says "Not commonly grown in <country> (FAO ...)". It is a note only.
+- A nearby-area check (MapSPAM 2020, https://doi.org/10.7910/DVN/SWPENT) is **not built**: Harvard Dataverse answered HTTP 429 to every request.
+
+### Limits
+The thresholds are general values, some from a single country study, applied world wide. NASA POWER gives one value for a square about 50 km wide, so a valley or a slope can differ. Nothing here says a crop will be profitable, sold or managed well.

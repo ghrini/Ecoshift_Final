@@ -59,7 +59,7 @@ test('outside the U.S. without a price: the sentence is in percent of a normal h
 test('outside the U.S.: lower sales are said, and profit only with the farmer\'s own costs', () => {
   let c = FS.advice.compare('north', nakuru(false));
   assert.equal(c.kind, 'water');
-  assert.match(c.sentence, /would fall below 80% of a normal harvest in \d+ of \d+ years instead of \d+, and sell for about KES [\d,]+ (more|less) per hectare before costs\. We only model water here, so we do not call it better\.$/);
+  assert.match(c.sentence, /would fall below 80% of a normal harvest in \d+ of \d+ years instead of \d+, and sell for about KES [\d,]+ (more|less) per hectare before costs\. We only model water here, so we do not call it better\.( Our temperature check doubts [^.]*\.)?$/);
   FS.lib.inputs.cost = Object.fromEntries(Object.keys(FS.lib.CROPS).map((id) => [id, 50000]));
   c = FS.advice.compare('north', run());
   assert.match(c.sentence, /KES [\d,]+ (more|less) per hectare in a typical year/);

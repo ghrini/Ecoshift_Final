@@ -1,7 +1,7 @@
 /* The crop library: any of 20 crops at any place, on the farm's own daily weather and soil.
    FAO-56 daily soil-water balance with the crop's FAO-56 coefficients, stage lengths stretched to the cell's GGCMI season, and the FAO-33
-   yield response Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season. Water is the only stress: heat, frost, waterlogging, pests and nutrients
-   are NOT modelled for these crops and nothing here has been fitted to harvests. Every number is cited in DATA_NOTES.md ("Global Crops",
+   yield response Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season. Water is the only stress in the harvest figure: heat, frost, waterlogging, pests and nutrients
+   are NOT modelled for these crops (temperature is used only to decide which crops can grow at a place, L.temperature below) and nothing here has been fitted to harvests. Every number is cited in DATA_NOTES.md ("Global Crops",
    "Global Method") or marked DESIGN (a choice made by the team).
    Iowa corn and soybeans keep their own fitted model in engine.js; this file is used for every other crop and for farms outside the U.S. */
 (function () {
@@ -327,6 +327,113 @@
       return { id: s.c.id, from: s.from, to: s.to, etc: s.etc, eta: s.eta, irr: s.irr, dry: s.dry, ya: L.yieldFactor(L.kyOf(s.c.id), s.etc, s.eta) };
     });
     return { crops: out, D: D, seg: seg };
+  };
+
+  // ---------------------------------------------------------------- can this crop grow here at all? (temperature only)
+  // The numbers are data/global/crop_temperatures.csv (tests/suitability.test.js compares the two); sources and pages are there and in
+  // DATA_NOTES.md ("Crop Suitability"). A crop with nothing here is not checked. base/upper/gdd: FAO AquaCrop, degree-days only where it
+  // publishes a cultivar range (its low end is used); min/max: mean temperature while growing, FAO Kenya agro-ecological zones study;
+  // frost [early, later]: FAO Frost Protection Table 4.5 (the colder end of each range); heat: AquaCrop, note only; longest: longest cycle in that study.
+  var T = L.TEMPS = {
+    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40 },
+    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35 },
+    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35 },
+    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35 },
+    sorghum: { shortest: 70, min: 15, longest: 300, frost: [-3, -3], heat: 40 },
+    millet: { shortest: 60, min: 20, longest: 100, frost: [-3, -3] },
+    barley: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-8, -4], heat: 35 },
+    oats: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-9, -4] },
+    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40 },
+    groundnut: { shortest: 80, min: 20, longest: 140, frost: [-1, -1] },
+    beans: { shortest: 90, min: 10, max: 25, longest: 180, frost: [-6, -4] },
+    peas: { frost: [-8, -4] },
+    lentil: { frost: [-8, -4] },
+    potato: { shortest: 90, base: 2, upper: 26, gdd: 800, min: 10, max: 22.5, longest: 170, frost: [-3, -2] },
+    cassava: { shortest: 150, min: 17.5, longest: 330 },
+    cotton: { shortest: 160, base: 12, upper: 35, gdd: 1200, min: 20, longest: 180, frost: [-2, -3], heat: 40 },
+    sunflower: { frost: [-6, -3], heat: 40 }
+  };
+  var HEAT_NOTE_SHARE = 0.25;                 // DESIGN: heat at flowering is mentioned when it comes in more than a quarter of seasons
+  L.WINTER = { wheat_winter: 1, rye: 1 };
+  var SOWN_IN_AUTUMN = { barley: 1, oats: 1, peas: 1, lentil: 1 }, OVERWINTER_DAYS = 200;   // DESIGN: a season this long for these crops is an autumn sowing
+  function dayWordsOf(doy) { var d = dayOfDoy(doy); return d.day + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.month - 1]; }
+  // one planting date, every past season it fits in. A season suits the crop when its mean temperature is in range, it gets its
+  // degree-days (where published) and no killing frost comes before it is ripe.
+  function seasonsAt(W, id, c) {
+    var t = T[id], winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
+    for (i = 0; i < rows.length; i++) longest = Math.max(longest, Math.round(rows[i][0] + rows[i][1] + rows[i][2] + rows[i][3]));
+    longest = Math.max(longest, t.longest || 0);
+    var st = L.stagesFor(id, c.length), early = Math.round(st[0]);
+    var out = { n: 0, fit: 0, cold: 0, hot: 0, short: 0, frost: 0, hotFlower: 0, means: [], plant: c.plant };
+    for (i = 0; i < W.years.length; i++) {
+      var from = nextDay(W, i * N, c.plant), end = from + c.length;
+      if (from + (t.gdd ? longest : c.length) > n) continue;
+      var sum = 0;
+      for (d = from; d < end; d++) sum += (W.tx[d] + W.tn[d]) / 2;
+      var m = sum / c.length, ripe = null;
+      if (t.gdd) {                             // AquaCrop's degree-day method 3; the crop may run past the calendar date, up to the longest published cycle
+        var g = 0;
+        for (d = from; d < from + longest; d++) {
+          g += Math.max(0, (Math.max(t.base, Math.min(t.upper, W.tx[d])) + Math.min(t.upper, W.tn[d])) / 2 - t.base);
+          if (g >= t.gdd) { ripe = d; break; }
+        }
+      }
+      var killed = false, stop = t.gdd ? (ripe == null ? from + longest : ripe) : end;
+      if (t.frost && !winter) for (d = from; d < stop; d++) if (W.tn[d] <= t.frost[d < from + early ? 0 : 1]) { killed = true; break; }
+      out.n++; out.means.push(m);
+      if (t.heat) for (d = from + Math.round(st[0] + st[1]); d < from + Math.round(st[0] + st[1] + st[2] / 2) && d < n; d++) if (W.tx[d] > t.heat) { out.hotFlower++; break; }
+      if (t.min != null && !winter && m < t.min) out.cold++;
+      else if (t.max != null && m > t.max) out.hot++;
+      else if (killed) out.frost++;
+      else if (t.gdd && ripe == null) out.short++;
+      else out.fit++;
+    }
+    return out;
+  }
+  // dates: the planting dates to try ({ plant, length } as calendarFor gives them); the best of them counts, so that one poor calendar
+  // entry does not rule a crop out. Returns { id, checked, ok, n, fit, label, reason, plant, otherDate, notes }.
+  L.temperature = function (W, id, dates) {
+    var t = T[id], out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
+    if (!t) { out.notes.push('Temperature needs not checked: we have no source for this crop.'); return out; }
+    var best = null, own = null;
+    dates.forEach(function (c, i) {
+      var r = seasonsAt(W, id, c);
+      if (!r.n) return;
+      if (i === 0) own = r;
+      if (!best || r.fit / r.n > best.fit / best.n) best = r;
+    });
+    if (!best) return out;
+    out.n = best.n; out.fit = best.fit; out.plant = best.plant; out.otherDate = !!own && own.fit * 2 < own.n && best.plant !== own.plant;
+    out.ok = best.fit * 2 >= best.n;           // fails in more than half the seasons: left out
+    if (!t.gdd && t.min == null && t.max == null) out.notes.push('Only frost is checked for this crop.');
+    if (t.heat && best.hotFlower > HEAT_NOTE_SHARE * best.n) out.notes.push('Heat above ' + t.heat + ' °C at flowering in ' + best.hotFlower + ' of ' + best.n + ' past seasons.');
+    if (out.ok) {
+      if (out.otherDate) out.notes.push('Suits this place when planted about ' + dayWordsOf(best.plant) + ', not on its usual calendar date.');
+      return out;
+    }
+    var worst = ['cold', 'hot', 'frost', 'short'].sort(function (a, b) { return best[b] - best[a]; })[0];
+    out.label = worst === 'cold' || worst === 'short' ? 'too cold here' : worst === 'hot' ? 'too hot here' : 'frost comes too soon here';
+    var mean2 = median(best.means).toFixed(1), needs = [], seen = [];
+    if (t.min != null && t.max != null) needs.push('an average of ' + t.min + ' to ' + t.max + ' °C while growing');
+    else if (t.min != null) needs.push('an average of at least ' + t.min + ' °C while growing');
+    else if (t.max != null) needs.push('an average of no more than ' + t.max + ' °C while growing');
+    if (t.gdd) needs.push('about ' + t.gdd.toLocaleString('en-US') + ' degree-days above ' + t.base + ' °C');
+    if (best.cold || best.hot) seen.push('the middle season averaged ' + mean2 + ' °C');
+    if (best.frost) seen.push('a killing frost came first in ' + best.frost + ' of them');
+    if (best.short) seen.push('it ran out of warmth in ' + best.short + ' of them');
+    var said = (needs.length ? 'It needs ' + needs.join(' and ') + '; ' : '') + seen.join('; ');
+    out.reason = 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
+      [t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '', t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+    return out;
+  };
+  // FAOSTAT records no harvest of this crop in the country in the last five years of its file. A note, never a block.
+  L.countryNote = function (id) {
+    var d = info(id), crops = L.data && L.data.crops, last = 0;
+    if (!d || !d.fao) return '';
+    Object.keys(crops).forEach(function (k) { var y = crops[k].fao && crops[k].fao.yield; if (y && y.length) last = Math.max(last, y[y.length - 1].year); });
+    var mine = d.fao.yield || [];
+    if (!last || (mine.length && mine[mine.length - 1].year > last - 5)) return '';
+    return 'Not commonly grown in ' + countryName() + ' (FAO records no harvest there in ' + (last - 4) + '-' + last + ').';
   };
 
   // ---------------------------------------------------------------- every past season of one field

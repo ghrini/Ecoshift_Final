@@ -950,7 +950,27 @@ window.FS = window.FS || {};
     if (!r) return 'A yearly yield record (GDHY) exists for ' + L.name(id) + ' here, but the model has not been checked against it for this field.';
     return 'Checked here against the GDHY yield record for ' + L.name(id) + ' (' + r.n + ' seasons): ' + (r.r >= 0.4 ? 'the model\'s good and bad years mostly move with the recorded ones' : r.r >= 0.2 ? 'the model\'s good and bad years match the recorded ones only weakly' : 'the model\'s good and bad years do not match the recorded ones, so treat differences between seasons with caution') + ' (correlation ' + r.r.toFixed(2) + ').';
   }
-  var LIB_METHOD = 'This crop is modelled from water alone (FAO-56 water use and the FAO-33 yield response), on your weather and soil. Heat, frost, waterlogging, pests and soil nutrients are not modelled, and it has not been fitted to harvests.';
+  var LIB_METHOD = 'This crop is modelled from water alone (FAO-56 water use and the FAO-33 yield response), on your weather and soil. Heat, frost, waterlogging, pests and soil nutrients do not change the harvest figure, and it has not been fitted to harvests. Temperature is used only to leave out crops that cannot grow here.';
+  // ---- can it grow here? (croplib.js L.temperature, on the observed weather: what-if sliders do not change it)
+  function cropSuits(farm, f, id) {
+    var L = FS.lib, us = usualShift(), W = libSeries(us);
+    var dates = [calOf(id, us, false), calOf(id, us, true)];
+    // also at the local maize and spring wheat dates, so one poor calendar entry does not rule a crop out (not for winter types, or cassava with its year-long cycle)
+    if (!L.WINTER[id] && id !== 'cassava') dates.push(calOf('maize', us, false), calOf('wheat_spring', us, false));
+    var least = (L.TEMPS[id] && L.TEMPS[id].shortest) || 0;
+    dates = dates.map(function (c, i) { return { plant: c.plant, length: i < 2 ? c.length : Math.max(least, Math.min(dates[0].length, c.length)) }; });
+    var key = 'S|' + climateId() + '|' + id + '|' + dates.map(function (c) { return c.plant + '/' + c.length; }).join();
+    var out = L.cached(key, function () { return L.temperature(W, id, dates); });
+    var note = L.countryNote(id);
+    return note ? Object.assign({}, out, { notes: out.notes.concat(note) }) : out;
+  }
+  function planSuits(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { return cropSuits(farm, f, id).ok; }); }
+  // every library crop for one field: what is left out and why. null for a field on the Iowa corn and soybean model.
+  function suitability(fieldId) {
+    var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || !f.lib) return null;
+    return FS.lib.ORDER.map(function (id) { return cropSuits(farm, f, id); });
+  }
   function libPlanCrops(f, planId) { var a = FS.lib.cropsOf(planId); return a.length ? a : currentCrops(f); }
   function waterWords(sh, v) {
     if (irrigatedUnder(sh)) { var mm = v.crops.reduce(function (a, c) { return a + c.irr; }, 0); return 'watered whenever the crop needs it (about ' + Math.round(mm) + ' mm of irrigation water this season' + (v.crops.some(function (c) { return c.id === 'rice'; }) ? ', not counting flooded rice, which is taken as never short of water' : '') + '). With water whenever needed the model cannot tell seasons apart, because heat and frost are not modelled for these crops'; }
@@ -1023,7 +1043,7 @@ window.FS = window.FS || {};
       evidence: 'Replayed ' + n + ' past seasons (' + yrs + ') of ' + WXN() + ' weather on this field\'s soil (' + soilWords() + '). ' + waterLine + ' ' + v.crops.map(function (c, i) { return L1(calWords(c.id, B.sh, i === 0)) + '.'; }).join(' '),
       benefits: v.crops.map(function (c) { return c.rotation; }).join(' '),
       gaps: LIB_METHOD + ' ' + crops.map(function (id) { return checkWords(farm, f, id); }).join(' ') + ' ' + crops.map(cropNotes).filter(Boolean).join('. '),
-      risks: isCur ? 'Nothing new to check.' : 'A crop calendar does not say that a crop is grown or sold near you. Check seed, a buyer and local advice before planting.',
+      risks: crops.reduce(function (a, id) { return a.concat(cropSuits(farm, f, id).notes.map(function (n) { return L.cap(L.name(id)) + ': ' + n; })); }, [isCur ? 'Nothing new to check.' : 'A crop calendar does not say that a crop is grown or sold near you. Check seed, a buyer and local advice before planting.']).join(' '),
       work: isCur ? 'No change to your usual work.' : 'Work, equipment and labour for this change are not modelled.',
       trySmall: isCur ? 'Nothing to try: this is your current plan.' : 'Try it on part of ' + f.name + ' next to your usual plan and compare at harvest.'
     };
@@ -1033,7 +1053,7 @@ window.FS = window.FS || {};
   }
   function libCompare(farm, f, controls) {
     var cur = FS.data.initialControls.crops.plans[f.id], ids = (FS.data.planOptions[f.optionsKey] || [cur]).slice();
-    ids = ids.filter(function (p) { return p === cur || !excluded(controls, p); });
+    ids = ids.filter(function (p) { return p === cur || (!excluded(controls, p) && planSuits(farm, f, p)); });   // never offer a crop that cannot grow here
     ids.sort(function (a, b) { return (a === cur ? -1 : 0) - (b === cur ? -1 : 0); });
     return ids.map(function (p) { return libItem(farm, f, p, controls); }).filter(Boolean);
   }
@@ -1052,7 +1072,7 @@ window.FS = window.FS || {};
       if (!f.lib) return;
       var cur = FS.data.initialControls.crops.plans[f.id], now = L.cropsOf(cur), base = null, again = now.length === 1 && now[0] === f.lastCrop;
       (FS.data.planOptions[f.optionsKey] || []).forEach(function (pid) {
-        if (pid === cur || excluded(controls, pid)) return;
+        if (pid === cur || excluded(controls, pid) || !planSuits(farm, f, pid)) return;
         var crops = L.cropsOf(pid), d = L.data && L.data.crops && L.data.crops[crops[0]];
         if (!d || !(d.gdhy || (d.fao && d.fao.yield.length))) return;
         var rel = again ? L.relative(f.lastCrop, crops[0], f.lastCrop, now[0]) : null, rotate = !!rel && rel.factor > 1;
@@ -2208,7 +2228,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, suitability: suitability, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,

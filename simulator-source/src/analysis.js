@@ -134,6 +134,21 @@
     }).join('');
   }
   function cap(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
+  // crops the temperature check leaves out of the suggestions, per field, with the reason (the same reasons are listed once for all fields)
+  FS.leftOutHtml = function (ids) {
+    var seen = {}, rows = '';
+    ids.forEach(function (id) {
+      var all = FS.engine && FS.engine.suitability ? FS.engine.suitability(id) : null;
+      (all || []).forEach(function (s) {
+        if (s.ok || seen[s.id]) return;
+        seen[s.id] = 1;
+        rows += '<li><b>' + esc(cap(FS.lib.name(s.id))) + ': ' + esc(s.label) + '.</b> ' + esc(s.reason) + (s.notes.length ? ' ' + esc(s.notes.join(' ')) : '') + '</li>';
+      });
+    });
+    var no = Object.keys(seen).length;
+    return rows ? '<details class="fs-fold fs-left-out"><summary>Crops Left Out Here (' + no + ')</summary><ul class="fs-detail-list">' + rows +
+      '</ul><p>These are not suggested. The check looks at temperature only, on your farm\'s past weather; a variety bred for your area may do better.</p></details>' : '';
+  };
 
   function runHtml(r) {
     var s = r.summary, delta = s.farm.returnVsBaselineTotal, cur0 = D.initialControls.crops.plans;
@@ -160,6 +175,7 @@
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
       libHtml(s.fields, libs) +
+      (libs.length ? FS.leftOutHtml(libs.map(function (f) { return f.id; })) : '') +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);

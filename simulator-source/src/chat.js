@@ -260,7 +260,7 @@
       return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
     if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
       var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
-      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe model only sees water (and published preceding-crop effects), so it does not pick a winner for you. A crop being listed does not mean it is grown or sold near you. Other options:', actions: [], items: others, kind: 'cmp' };
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops too cold or too hot for this place are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
     }
     if (words.length && !priceTalk) {
       var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);
@@ -268,7 +268,9 @@
       var pid = FS.engine.libPlan(fid, crops);
       if (!pid) return null;
       var label = D.plans[pid].label;
-      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.', actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
+      var no = (FS.engine.suitability(fid) || []).filter(function (s) { return !s.ok && crops.indexOf(s.id) >= 0; });
+      var warn = no.map(function (s) { return ' ' + cap(L.name(s.id)) + ': ' + s.label + '. ' + s.reason + ' Its figure here is from water alone, so do not rely on it.'; }).join('');
+      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.' + warn, actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
     }
     return null;
   }
@@ -1175,6 +1177,9 @@
       var ul = '<ul class="fs-recs">' + items.map(function (r, i) { return itemHtml(r, i, m.kind || (m.recs ? 'rec' : 'cmp')); }).join('') + '</ul>';
       h += m.fold ? '<details class="fs-fold"><summary>' + esc(m.fold) + '</summary>' + ul + '</details>' : ul; d._items = items;
     }
+    // crop library options: the crops the temperature check leaves out, and why
+    var libField = m.kind === 'cmp' && items && items.length ? items[0].fieldId : null;
+    if (libField && FS.leftOutHtml) h += FS.leftOutHtml([libField]);
     if (m.foot) h += '<p>' + esc(m.foot) + '</p>';
     if (m.trace && m.trace.length) h += traceHtml(m.trace);
     d.innerHTML = FS.units ? FS.units.prose(h) : h;
@@ -1344,7 +1349,7 @@
       namedWeather: (D.weatherScenarios || []).map(function (x) { return { id: x.id, label: x.label }; }),
       lastRun: lastRun, farmerNotes: FS.chat.advice ? FS.chat.advice.lines : [],
       cropLibrary: libFields().length && !mine ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
-        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details } : { field: f.name }; }) } : null,
+        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; var left = (FS.engine.suitability(f.id) || []).filter(function (s) { return !s.ok; }).map(function (s) { return FS.lib.name(s.id) + ': ' + s.label; }); return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details, notSuitableHere: left } : { field: f.name, notSuitableHere: left }; }) } : null,
       sources: FS.sourcesLine(), checked: FS.engine.checkText(),
       economics: !moneyOk() ? { note: FS.engine.noMoneyText + ' Do not quote any dollar or bushel figure.' } : { pricePerBu: (D.economics || {}).price, normalYieldBuPerAcre: (D.economics || {}).normalYield, fullCostPerAcreIncludingLand: (D.economics || {}).costPerAcre,
         nitrogen: (D.economics || {}).nitrogen, coverCropCostShare: (D.economics || {}).costShareRye, sources: (D.economics || {}).sources }

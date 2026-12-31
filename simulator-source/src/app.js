@@ -327,7 +327,8 @@
       yl[ny ? (ny.kind === 'gdhy' ? 'GDHY gridded record' : ny.kind === 'fao' ? 'FAOSTAT national average' : 'your own figure') : 'none for ' + L.name(c)] = 1;
       if (p && p.year) price = true;
     });
-    return ' · Planting dates: ' + Object.keys(cal).join('; ') + ' · Normal harvests: ' + Object.keys(yl).join('; ') + (price ? ' · Prices: FAOSTAT national farm-gate averages' : '');
+    return ' · Planting dates: ' + Object.keys(cal).join('; ') + ' · Normal harvests: ' + Object.keys(yl).join('; ') + (price ? ' · Prices: FAOSTAT national farm-gate averages' : '') +
+      ' · Which crops can grow here: temperature needs from FAO (AquaCrop, Kenya agro-ecological zones study, Frost Protection)';
   }
   function fitMessage(fit, site) {
     var L = fit.local, ai = L.ai, t = [];
