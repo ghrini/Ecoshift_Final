@@ -1,0 +1,3311 @@
+{
+ "seed": 20261230,
+ "minYears": 25,
+ "boxes": {
+  "US Midwest": [
+   38,
+   45,
+   -97,
+   -83
+  ],
+  "US Great Plains": [
+   34,
+   41,
+   -103,
+   -96
+  ],
+  "Northern Plains and Prairies": [
+   46,
+   54,
+   -112,
+   -96
+  ],
+  "Brazil": [
+   -30,
+   -10,
+   -58,
+   -45
+  ],
+  "Argentina": [
+   -39,
+   -30,
+   -65,
+   -57
+  ],
+  "Western Europe": [
+   43,
+   54,
+   -4,
+   10
+  ],
+  "Eastern Europe and Ukraine": [
+   44,
+   54,
+   20,
+   40
+  ],
+  "India Punjab and Gangetic plain": [
+   24,
+   32,
+   74,
+   88
+  ],
+  "India central": [
+   18,
+   26,
+   73,
+   82
+  ],
+  "China North Plain": [
+   32,
+   40,
+   112,
+   120
+  ],
+  "China Northeast": [
+   41,
+   49,
+   121,
+   131
+  ],
+  "Southeast Asia": [
+   5,
+   22,
+   95,
+   108
+  ],
+  "East Africa": [
+   -11,
+   14,
+   30,
+   42
+  ],
+  "Southern Africa": [
+   -34,
+   -15,
+   17,
+   36
+  ],
+  "West Africa": [
+   6,
+   15,
+   -16,
+   14
+  ],
+  "Australia": [
+   -39,
+   -22,
+   114,
+   153
+  ],
+  "Russia and Kazakhstan": [
+   50,
+   56,
+   55,
+   85
+  ],
+  "Thailand, Laos and Cambodia": [
+   12,
+   19,
+   101,
+   107
+  ],
+  "East India": [
+   18,
+   24,
+   80,
+   87
+  ],
+  "West Africa (rice)": [
+   6,
+   12,
+   -15,
+   -3
+  ],
+  "Tanzania": [
+   -11,
+   -3,
+   31,
+   39
+  ],
+  "Brazil North and Centre": [
+   -16,
+   -3,
+   -58,
+   -43
+  ]
+ },
+ "cells": [
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "39.25,-85.75",
+   "lat": 39.25,
+   "lon": -85.75
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "40.25,-88.75",
+   "lat": 40.25,
+   "lon": -88.75
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "40.25,-91.75",
+   "lat": 40.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "43.75,-91.25",
+   "lat": 43.75,
+   "lon": -91.25
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "44.75,-96.75",
+   "lat": 44.75,
+   "lon": -96.75
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "41.25,-90.75",
+   "lat": 41.25,
+   "lon": -90.75
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "38.25,-96.25",
+   "lat": 38.25,
+   "lon": -96.25
+  },
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "cell": "41.25,-91.75",
+   "lat": 41.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-25.25,-56.25",
+   "lat": -25.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-18.25,-46.25",
+   "lat": -18.25,
+   "lon": -46.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-22.75,-50.25",
+   "lat": -22.75,
+   "lon": -50.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-20.75,-51.25",
+   "lat": -20.75,
+   "lon": -51.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-16.25,-56.25",
+   "lat": -16.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-11.25,-56.25",
+   "lat": -11.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-16.25,-56.75",
+   "lat": -16.25,
+   "lon": -56.75
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "cell": "-25.75,-50.75",
+   "lat": -25.75,
+   "lon": -50.75
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-31.25,-62.25",
+   "lat": -31.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-32.75,-62.25",
+   "lat": -32.75,
+   "lon": -62.25
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-33.25,-58.75",
+   "lat": -33.25,
+   "lon": -58.75
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-32.75,-62.75",
+   "lat": -32.75,
+   "lon": -62.75
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-30.25,-62.25",
+   "lat": -30.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-33.25,-64.75",
+   "lat": -33.25,
+   "lon": -64.75
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-30.25,-62.75",
+   "lat": -30.25,
+   "lon": -62.75
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "cell": "-37.75,-63.25",
+   "lat": -37.75,
+   "lon": -63.25
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "49.25,3.75",
+   "lat": 49.25,
+   "lon": 3.75
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "49.75,4.25",
+   "lat": 49.75,
+   "lon": 4.25
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "48.75,6.25",
+   "lat": 48.75,
+   "lon": 6.25
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "46.75,-0.75",
+   "lat": 46.75,
+   "lon": -0.75
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "47.75,-0.25",
+   "lat": 47.75,
+   "lon": -0.25
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "44.25,-0.75",
+   "lat": 44.25,
+   "lon": -0.75
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "48.75,5.25",
+   "lat": 48.75,
+   "lon": 5.25
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "cell": "43.25,-1.25",
+   "lat": 43.25,
+   "lon": -1.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "44.75,21.25",
+   "lat": 44.75,
+   "lon": 21.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "44.75,22.25",
+   "lat": 44.75,
+   "lon": 22.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "46.75,24.25",
+   "lat": 46.75,
+   "lon": 24.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "47.25,29.25",
+   "lat": 47.25,
+   "lon": 29.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "45.25,21.75",
+   "lat": 45.25,
+   "lon": 21.75
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "46.75,25.25",
+   "lat": 46.75,
+   "lon": 25.25
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "48.25,22.75",
+   "lat": 48.25,
+   "lon": 22.75
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "46.25,21.75",
+   "lat": 46.25,
+   "lon": 21.75
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "28.75,81.25",
+   "lat": 28.75,
+   "lon": 81.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "26.75,85.25",
+   "lat": 26.75,
+   "lon": 85.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.25,87.25",
+   "lat": 27.25,
+   "lon": 87.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "26.25,87.25",
+   "lat": 26.25,
+   "lon": 87.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.75,85.25",
+   "lat": 27.75,
+   "lon": 85.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "31.25,74.25",
+   "lat": 31.25,
+   "lon": 74.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.75,82.25",
+   "lat": 27.75,
+   "lon": 82.25
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "30.75,77.25",
+   "lat": 30.75,
+   "lon": 77.25
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "34.75,115.75",
+   "lat": 34.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "34.75,118.25",
+   "lat": 34.75,
+   "lon": 118.25
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "38.25,114.25",
+   "lat": 38.25,
+   "lon": 114.25
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "34.25,115.75",
+   "lat": 34.25,
+   "lon": 115.75
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "37.75,117.75",
+   "lat": 37.75,
+   "lon": 117.75
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "35.75,114.25",
+   "lat": 35.75,
+   "lon": 114.25
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "36.25,114.75",
+   "lat": 36.25,
+   "lon": 114.75
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "cell": "39.75,115.75",
+   "lat": 39.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "46.25,123.25",
+   "lat": 46.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "44.75,129.75",
+   "lat": 44.75,
+   "lon": 129.75
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "47.75,130.75",
+   "lat": 47.75,
+   "lon": 130.75
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "45.25,130.25",
+   "lat": 45.25,
+   "lon": 130.25
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "48.25,123.25",
+   "lat": 48.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "47.25,128.25",
+   "lat": 47.25,
+   "lon": 128.25
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "43.25,125.25",
+   "lat": 43.25,
+   "lon": 125.25
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "cell": "48.75,128.25",
+   "lat": 48.75,
+   "lon": 128.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "14.25,104.75",
+   "lat": 14.25,
+   "lon": 104.75
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "18.75,99.75",
+   "lat": 18.75,
+   "lon": 99.75
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "19.25,101.25",
+   "lat": 19.25,
+   "lon": 101.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "14.25,107.25",
+   "lat": 14.25,
+   "lon": 107.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "11.25,105.25",
+   "lat": 11.25,
+   "lon": 105.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "18.25,98.25",
+   "lat": 18.25,
+   "lon": 98.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "12.75,105.25",
+   "lat": 12.75,
+   "lon": 105.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "cell": "14.25,102.75",
+   "lat": 14.25,
+   "lon": 102.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "10.25,39.75",
+   "lat": 10.25,
+   "lon": 39.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "3.75,34.25",
+   "lat": 3.75,
+   "lon": 34.25
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "-1.75,30.75",
+   "lat": -1.75,
+   "lon": 30.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "4.25,34.75",
+   "lat": 4.25,
+   "lon": 34.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "5.75,32.75",
+   "lat": 5.75,
+   "lon": 32.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "5.25,32.75",
+   "lat": 5.25,
+   "lon": 32.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "-0.25,36.75",
+   "lat": -0.25,
+   "lon": 36.75
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "cell": "6.25,33.75",
+   "lat": 6.25,
+   "lon": 33.75
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-17.25,26.75",
+   "lat": -17.25,
+   "lon": 26.75
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-24.75,33.25",
+   "lat": -24.75,
+   "lon": 33.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-17.25,28.25",
+   "lat": -17.25,
+   "lon": 28.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-28.75,20.25",
+   "lat": -28.75,
+   "lon": 20.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-17.25,35.75",
+   "lat": -17.25,
+   "lon": 35.75
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-21.25,19.25",
+   "lat": -21.25,
+   "lon": 19.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-16.25,20.25",
+   "lat": -16.25,
+   "lon": 20.25
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "cell": "-27.25,23.25",
+   "lat": -27.25,
+   "lon": 23.25
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "13.75,0.75",
+   "lat": 13.75,
+   "lon": 0.75
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "10.25,3.75",
+   "lat": 10.25,
+   "lon": 3.75
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "8.25,5.25",
+   "lat": 8.25,
+   "lon": 5.25
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "10.75,13.25",
+   "lat": 10.75,
+   "lon": 13.25
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "11.75,12.75",
+   "lat": 11.75,
+   "lon": 12.75
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "13.75,-14.25",
+   "lat": 13.75,
+   "lon": -14.25
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "12.75,3.75",
+   "lat": 12.75,
+   "lon": 3.75
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "cell": "12.75,1.25",
+   "lat": 12.75,
+   "lon": 1.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-30.75,146.75",
+   "lat": -30.75,
+   "lon": 146.75
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-34.25,141.25",
+   "lat": -34.25,
+   "lon": 141.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-33.25,147.25",
+   "lat": -33.25,
+   "lon": 147.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-31.25,146.25",
+   "lat": -31.25,
+   "lon": 146.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-35.75,146.75",
+   "lat": -35.75,
+   "lon": 146.75
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-24.25,151.25",
+   "lat": -24.25,
+   "lon": 151.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-25.25,151.25",
+   "lat": -25.25,
+   "lon": 151.25
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "cell": "-24.25,148.25",
+   "lat": -24.25,
+   "lon": 148.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "40.25,-98.25",
+   "lat": 40.25,
+   "lon": -98.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "39.75,-98.25",
+   "lat": 39.75,
+   "lon": -98.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "34.25,-99.75",
+   "lat": 34.25,
+   "lon": -99.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "36.25,-96.25",
+   "lat": 36.25,
+   "lon": -96.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "36.75,-98.25",
+   "lat": 36.75,
+   "lon": -98.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "37.25,-101.75",
+   "lat": 37.25,
+   "lon": -101.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "35.25,-96.75",
+   "lat": 35.25,
+   "lon": -96.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "37.75,-101.25",
+   "lat": 37.75,
+   "lon": -101.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "cell": "34.75,-99.75",
+   "lat": 34.75,
+   "lon": -99.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "39.25,-85.75",
+   "lat": 39.25,
+   "lon": -85.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "40.25,-88.75",
+   "lat": 40.25,
+   "lon": -88.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "40.25,-91.75",
+   "lat": 40.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "43.75,-91.25",
+   "lat": 43.75,
+   "lon": -91.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "44.75,-96.75",
+   "lat": 44.75,
+   "lon": -96.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "41.25,-90.75",
+   "lat": 41.25,
+   "lon": -90.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "38.25,-96.25",
+   "lat": 38.25,
+   "lon": -96.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "41.25,-91.75",
+   "lat": 41.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "cell": "38.25,-94.25",
+   "lat": 38.25,
+   "lon": -94.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-31.25,-62.25",
+   "lat": -31.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-32.75,-62.25",
+   "lat": -32.75,
+   "lon": -62.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-33.25,-58.75",
+   "lat": -33.25,
+   "lon": -58.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-32.75,-62.75",
+   "lat": -32.75,
+   "lon": -62.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-30.25,-62.25",
+   "lat": -30.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-33.25,-64.75",
+   "lat": -33.25,
+   "lon": -64.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-30.25,-62.75",
+   "lat": -30.25,
+   "lon": -62.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-37.75,-63.25",
+   "lat": -37.75,
+   "lon": -63.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "cell": "-38.25,-59.75",
+   "lat": -38.25,
+   "lon": -59.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-25.25,-56.25",
+   "lat": -25.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-18.25,-46.25",
+   "lat": -18.25,
+   "lon": -46.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-22.75,-50.25",
+   "lat": -22.75,
+   "lon": -50.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-25.75,-50.75",
+   "lat": -25.75,
+   "lon": -50.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-25.75,-55.25",
+   "lat": -25.75,
+   "lon": -55.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-18.25,-49.75",
+   "lat": -18.25,
+   "lon": -49.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-17.75,-48.75",
+   "lat": -17.75,
+   "lon": -48.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-22.75,-47.25",
+   "lat": -22.75,
+   "lon": -47.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "cell": "-29.25,-53.75",
+   "lat": -29.25,
+   "lon": -53.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "49.25,3.75",
+   "lat": 49.25,
+   "lon": 3.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "51.75,6.75",
+   "lat": 51.75,
+   "lon": 6.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "49.75,4.25",
+   "lat": 49.75,
+   "lon": 4.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "48.75,6.25",
+   "lat": 48.75,
+   "lon": 6.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "46.75,-0.75",
+   "lat": 46.75,
+   "lon": -0.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "47.75,-0.25",
+   "lat": 47.75,
+   "lon": -0.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "44.25,-0.75",
+   "lat": 44.25,
+   "lon": -0.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "48.75,5.25",
+   "lat": 48.75,
+   "lon": 5.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "cell": "43.25,-1.25",
+   "lat": 43.25,
+   "lon": -1.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "52.75,23.75",
+   "lat": 52.75,
+   "lon": 23.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.25,20.25",
+   "lat": 51.25,
+   "lon": 20.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "44.75,21.25",
+   "lat": 44.75,
+   "lon": 21.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "52.25,23.25",
+   "lat": 52.25,
+   "lon": 23.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "44.75,22.25",
+   "lat": 44.75,
+   "lon": 22.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.75,22.25",
+   "lat": 51.75,
+   "lon": 22.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.75,21.75",
+   "lat": 51.75,
+   "lon": 21.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "53.75,21.75",
+   "lat": 53.75,
+   "lon": 21.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "46.75,24.25",
+   "lat": 46.75,
+   "lon": 24.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "28.75,81.25",
+   "lat": 28.75,
+   "lon": 81.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "26.75,85.25",
+   "lat": 26.75,
+   "lon": 85.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.25,87.25",
+   "lat": 27.25,
+   "lon": 87.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "24.75,76.75",
+   "lat": 24.75,
+   "lon": 76.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "26.25,87.25",
+   "lat": 26.25,
+   "lon": 87.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.75,85.25",
+   "lat": 27.75,
+   "lon": 85.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "31.25,74.25",
+   "lat": 31.25,
+   "lon": 74.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.25,75.75",
+   "lat": 27.25,
+   "lon": 75.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "cell": "27.75,74.75",
+   "lat": 27.75,
+   "lon": 74.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "34.75,115.75",
+   "lat": 34.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "34.75,118.25",
+   "lat": 34.75,
+   "lon": 118.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "38.25,114.25",
+   "lat": 38.25,
+   "lon": 114.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "34.25,115.75",
+   "lat": 34.25,
+   "lon": 115.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "37.75,117.75",
+   "lat": 37.75,
+   "lon": 117.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "35.75,114.25",
+   "lat": 35.75,
+   "lon": 114.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "36.25,114.75",
+   "lat": 36.25,
+   "lon": 114.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "39.75,115.75",
+   "lat": 39.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "cell": "37.25,117.75",
+   "lat": 37.25,
+   "lon": 117.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-32.25,19.75",
+   "lat": -32.25,
+   "lon": 19.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-17.25,28.25",
+   "lat": -17.25,
+   "lon": 28.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-28.75,20.25",
+   "lat": -28.75,
+   "lon": 20.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-30.75,26.75",
+   "lat": -30.75,
+   "lon": 26.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-30.25,25.75",
+   "lat": -30.25,
+   "lon": 25.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-26.75,27.75",
+   "lat": -26.75,
+   "lon": 27.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-29.25,23.25",
+   "lat": -29.25,
+   "lon": 23.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-17.25,30.25",
+   "lat": -17.25,
+   "lon": 30.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "cell": "-15.25,30.25",
+   "lat": -15.25,
+   "lon": 30.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "12.75,35.25",
+   "lat": 12.75,
+   "lon": 35.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "12.75,36.25",
+   "lat": 12.75,
+   "lon": 36.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "12.25,32.75",
+   "lat": 12.25,
+   "lon": 32.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "3.75,31.25",
+   "lat": 3.75,
+   "lon": 31.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "12.25,33.25",
+   "lat": 12.25,
+   "lon": 33.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "13.25,31.75",
+   "lat": 13.25,
+   "lon": 31.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "11.75,35.25",
+   "lat": 11.75,
+   "lon": 35.25
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "13.75,31.75",
+   "lat": 13.75,
+   "lon": 31.75
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "cell": "7.25,34.25",
+   "lat": 7.25,
+   "lon": 34.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "48.25,-104.25",
+   "lat": 48.25,
+   "lon": -104.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "47.75,-105.25",
+   "lat": 47.75,
+   "lon": -105.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "46.25,-109.75",
+   "lat": 46.25,
+   "lon": -109.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "46.25,-99.75",
+   "lat": 46.25,
+   "lon": -99.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "51.25,-104.25",
+   "lat": 51.25,
+   "lon": -104.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "50.25,-108.75",
+   "lat": 50.25,
+   "lon": -108.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "52.75,-105.75",
+   "lat": 52.75,
+   "lon": -105.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "49.25,-111.75",
+   "lat": 49.25,
+   "lon": -111.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "52.75,-105.25",
+   "lat": 52.75,
+   "lon": -105.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "cell": "51.25,-108.75",
+   "lat": 51.25,
+   "lon": -108.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "54.25,67.75",
+   "lat": 54.25,
+   "lon": 67.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "50.75,57.75",
+   "lat": 50.75,
+   "lon": 57.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "50.25,56.75",
+   "lat": 50.25,
+   "lon": 56.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "50.75,64.25",
+   "lat": 50.75,
+   "lon": 64.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "51.25,56.75",
+   "lat": 51.25,
+   "lon": 56.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "50.25,81.75",
+   "lat": 50.25,
+   "lon": 81.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "52.75,70.75",
+   "lat": 52.75,
+   "lon": 70.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "53.75,60.75",
+   "lat": 53.75,
+   "lon": 60.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "51.25,81.25",
+   "lat": 51.25,
+   "lon": 81.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "cell": "52.25,69.75",
+   "lat": 52.25,
+   "lon": 69.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.25,30.25",
+   "lat": 51.25,
+   "lon": 30.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "50.75,32.25",
+   "lat": 50.75,
+   "lon": 32.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "50.25,25.25",
+   "lat": 50.25,
+   "lon": 25.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "50.75,28.25",
+   "lat": 50.75,
+   "lon": 28.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "49.25,30.75",
+   "lat": 49.25,
+   "lon": 30.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.25,28.75",
+   "lat": 51.25,
+   "lon": 28.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "51.75,26.25",
+   "lat": 51.75,
+   "lon": 26.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "47.75,38.25",
+   "lat": 47.75,
+   "lon": 38.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "50.25,32.25",
+   "lat": 50.25,
+   "lon": 32.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "cell": "48.75,38.25",
+   "lat": 48.75,
+   "lon": 38.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "46.25,123.25",
+   "lat": 46.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "44.75,129.75",
+   "lat": 44.75,
+   "lon": 129.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "47.75,130.75",
+   "lat": 47.75,
+   "lon": 130.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "45.25,130.25",
+   "lat": 45.25,
+   "lon": 130.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "48.25,123.25",
+   "lat": 48.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "47.25,128.25",
+   "lat": 47.25,
+   "lon": 128.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "43.25,125.25",
+   "lat": 43.25,
+   "lon": 125.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "48.75,128.25",
+   "lat": 48.75,
+   "lon": 128.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "48.25,121.75",
+   "lat": 48.25,
+   "lon": 121.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "cell": "43.25,122.25",
+   "lat": 43.25,
+   "lon": 122.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-30.75,146.75",
+   "lat": -30.75,
+   "lon": 146.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-23.25,146.75",
+   "lat": -23.25,
+   "lon": 146.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-28.75,115.25",
+   "lat": -28.75,
+   "lon": 115.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-22.25,146.25",
+   "lat": -22.25,
+   "lon": 146.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-34.25,141.25",
+   "lat": -34.25,
+   "lon": 141.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-37.25,143.75",
+   "lat": -37.25,
+   "lon": 143.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-33.25,147.25",
+   "lat": -33.25,
+   "lon": 147.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-28.25,148.25",
+   "lat": -28.25,
+   "lon": 148.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-34.75,140.25",
+   "lat": -34.75,
+   "lon": 140.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "cell": "-31.25,146.25",
+   "lat": -31.25,
+   "lon": 146.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "10.25,39.75",
+   "lat": 10.25,
+   "lon": 39.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "3.75,34.25",
+   "lat": 3.75,
+   "lon": 34.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "4.25,34.75",
+   "lat": 4.25,
+   "lon": 34.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "-0.25,36.75",
+   "lat": -0.25,
+   "lon": 36.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "3.25,38.25",
+   "lat": 3.25,
+   "lon": 38.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "-3.75,34.75",
+   "lat": -3.75,
+   "lon": 34.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "5.75,40.25",
+   "lat": 5.75,
+   "lon": 40.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "4.25,39.25",
+   "lat": 4.25,
+   "lon": 39.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "-8.25,35.25",
+   "lat": -8.25,
+   "lon": 35.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "cell": "3.25,39.75",
+   "lat": 3.25,
+   "lon": 39.75
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-17.25,28.25",
+   "lat": -17.25,
+   "lon": 28.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-17.25,30.25",
+   "lat": -17.25,
+   "lon": 30.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-20.25,31.25",
+   "lat": -20.25,
+   "lon": 31.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-17.75,33.25",
+   "lat": -17.75,
+   "lon": 33.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-17.25,29.25",
+   "lat": -17.25,
+   "lon": 29.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-19.75,27.25",
+   "lat": -19.75,
+   "lon": 27.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-16.25,32.25",
+   "lat": -16.25,
+   "lon": 32.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-17.75,26.25",
+   "lat": -17.75,
+   "lon": 26.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-21.25,29.25",
+   "lat": -21.25,
+   "lon": 29.25
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "cell": "-18.75,29.75",
+   "lat": -18.75,
+   "lon": 29.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "39.25,-85.75",
+   "lat": 39.25,
+   "lon": -85.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "40.25,-88.75",
+   "lat": 40.25,
+   "lon": -88.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "40.25,-91.75",
+   "lat": 40.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "43.75,-91.25",
+   "lat": 43.75,
+   "lon": -91.25
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "44.75,-96.75",
+   "lat": 44.75,
+   "lon": -96.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "41.25,-90.75",
+   "lat": 41.25,
+   "lon": -90.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "38.25,-96.25",
+   "lat": 38.25,
+   "lon": -96.25
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "41.25,-91.75",
+   "lat": 41.25,
+   "lon": -91.75
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "cell": "38.25,-94.25",
+   "lat": 38.25,
+   "lon": -94.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-25.25,-56.25",
+   "lat": -25.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-18.25,-46.25",
+   "lat": -18.25,
+   "lon": -46.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-22.75,-50.25",
+   "lat": -22.75,
+   "lon": -50.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-20.75,-51.25",
+   "lat": -20.75,
+   "lon": -51.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-16.25,-56.25",
+   "lat": -16.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-11.25,-56.25",
+   "lat": -11.25,
+   "lon": -56.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-13.25,-53.25",
+   "lat": -13.25,
+   "lon": -53.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-25.75,-50.75",
+   "lat": -25.75,
+   "lon": -50.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "cell": "-25.75,-55.25",
+   "lat": -25.75,
+   "lon": -55.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-31.25,-62.25",
+   "lat": -31.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-32.75,-62.25",
+   "lat": -32.75,
+   "lon": -62.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-33.25,-58.75",
+   "lat": -33.25,
+   "lon": -58.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-32.75,-62.75",
+   "lat": -32.75,
+   "lon": -62.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-30.25,-62.25",
+   "lat": -30.25,
+   "lon": -62.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-33.25,-64.75",
+   "lat": -33.25,
+   "lon": -64.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-30.25,-62.75",
+   "lat": -30.25,
+   "lon": -62.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-37.75,-63.25",
+   "lat": -37.75,
+   "lon": -63.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "cell": "-38.25,-59.75",
+   "lat": -38.25,
+   "lon": -59.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "44.25,6.75",
+   "lat": 44.25,
+   "lon": 6.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "45.75,7.75",
+   "lat": 45.75,
+   "lon": 7.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "45.75,9.25",
+   "lat": 45.75,
+   "lon": 9.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "44.25,7.25",
+   "lat": 44.25,
+   "lon": 7.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "44.75,8.75",
+   "lat": 44.75,
+   "lon": 8.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "46.25,9.75",
+   "lat": 46.25,
+   "lon": 9.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "44.25,7.75",
+   "lat": 44.25,
+   "lon": 7.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "45.25,9.25",
+   "lat": 45.25,
+   "lon": 9.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "cell": "45.25,8.75",
+   "lat": 45.25,
+   "lon": 8.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "34.75,115.75",
+   "lat": 34.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "34.75,118.25",
+   "lat": 34.75,
+   "lon": 118.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "38.25,114.25",
+   "lat": 38.25,
+   "lon": 114.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "34.25,115.75",
+   "lat": 34.25,
+   "lon": 115.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "37.75,117.75",
+   "lat": 37.75,
+   "lon": 117.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "35.75,114.25",
+   "lat": 35.75,
+   "lon": 114.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "36.25,114.75",
+   "lat": 36.25,
+   "lon": 114.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "39.75,115.75",
+   "lat": 39.75,
+   "lon": 115.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "cell": "37.25,117.75",
+   "lat": 37.25,
+   "lon": 117.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "46.25,123.25",
+   "lat": 46.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "44.75,129.75",
+   "lat": 44.75,
+   "lon": 129.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "47.75,130.75",
+   "lat": 47.75,
+   "lon": 130.75
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "45.25,130.25",
+   "lat": 45.25,
+   "lon": 130.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "48.25,123.25",
+   "lat": 48.25,
+   "lon": 123.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "47.25,128.25",
+   "lat": 47.25,
+   "lon": 128.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "43.25,125.25",
+   "lat": 43.25,
+   "lon": 125.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "48.75,128.25",
+   "lat": 48.75,
+   "lon": 128.25
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "cell": "48.25,121.75",
+   "lat": 48.25,
+   "lon": 121.75
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "21.75,73.75",
+   "lat": 21.75,
+   "lon": 73.75
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "18.75,76.25",
+   "lat": 18.75,
+   "lon": 76.25
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "18.25,77.75",
+   "lat": 18.25,
+   "lon": 77.75
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "24.25,78.75",
+   "lat": 24.25,
+   "lon": 78.75
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "20.25,78.75",
+   "lat": 20.25,
+   "lon": 78.75
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "20.75,78.25",
+   "lat": 20.75,
+   "lon": 78.25
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "21.75,81.25",
+   "lat": 21.75,
+   "lon": 81.25
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "25.75,77.25",
+   "lat": 25.75,
+   "lon": 77.25
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "cell": "23.75,76.25",
+   "lat": 23.75,
+   "lon": 76.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-30.75,26.75",
+   "lat": -30.75,
+   "lon": 26.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-26.75,27.75",
+   "lat": -26.75,
+   "lon": 27.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-26.25,26.75",
+   "lat": -26.25,
+   "lon": 26.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-28.25,28.75",
+   "lat": -28.25,
+   "lon": 28.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-26.25,22.75",
+   "lat": -26.25,
+   "lon": 22.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-26.75,24.75",
+   "lat": -26.75,
+   "lon": 24.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-33.75,22.75",
+   "lat": -33.75,
+   "lon": 22.75
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-25.25,27.25",
+   "lat": -25.25,
+   "lon": 27.25
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "cell": "-24.75,30.25",
+   "lat": -24.75,
+   "lon": 30.25
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "10.25,3.75",
+   "lat": 10.25,
+   "lon": 3.75
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "10.75,13.25",
+   "lat": 10.75,
+   "lon": 13.25
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "12.75,7.25",
+   "lat": 12.75,
+   "lon": 7.25
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "10.25,12.75",
+   "lat": 10.25,
+   "lon": 12.75
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "9.25,10.25",
+   "lat": 9.25,
+   "lon": 10.25
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "9.75,4.25",
+   "lat": 9.75,
+   "lon": 4.25
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "6.75,11.75",
+   "lat": 6.75,
+   "lon": 11.75
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "9.25,9.75",
+   "lat": 9.25,
+   "lon": 9.75
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "cell": "8.75,7.75",
+   "lat": 8.75,
+   "lon": 7.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.75,105.75",
+   "lat": 15.75,
+   "lon": 105.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "13.75,101.25",
+   "lat": 13.75,
+   "lon": 101.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.75,104.75",
+   "lat": 15.75,
+   "lon": 104.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "16.75,103.25",
+   "lat": 16.75,
+   "lon": 103.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.75,106.25",
+   "lat": 15.75,
+   "lon": 106.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.25,105.25",
+   "lat": 15.25,
+   "lon": 105.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "14.75,105.25",
+   "lat": 14.75,
+   "lon": 105.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "17.75,103.75",
+   "lat": 17.75,
+   "lon": 103.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.25,102.25",
+   "lat": 15.25,
+   "lon": 102.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "17.75,101.25",
+   "lat": 17.75,
+   "lon": 101.25
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.25,105.75",
+   "lat": 15.25,
+   "lon": 105.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "15.25,104.75",
+   "lat": 15.25,
+   "lon": 104.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "14.25,104.75",
+   "lat": 14.25,
+   "lon": 104.75
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "cell": "17.75,104.75",
+   "lat": 17.75,
+   "lon": 104.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "19.75,83.75",
+   "lat": 19.75,
+   "lon": 83.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "18.25,83.25",
+   "lat": 18.25,
+   "lon": 83.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "20.25,82.25",
+   "lat": 20.25,
+   "lon": 82.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "18.25,82.25",
+   "lat": 18.25,
+   "lon": 82.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "20.25,86.25",
+   "lat": 20.25,
+   "lon": 86.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "21.25,82.75",
+   "lat": 21.25,
+   "lon": 82.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "21.75,85.75",
+   "lat": 21.75,
+   "lon": 85.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "20.75,80.25",
+   "lat": 20.75,
+   "lon": 80.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "18.75,80.25",
+   "lat": 18.75,
+   "lon": 80.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "20.75,83.25",
+   "lat": 20.75,
+   "lon": 83.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "22.75,86.75",
+   "lat": 22.75,
+   "lon": 86.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "20.75,80.75",
+   "lat": 20.75,
+   "lon": 80.75
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "21.75,85.25",
+   "lat": 21.75,
+   "lon": 85.25
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "cell": "22.25,83.75",
+   "lat": 22.25,
+   "lon": 83.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "9.25,-9.25",
+   "lat": 9.25,
+   "lon": -9.25
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "6.25,-4.75",
+   "lat": 6.25,
+   "lon": -4.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "6.75,-4.75",
+   "lat": 6.75,
+   "lon": -4.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "11.25,-7.75",
+   "lat": 11.25,
+   "lon": -7.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "7.75,-10.75",
+   "lat": 7.75,
+   "lon": -10.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "11.75,-4.75",
+   "lat": 11.75,
+   "lon": -4.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "6.25,-5.25",
+   "lat": 6.25,
+   "lon": -5.25
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "11.75,-14.75",
+   "lat": 11.75,
+   "lon": -14.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "8.25,-5.75",
+   "lat": 8.25,
+   "lon": -5.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "8.25,-11.75",
+   "lat": 8.25,
+   "lon": -11.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "6.75,-5.75",
+   "lat": 6.75,
+   "lon": -5.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "8.25,-5.25",
+   "lat": 8.25,
+   "lon": -5.25
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "7.75,-6.75",
+   "lat": 7.75,
+   "lon": -6.75
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "cell": "9.75,-5.25",
+   "lat": 9.75,
+   "lon": -5.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-4.25,35.75",
+   "lat": -4.25,
+   "lon": 35.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-3.25,35.75",
+   "lat": -3.25,
+   "lon": 35.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-7.25,34.25",
+   "lat": -7.25,
+   "lon": 34.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-3.25,32.75",
+   "lat": -3.25,
+   "lon": 32.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-3.25,33.25",
+   "lat": -3.25,
+   "lon": 33.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-3.25,36.25",
+   "lat": -3.25,
+   "lon": 36.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-6.25,36.75",
+   "lat": -6.25,
+   "lon": 36.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-5.25,37.25",
+   "lat": -5.25,
+   "lon": 37.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-6.25,33.75",
+   "lat": -6.25,
+   "lon": 33.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-6.75,31.25",
+   "lat": -6.75,
+   "lon": 31.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-5.75,31.75",
+   "lat": -5.75,
+   "lon": 31.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-6.75,35.75",
+   "lat": -6.75,
+   "lon": 35.75
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-4.75,31.25",
+   "lat": -4.75,
+   "lon": 31.25
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "cell": "-5.75,37.25",
+   "lat": -5.75,
+   "lon": 37.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-10.75,-55.25",
+   "lat": -10.75,
+   "lon": -55.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-14.75,-45.25",
+   "lat": -14.75,
+   "lon": -45.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-4.75,-46.75",
+   "lat": -4.75,
+   "lon": -46.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-3.25,-43.75",
+   "lat": -3.25,
+   "lon": -43.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-7.75,-44.25",
+   "lat": -7.75,
+   "lon": -44.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-15.75,-51.25",
+   "lat": -15.75,
+   "lon": -51.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-8.75,-48.25",
+   "lat": -8.75,
+   "lon": -48.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-3.75,-53.25",
+   "lat": -3.75,
+   "lon": -53.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-11.25,-45.25",
+   "lat": -11.25,
+   "lon": -45.25
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-12.25,-55.75",
+   "lat": -12.25,
+   "lon": -55.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-14.75,-52.75",
+   "lat": -14.75,
+   "lon": -52.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-3.75,-52.75",
+   "lat": -3.75,
+   "lon": -52.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-7.75,-47.75",
+   "lat": -7.75,
+   "lon": -47.75
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "cell": "-11.25,-48.25",
+   "lat": -11.25,
+   "lon": -48.25
+  }
+ ],
+ "frames": [
+  {
+   "crop": "maize",
+   "region": "US Midwest",
+   "eligible": 356,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Brazil",
+   "eligible": 816,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Argentina",
+   "eligible": 249,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Western Europe",
+   "eligible": 255,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Eastern Europe and Ukraine",
+   "eligible": 165,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "India Punjab and Gangetic plain",
+   "eligible": 82,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "China North Plain",
+   "eligible": 227,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "China Northeast",
+   "eligible": 305,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Southeast Asia",
+   "eligible": 290,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "East Africa",
+   "eligible": 943,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Southern Africa",
+   "eligible": 913,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "West Africa",
+   "eligible": 884,
+   "taken": 8
+  },
+  {
+   "crop": "maize",
+   "region": "Australia",
+   "eligible": 241,
+   "taken": 8
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Great Plains",
+   "eligible": 196,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "US Midwest",
+   "eligible": 316,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Argentina",
+   "eligible": 255,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Brazil",
+   "eligible": 423,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Western Europe",
+   "eligible": 368,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Eastern Europe and Ukraine",
+   "eligible": 243,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "India Punjab and Gangetic plain",
+   "eligible": 137,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "China North Plain",
+   "eligible": 227,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "Southern Africa",
+   "eligible": 447,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_winter",
+   "region": "East Africa",
+   "eligible": 78,
+   "taken": 9
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Northern Plains and Prairies",
+   "eligible": 452,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Russia and Kazakhstan",
+   "eligible": 343,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Eastern Europe and Ukraine",
+   "eligible": 310,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "China Northeast",
+   "eligible": 274,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Australia",
+   "eligible": 635,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "East Africa",
+   "eligible": 477,
+   "taken": 10
+  },
+  {
+   "crop": "wheat_spring",
+   "region": "Southern Africa",
+   "eligible": 149,
+   "taken": 10
+  },
+  {
+   "crop": "soybean",
+   "region": "US Midwest",
+   "eligible": 355,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "Brazil",
+   "eligible": 795,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "Argentina",
+   "eligible": 246,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "Western Europe",
+   "eligible": 24,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "China North Plain",
+   "eligible": 227,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "China Northeast",
+   "eligible": 300,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "India central",
+   "eligible": 272,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "Southern Africa",
+   "eligible": 318,
+   "taken": 9
+  },
+  {
+   "crop": "soybean",
+   "region": "West Africa",
+   "eligible": 169,
+   "taken": 9
+  },
+  {
+   "crop": "rice",
+   "region": "Thailand, Laos and Cambodia",
+   "eligible": 146,
+   "taken": 14
+  },
+  {
+   "crop": "rice",
+   "region": "East India",
+   "eligible": 78,
+   "taken": 14
+  },
+  {
+   "crop": "rice",
+   "region": "West Africa (rice)",
+   "eligible": 237,
+   "taken": 14
+  },
+  {
+   "crop": "rice",
+   "region": "Tanzania",
+   "eligible": 135,
+   "taken": 14
+  },
+  {
+   "crop": "rice",
+   "region": "Brazil North and Centre",
+   "eligible": 674,
+   "taken": 14
+  }
+ ]
+}

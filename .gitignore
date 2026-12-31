@@ -18,3 +18,6 @@ simulator-source/dist/
 
 # per-field Sentinel-2 series written by /api/fieldhealth
 data/*.csv
+
+# worldwide check: cached NASA POWER downloads (over 50 MB; SHA-256 of each is in HASHES_power.txt)
+simulator-source/raw/global_validation/power/

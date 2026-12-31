@@ -453,3 +453,139 @@ node --test tests/engine.test.js
 ```
 
 It writes `data/validation_counties.json` and `../public/images/validation-counties.svg` and changes nothing else. It reuses `robust_trend`, `process_pred` and `fit_process` from `tools/validate.py` without running it, and never touches `src/engine.js`.
+
+## Worldwide Check (GDHY, 1981-2016)
+
+**The result is weak, and this is the plain summary.** The crop library (`src/croplib.js`), which the app uses for every farm outside the U.S. and for every crop other than U.S. corn and soybeans, was run at 301 places (415 cell and crop pairs; 382 could be scored). In most of them it was **further from the yield record than a straight yield trend**: median skill -0.14; only 90 of 382 (24%) above zero; 17 (4%) clearly above zero and 147 (38%) clearly below (95% interval of the skill). It does carry some real signal about *which* years were bad: its year-to-year correlation with the record is positive in 278 of 377 (median r 0.20), and of the 5 worst real years it put 1.4 among its own 5 worst where chance gives 0.8. That signal is uneven: clear in some regions, absent in others. It must not be presented as a yield forecast.
+
+![Median skill by region and crop](../public/images/validation-global.svg)
+
+### Method
+
+- **Cells.** GDHY 0.5 degree cells, drawn at random (seed 20261230) from boxes over the main growing areas, up to 8 to 14 per region and crop, each with at least 25 years of record. The list is `data/validation_global_cells.json`.
+- **Inputs, as the app gets them.** NASA POWER daily weather at the cell centre (the app's own request and Penman-Monteith code), soil from SoilGrids through the app's own conversion (291 cells at the point, 8 a few km away because the map has no value at the point, 2 with no value at all, run as a medium loam of 150 mm/m), and the GGCMI rainfed planting date and season length.
+- **Model, as the app runs it.** `engine.js` is set up as a farm outside the U.S. growing the crop after the same crop, without irrigation; the output is percent of that cell's median modelled season, capped at 125. Nothing is fitted to GDHY.
+- **Matching years.** A GDHY year is the harvest year (Iizumi and Sakai 2020), so a season is matched by the year it matures. As a check, for the 123 cell and crop pairs whose season runs over New Year, matching by planting year instead gives a clearly worse median skill (-0.33 against -0.14).
+- **Score.** As in the county check: GDHY yield over a robust trend fitted without that year, leave-one-year-out; skill = 1 - RMSE / RMSE(trend only); 95% interval from 2000 resamples of the years. Harvest years 1983 to 2016 at most (the first weather season is used to fill the soil), 27 to 34 years per cell.
+- **Not scored.** 26 pairs where the median modelled season is under 20% of the no-stress yield, so the app gives no harvest figure (mostly wheat in East and Southern Africa and Australia, maize in Australia and Southern Africa), and 7 where the record's trend is at or near zero.
+
+### All crops
+
+| Crop | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| Maize | 97 | -0.12 | 22 (23%) | 2 | 38 | +0.27 | 1.5 (0.8) |
+| Winter wheat | 79 | -0.27 | 11 (14%) | 1 | 42 | +0.14 | 1.3 (0.8) |
+| Spring wheat | 59 | -0.06 | 19 (32%) | 3 | 15 | +0.29 | 1.7 (0.8) |
+| Soybeans | 80 | -0.02 | 31 (39%) | 9 | 22 | +0.31 | 1.6 (0.8) |
+| Rainfed rice | 67 | -0.19 | 7 (10%) | 2 | 30 | +0.07 | 1.0 (0.8) |
+
+
+### By region
+
+**Maize**
+
+| Region | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| Eastern Europe and Ukraine | 8 | +0.155 | 7 (88%) | 0 | 0 | +0.58 | 2.2 (0.8) |
+| West Africa | 8 | -0.027 | 1 (12%) | 0 | 2 | +0.13 | 1.1 (0.7) |
+| China Northeast | 8 | -0.031 | 1 (12%) | 0 | 2 | +0.12 | 1.2 (0.7) |
+| Southern Africa | 5 | -0.038 | 1 (20%) | 0 | 1 | +0.36 | 2.2 (0.8) |
+| Argentina | 8 | -0.097 | 3 (38%) | 0 | 1 | +0.48 | 2.6 (0.8) |
+| Southeast Asia | 7 | -0.111 | 1 (14%) | 0 | 2 | -0.15 | 0.7 (0.8) |
+| Brazil | 8 | -0.123 | 1 (12%) | 0 | 3 | +0.08 | 0.8 (0.8) |
+| India Punjab and Gangetic plain | 8 | -0.207 | 2 (25%) | 0 | 4 | +0.13 | 1.2 (0.7) |
+| East Africa | 8 | -0.215 | 0 (0%) | 0 | 4 | +0.07 | 1.5 (0.7) |
+| US Midwest | 8 | -0.306 | 1 (12%) | 0 | 4 | +0.54 | 2.5 (0.7) |
+| Australia | 5 | -0.414 | 2 (40%) | 2 | 2 | +0.34 | 1.2 (0.8) |
+| Western Europe | 8 | -0.737 | 2 (25%) | 0 | 5 | +0.25 | 1.5 (0.7) |
+| China North Plain | 8 | -1.004 | 0 (0%) | 0 | 8 | +0.27 | 1.0 (0.7) |
+| **All maize** | 97 | -0.122 | 22 (23%) | 2 | 38 | +0.27 | 1.5 (0.8) |
+
+**Winter Wheat**
+
+| Region | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| Eastern Europe and Ukraine | 9 | +0.034 | 6 (67%) | 0 | 0 | +0.38 | 2.2 (0.8) |
+| Argentina | 9 | -0.036 | 3 (33%) | 1 | 2 | +0.42 | 2.2 (0.7) |
+| Brazil | 9 | -0.180 | 0 (0%) | 0 | 5 | -0.07 | 0.7 (0.7) |
+| Southern Africa | 5 | -0.212 | 0 (0%) | 0 | 2 | +0.06 | 0.6 (0.8) |
+| East Africa | 4 | -0.247 | 0 (0%) | 0 | 4 | -0.15 | 0.5 (0.9) |
+| Western Europe | 9 | -0.348 | 1 (11%) | 0 | 6 | -0.08 | 0.9 (0.8) |
+| US Midwest | 9 | -0.372 | 0 (0%) | 0 | 6 | -0.04 | 0.5 (0.8) |
+| China North Plain | 9 | -0.515 | 0 (0%) | 0 | 6 | +0.12 | 1.2 (0.8) |
+| US Great Plains | 9 | -0.661 | 0 (0%) | 0 | 6 | +0.41 | 1.8 (0.8) |
+| India Punjab and Gangetic plain | 7 | -0.804 | 1 (14%) | 0 | 5 | +0.25 | 1.6 (0.8) |
+| **All winter wheat** | 79 | -0.269 | 11 (14%) | 1 | 42 | +0.14 | 1.3 (0.8) |
+
+**Spring Wheat**
+
+| Region | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| Russia and Kazakhstan | 9 | +0.113 | 8 (89%) | 2 | 0 | +0.51 | 2.1 (0.8) |
+| Australia | 6 | +0.104 | 4 (67%) | 0 | 1 | +0.65 | 2.7 (0.8) |
+| Northern Plains and Prairies | 10 | -0.005 | 4 (40%) | 1 | 0 | +0.55 | 3.1 (0.7) |
+| East Africa | 9 | -0.049 | 2 (22%) | 0 | 0 | +0.20 | 1.8 (0.8) |
+| Eastern Europe and Ukraine | 10 | -0.140 | 1 (10%) | 0 | 3 | -0.04 | 1.0 (0.7) |
+| China Northeast | 10 | -0.157 | 0 (0%) | 0 | 6 | -0.05 | 0.6 (0.7) |
+| Southern Africa | 5 | -1.819 | 0 (0%) | 0 | 5 | -0.05 | 0.8 (0.8) |
+| **All spring wheat** | 59 | -0.061 | 19 (32%) | 3 | 15 | +0.29 | 1.7 (0.8) |
+
+**Soybeans**
+
+| Region | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| Argentina | 9 | +0.150 | 8 (89%) | 2 | 0 | +0.57 | 2.6 (0.8) |
+| India central | 9 | +0.033 | 8 (89%) | 4 | 0 | +0.31 | 1.9 (0.7) |
+| West Africa | 8 | +0.000 | 4 (50%) | 0 | 2 | -0.00 | 0.6 (0.8) |
+| Southern Africa | 9 | -0.021 | 4 (44%) | 3 | 1 | +0.37 | 1.9 (0.8) |
+| Brazil | 9 | -0.022 | 2 (22%) | 0 | 1 | +0.29 | 1.2 (0.8) |
+| Western Europe | 9 | -0.095 | 2 (22%) | 0 | 2 | +0.32 | 1.7 (0.8) |
+| China Northeast | 9 | -0.223 | 1 (11%) | 0 | 4 | -0.05 | 0.9 (0.7) |
+| US Midwest | 9 | -0.346 | 2 (22%) | 0 | 5 | +0.52 | 2.8 (0.7) |
+| China North Plain | 9 | -0.417 | 0 (0%) | 0 | 7 | +0.23 | 1.2 (0.7) |
+| **All soybeans** | 80 | -0.024 | 31 (39%) | 9 | 22 | +0.31 | 1.6 (0.8) |
+
+**Rainfed Rice**
+
+| Region | Cells Scored | Median Skill | Above 0 | Clearly Above 0 | Clearly Below 0 | Median r | Worst-5 Hits (Chance) |
+|---|---|---|---|---|---|---|---|
+| West Africa (rice) | 14 | -0.033 | 5 (36%) | 2 | 1 | +0.18 | 1.6 (0.8) |
+| Brazil North and Centre | 11 | -0.051 | 0 (0%) | 0 | 2 | +0.01 | 0.6 (0.8) |
+| East India | 14 | -0.279 | 2 (14%) | 0 | 9 | +0.02 | 1.2 (0.8) |
+| Tanzania | 14 | -0.335 | 0 (0%) | 0 | 9 | +0.08 | 0.3 (0.8) |
+| Thailand, Laos and Cambodia | 14 | -0.399 | 0 (0%) | 0 | 9 | +0.08 | 1.1 (0.7) |
+| **All rainfed rice** | 67 | -0.188 | 7 (10%) | 2 | 30 | +0.07 | 1.0 (0.8) |
+
+### Where it helps, and where it does not
+
+- **Modestly better than the trend** (median above zero and most cells above zero): soybeans in Argentina (8 of 9) and central India (8 of 9), spring wheat in Russia and Kazakhstan (8 of 9) and Australia (4 of 6), maize in Eastern Europe and Ukraine (7 of 8), winter wheat in Eastern Europe and Ukraine (6 of 9, very slightly). The gains are small: the best regional median is about +0.15, and in the two Eastern European cases no single cell's gain is clear on its own.
+- **Finds bad years but gets their size wrong.** U.S. Midwest maize and soybeans (r above 0.5, 2.5 to 2.8 of the 5 worst years), spring wheat on the northern Plains and Prairies (r 0.55, 3.1 of 5), winter wheat on the U.S. Great Plains (r 0.42), maize in Argentina (r 0.48). Skill is zero or below because the modelled swings are much larger than the recorded ones in several of these (Great Plains winter wheat: 26 points against 13).
+- **No usable signal** (median r near zero): rainfed rice in four of the five regions (weak in West Africa, r 0.18); winter wheat in the U.S. Midwest, Western Europe, Brazil, Southern and East Africa; spring wheat in Eastern Europe, northeast China and Southern Africa; maize in Brazil, Southeast Asia and East Africa; soybeans in West Africa and northeast China.
+- **Much worse than the trend:** every crop tested on the North China Plain (maize median -1.00, no cell above zero), winter wheat in India's Punjab and Ganges plain (-0.80), spring wheat in Southern Africa (-1.82), maize in Western Europe (-0.74).
+
+Likely reasons, from general knowledge and **not measured by this test**: much of the wheat and maize on the North China Plain and in Punjab is irrigated, while the model was run rainfed and so shows droughts that the harvest never saw (the modelled wheat there gets only about half the water it could use); rice depends on flooding, groundwater and monsoon timing that a simple water balance does not hold; where water is rarely short, yields move with heat, frost, winterkill, waterlogging, disease and pests, none of which the library models; and the GGCMI calendar is one typical date for all years, so a late monsoon is not followed.
+
+### "Tested near you"
+
+`data/global/tested_cells.json.gz` lists every tested cell and crop with its skill, the 95% interval, r, the number of years, and why it was not scored if it was not. Three things to say with it: a negative skill must be shown as "worse than following the usual yield", not left out; a place or crop with no cell is "not checked"; and for U.S. corn and soybeans (marked `usIowaModel`) the app uses the Iowa model, so these cells do not describe what a U.S. farmer sees (see the county check above).
+
+### Caveats
+
+- **GDHY is itself an estimate**: national statistics spread over a grid with satellite data and a model. It is not a field measurement, and a low score can be partly its error.
+- A 0.5 degree cell is about 55 km across, far larger than a field. One weather point and one soil point stand for it.
+- **Rainfed only.** Irrigated crops are untested. Irrigated rice in particular: the app treats it as never short of water, so it predicts the same harvest every year and there is nothing to check. We chose the rice regions as mainly rainfed; we have no irrigation map to confirm it cell by cell.
+- Cells are drawn evenly from the boxes among cells with a record, including places that grow little of the crop. The percentages are shares of sampled cells, not of the world's cropland. Neighbouring cells share weather, so they are not independent.
+- The farmer's own planting date, soil test or irrigation may do better than the defaults used here. That was not tested.
+- **Sorghum, millet, barley, oats, rye, the pulses, potato, cassava, cotton, sunflower and canola have no historical yields here and are not checked at all.** Nor are the preceding-crop effects.
+
+### Reproduce
+
+```
+cd simulator-source
+python3 tools/validate_global_data.py --select     # the cells (seeded)
+python3 tools/validate_global_data.py --weather    # NASA POWER, about 10 minutes
+python3 tools/validate_global_data.py --soil       # SoilGrids, about 2 hours (it allows about 5 requests a minute)
+python3 tools/validate_global.py --md              # about 1 minute; needs node, numpy, scipy, scikit-learn
+```
+
+It writes `data/validation_global.json`, `data/global/tested_cells.json.gz` and `../public/images/validation-global.svg`. The weather downloads (117 MB) are not in git; the SHA-256 of each is in `raw/global_validation/HASHES_power.txt`. NASA POWER and SoilGrids can revise their data, so a fresh download may differ slightly.
