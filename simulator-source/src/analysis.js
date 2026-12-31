@@ -119,6 +119,22 @@
   function scenarioBanner(r) { try { return FS.scenarios ? FS.scenarios.runBanner(r) : ''; } catch (e) { return ''; } }
   function scenarioCompare(r) { try { return FS.scenarios ? FS.scenarios.compareHtml(r) : ''; } catch (e) { console.error(e); return ''; } }
 
+  // what was checked near this farm (checked.js), and, outside the Corn Belt, how far to trust the swings
+  function checkedHtml(fields, all) {
+    var K = FS.checked, site = FS.engine && FS.engine.site ? FS.engine.site() : null;
+    if (!K || !site) return '';
+    var crops = [];
+    all.forEach(function (f) {
+      var x = fields[f.id];
+      if (x.lib) x.lib.crops.forEach(function (c) { crops.push({ id: c.id, lib: true }); });
+      else crops.push({ id: x.crop, lib: false });
+    });
+    var limits = K.limits(site, all.map(function (f) { return { lib: !!fields[f.id].lib }; }));
+    return K.lines(site, crops).map(function (t) { return '<p class="fs-src-line fs-checked">' + esc(t) + '</p>'; }).join('') +
+      (limits.length ? '<details class="fs-fold fs-from" open><summary>Where These Numbers Come From</summary><ul class="fs-detail-list">' +
+        limits.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>' : '');
+  }
+
   // fields modelled by the crop library: harvest and money per crop, with where each figure comes from folded away
   function libHtml(fields, libs) {
     return libs.map(function (f) {
@@ -148,7 +164,7 @@
     });
     var no = Object.keys(seen).length;
     return rows ? '<details class="fs-fold fs-left-out"><summary>Crops Left Out Here (' + no + ')</summary><ul class="fs-detail-list">' + rows +
-      '</ul><p>These are not suggested. The check looks at temperature only, on your farm\'s past weather; a variety bred for your area may do better.</p></details>' : '';
+      '</ul><p>These are not suggested. The check looks at temperature on your farm\'s past weather and leaves out nothing the yield records (GDHY) show grown nearby; a variety bred for your area may do better.</p></details>' : '';
   };
 
   function runHtml(r) {
@@ -180,6 +196,7 @@
       (assumed ? '<p class="fs-result-limit fs-assumed">' + esc(assumed) + '</p>' : '') +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
+      checkedHtml(s.fields, all) +
       libHtml(s.fields, libs) +
       (libs.length ? FS.leftOutHtml(libs.map(function (f) { return f.id; })) : '') +
       fieldBars(s.fields, figured) +

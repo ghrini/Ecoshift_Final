@@ -119,7 +119,7 @@
       lib ? 'For some crops it models water only: not heat, frost, pests, disease or soil nutrients.' : 'It does not model pests, disease, weeds, hail or heat damage.',
       'It has not been checked against your own harvests or your soil tests.',
       'Prices do not change with the weather, and it cannot tell whether you can buy seed or sell a crop nearby.'
-    ];
+    ].concat(FS.checked && FS.engine.site ? FS.checked.limits(FS.engine.site(), D().farm.fields) : []);
   }
 
   P.html = function (run) {

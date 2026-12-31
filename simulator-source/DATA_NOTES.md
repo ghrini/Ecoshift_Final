@@ -242,9 +242,9 @@ Some published figures cannot be true. GDHY for the square at Nakuru, Kenya (hig
 - The farmer's own harvest is never limited.
 - `tests/truth.test.js` runs every library crop at six farms and checks that every harvest shown is between 0 and 1.5 times the highest national yield FAOSTAT records for the crop.
 
-**No harvest figure for a crop that will not ripen.** When the temperature check ("Crop Suitability") fails in more than half of the past seasons, the crop gets no t/ha, no percent of normal and no money anywhere. The screen says "Not expected to ripen here in most years (X of N seasons), so no harvest figure", X being the seasons that failed, with the reason.
+**No harvest figure for a crop that will not ripen.** When the temperature check ("Crop Suitability", which the yield records overrule) leaves a crop out, the crop gets no t/ha, no percent of normal and no money anywhere. The screen says "Not expected to ripen here in most years (X of N seasons), so no harvest figure", X being the seasons that failed, with the reason.
 
-**Crop assumed when the farmer does not say** (outside the U.S.): of the crops that pass the temperature check at the farm and that FAOSTAT records in the country in the last five years, the one with the largest harvested area (`fao_country_area.csv.gz`, mean of 2020-2024); where there is no area, the largest recorded yield. The screen names it and says why.
+**Crop assumed when the farmer does not say** (outside the U.S.): of the crops that pass the temperature check at the farm (or are recorded grown there) and that FAOSTAT records in the country in the last five years, the one with the largest harvested area (`fao_country_area.csv.gz`, mean of 2020-2024); where there is no area, the largest recorded yield. The screen names it and says why.
 
 **Money.** Price and cost boxes: outside the U.S., per tonne and per hectare in the country's currency (per bushel or pound and per acre if the farmer switches to U.S. units); on U.S. farms, $ per bushel (per pound where there is no standard bushel) and per acre. Revenue = tonnes per hectare x the latest FAOSTAT national producer price in local currency (only rows whose currency is confirmed) or the farmer's own price. Costs are the farmer's; profit is shown only when they are given. Iowa budgets are used only for U.S. corn and soybeans.
 
@@ -257,7 +257,7 @@ Some published figures cannot be true. GDHY for the square at Nakuru, Kenya (hig
 
 ## Crop Suitability
 
-The harvest model sees only water, so on its own it could suggest a crop that cannot grow at a place (and such a crop gets no harvest figure: see "Plausible Harvests"). `L.temperature` (`src/croplib.js`, called from `src/engine.js`) checks temperature on the farm's own observed NASA POWER record (the what-if sliders do not change it). A crop that fails in more than half of the past seasons is left out of the option cards, the comparison sentence and the suggestions, and is listed with the reason under "Crops Left Out Here". The farmer's current crop is never removed; if the check doubts it, the sentence says so. A crop the farmer asks for still runs, with the reason and without a harvest figure. The U.S. corn and soybean model is not touched by this.
+The harvest model sees only water, so on its own it could suggest a crop that cannot grow at a place (and such a crop gets no harvest figure: see "Plausible Harvests"). `L.temperature` (`src/croplib.js`, called from `src/engine.js`) checks temperature on the farm's own observed NASA POWER record (the what-if sliders do not change it). A crop the rules below leave out is not on the option cards, the comparison sentence and the suggestions, and is listed with the reason under "Crops Left Out Here". The farmer's current crop is never removed; if the check doubts it, the sentence says so. A crop the farmer asks for still runs, with the reason and without a harvest figure. The U.S. corn and soybean model is not touched by this.
 
 ### Sources (opened and read on 30 December 2026)
 - **AquaCrop**: FAO, AquaCrop Reference Manual version 7.3, July 2026, Annex I (page numbers below) and Annex II. Base and upper temperature, degree-days, heat at pollination. https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/annexesaquacropv73.pdf , SHA-256 `9eb3c1a2135933c2feb2741dfed042a6452f89674c7c06fce68d4fde57bc8836`. Degree-day method 3 is in chapter 3 of version 7.2, https://www.fao.org/media/docs/aquacroplibraries/default-document-library/chapter3aquacropversion7-2.pdf .
@@ -296,7 +296,7 @@ Every value is in `data/global/crop_temperatures.csv`, with a `verified` column;
 - **Heat at flowering** (AquaCrop's pollination threshold) is a note on the card, never a reason to leave a crop out.
 
 ### Our own choices (DESIGN)
-- A crop is left out when fewer than half of the seasons meet its needs.
+- The check fails when fewer than half of the seasons meet the needs. What a fail does is set out under "What a Fail Does".
 - It is tried at its own calendar date, a planting month the farmer gave, and the local maize and spring wheat dates; the best counts, because a calendar entry for a crop not grown there is gap-filled. Winter wheat, rye and cassava use their own date only. At another crop's date the season is no shorter than the shortest cycle in AEZ Table 5.5.
 - A degree-day crop may run past the calendar date, up to the longest cycle in Table 5.5, FAO-56 Table 11 or the calendar.
 - A season over 200 days for barley, oats, peas or lentils is an autumn sowing: mean temperature and frost are not applied to it. Winter wheat is not frost checked and has no lower mean limit.
@@ -307,6 +307,25 @@ Every value is in `data/global/crop_temperatures.csv`, with a `verified` column;
 - If FAOSTAT records no yield for the country in the last five years of the file, the card says "Not commonly grown in <country> (FAO ...)". It is a note only.
 - For maize, rice, wheat and soybeans: if neither the farm's GDHY square nor any of the eight around it has a yield in any year, it says "Not grown in this area in the yield records (GDHY)". A note only. Single empty squares are not used, because GDHY has holes (the square at Ludhiana has no rice or wheat record). Wheat counts as recorded if either type is.
 - A nearby-area check (MapSPAM 2020, https://doi.org/10.7910/DVN/SWPENT) is **not built**: Harvard Dataverse answered HTTP 429 to every request.
+
+### What a Fail Does
+- **Recorded here.** GDHY has at least 10 years of the crop in the farm's 0.5 degree square or one of the eight around it: the crop is never left out. The card says "Grown here in the yield records (GDHY)", and a failed temperature check is a note only ("Temperature caution only"). A square whose usual value is above what is believable ("Plausible Harvests") does not count, and if the farm's own square is such a one, its records are not used (at Nakuru, Kenya, the rice record reads about twice Kenya's best year, so rice stays left out).
+- **Maize, wheat, rice and soybeans near records.** Within 4 squares (about 200 km) of a believable record, the calibrated limits below decide. A crop that passes them but fails the published ones carries the caution note. Farther away, the published limits decide.
+- **Crops with no GDHY record anywhere.** Left out only when the published check fails in more than 80% of seasons and FAOSTAT records no harvest of it in the country in the last five years. Otherwise it carries the caution note.
+- A crop with a caution and no record here is never assumed as the farmer's crop or suggested as a switch.
+
+### Calibrated Limits (our own, not published)
+The published limits left out crops in places where the records show them grown for decades: a mean temperature ceiling of 22.5 °C from a Kenya study (wheat), and degree-days of one bred variety (soybeans, 2,000; rice, 1,500). `tools/calibrate_temperature.js` loosens them on a sample stratified by 10 degree block: up to 5 squares with at least 10 years of the crop from every block where GDHY has one (seed 20261231, `data/temperature_calibration_cells.json`, NASA POWER daily temperature 1981-2025, the app's own check and planting dates). For a share q, each gate alone is loosened only as far as needed for q of the squares to pass; q rises from 97.5% until all gates together pass 97.5%. No gate is made stricter. Results are in `data/temperature_calibration.json`; the weather is not in git (hashes in `raw/calibration_temperature/HASHES.txt`).
+
+| Crop | Squares (blocks) | Published | Calibrated | Sample passing, published then calibrated |
+|---|---|---|---|---|
+| Maize | 617 (129) | mean at least 15 °C; frost -3 °C | mean at least 9.5 °C; frost -5 °C | 93.4% then 97.7% |
+| Wheat, spring | 313 (64) | mean 10 to 22.5 °C; 1,500 degree-days; frost -10 / -4 °C | mean 9 to 29 °C; others unchanged | 80.8% then 98.1% |
+| Wheat, winter | 420 (86) | mean at most 22.5 °C; 1,500 degree-days | mean at most 28 °C; 950 degree-days | 87.4% then 97.6% |
+| Soybeans | 264 (56) | mean at least 17.5 °C; 2,000 degree-days; frost -4 / -3 °C | mean at least 8 °C; 400 degree-days; frost -5 / -4 °C | 80.3% then 98.1% |
+| Rice | 507 (108) | mean at least 20 °C; 1,500 degree-days; frost -1 °C | mean at least 12.5 °C; 700 degree-days; frost -3 °C | 85.2% then 97.6% |
+
+The calibrated limits are wide, the soybean and rice ones very wide. Many squares that fail the published limits are mountain country, where the 50 km weather square is colder than the valleys the crop grows in. That is why the calibrated limits apply only near records, always with a caution, and never as a suggestion.
 
 ### Limits
 The thresholds are general values, some from a single country study, applied world wide. NASA POWER gives one value for a square about 50 km wide, so a valley or a slope can differ. Nothing here says a crop will be profitable, sold or managed well.

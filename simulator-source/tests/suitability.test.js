@@ -10,7 +10,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 global.window = global;
 const SRC = path.join(__dirname, '..', 'src');
-for (const f of ['data', 'climate', 'store', 'calendar', 'units', 'croplib', 'engine', 'compare']) require(path.join(SRC, f + '.js'));
+for (const f of ['data', 'climate', 'store', 'calendar', 'units', 'croplib', 'checkdata', 'checked', 'engine', 'compare']) require(path.join(SRC, f + '.js'));
 const cropdata = require(path.join(__dirname, '..', '..', 'cropdata.js'));
 const L = FS.lib;
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -18,7 +18,7 @@ const BASE = clone(FS.data.climate);
 FS.moneyOk = () => FS.engine.site().us !== false;
 FS.absMoneyOk = () => FS.moneyOk();
 
-const FARMS = { nakuru: [-0.303, 36.08, 'KE'], ludhiana: [30.901, 75.857, 'IN'], chartres: [48.444, 1.489, 'FR'] };
+const FARMS = { nakuru: [-0.303, 36.08, 'KE'], ludhiana: [30.901, 75.857, 'IN'], chartres: [48.444, 1.489, 'FR'], harbin: [45.75, 126.65, 'CN'], heilongjiang: [47.25, 128.25, 'CN'] };
 const DATA = {};
 test.before(async () => { for (const n in FARMS) DATA[n] = await cropdata.cropData(FARMS[n][0], FARMS[n][1], Object.keys(cropdata.CROPS), FARMS[n][2]); });
 
@@ -56,6 +56,12 @@ test('the thresholds in the code are the ones in data/global/crop_temperatures.c
     assert.equal(t.shortest, num(r.shortest_days), r.crop + ' shortest');
     assert.deepEqual(t.frost, r.frost_early_c === '' ? undefined : [num(r.frost_early_c), num(r.frost_later_c)], r.crop + ' frost');
     if (t.heat) assert.equal(t.heat, num(r.heat_flowering_c), r.crop + ' heat');
+    const w = {};
+    if (r.calibrated_mean_min_c !== '') w.min = num(r.calibrated_mean_min_c);
+    if (r.calibrated_mean_max_c !== '') w.max = num(r.calibrated_mean_max_c);
+    if (r.calibrated_degree_days !== '') w.gdd = num(r.calibrated_degree_days);
+    if (r.calibrated_frost_early_c !== '') w.frost = [num(r.calibrated_frost_early_c), num(r.calibrated_frost_later_c)];
+    assert.deepEqual(t.wide || {}, w, r.crop + ' calibrated');
   }
 });
 
@@ -112,4 +118,67 @@ test('the U.S. example farm keeps the Iowa model, and corn and soybeans pass the
     const r = L.temperature(W, id, [{ plant, length }]);
     assert.ok(r.ok && r.fit >= r.n - 2, id + ' ' + r.fit + '/' + r.n);
   }
+});
+
+test('the calibrated limits are the ones the calibration run wrote, and pass at least 97.5% of its sample', () => {
+  const cal = require('../data/temperature_calibration.json');
+  const names = { min: 'min', max: 'max', degreeDays: 'gdd', frost: 'frost' };
+  for (const [crop, r] of Object.entries(cal.crops)) {
+    const t = Object.assign({}, L.TEMPS[crop], L.TEMPS[crop].wide);
+    for (const [k, v] of Object.entries(r.calibrated)) assert.deepEqual(t[names[k]], v, crop + ' ' + k);
+    assert.ok(r.passCalibrated >= 0.975, crop + ' ' + r.passCalibrated);
+  }
+});
+
+test('near Harbin: soybeans are not left out, because the yield records show them grown here', () => {
+  const f = farm('harbin', ['soybean', 'maize']);
+  assert.equal(f.by.soybean.ok, true);
+  assert.equal(f.by.soybean.grown, true);
+  assert.match(f.by.soybean.notes.join(' '), /Grown here in the yield records \(GDHY\)\./);
+  assert.equal(FS.engine.noHarvest('soybean'), null);
+  // a cell further north that the published limits alone would leave out
+  const h = farm('heilongjiang', ['soybean', 'maize']);
+  assert.equal(h.by.soybean.ok, true);
+  assert.equal(h.by.soybean.grown, true);
+  assert.match(h.by.soybean.caution, /^Temperature caution only\. .*2,000 degree-days/);
+  assert.equal(FS.engine.noHarvest('soybean'), null);
+});
+
+test('Western Europe: winter wheat is not left out; Nakuru rice still is, its unbelievable record not counting', () => {
+  const w = farm('chartres', ['wheat_winter', 'rapeseed']);
+  assert.equal(w.by.wheat_winter.ok, true);
+  assert.equal(w.by.wheat_winter.grown, true);
+  const n = farm('nakuru', ['maize', 'beans']);
+  assert.equal(L.gdhyRejected('rice'), true);
+  assert.equal(L.grownHere('rice'), false);
+  assert.equal(n.by.rice.ok, false);
+});
+
+test('a crop with no GDHY record anywhere is left out only when it fails in most seasons and the country does not grow it', () => {
+  farm('chartres', ['wheat_winter', 'rapeseed']);
+  const fail = (fit) => ({ id: 'millet', checked: true, ok: false, n: 40, fit, reason: 'R.', label: 'too cold here', notes: [] });
+  L.setData({ crops: { millet: { fao: { yield: [] } }, maize: { fao: { yield: [{ year: 2024, t_ha: 1 }] } } }, country: { cc: 'KE', name: 'Kenya' } });
+  assert.equal(L.verdict('millet', fail(5)).ok, false, 'fails 88% and not grown');
+  assert.equal(L.verdict('millet', fail(10)).ok, true, 'fails 75%: caution only');
+  assert.match(L.verdict('millet', fail(10)).caution, /Temperature caution only/);
+  L.setData({ crops: { millet: { fao: { yield: [{ year: 2024, t_ha: 1 }] } } }, country: { cc: 'KE', name: 'Kenya' } });
+  assert.equal(L.verdict('millet', fail(0)).ok, true, 'grown in the country: caution only');
+});
+
+test('Checked Near You: better than the trend, no better, and not checked', () => {
+  const K = FS.checked;
+  assert.equal(K.line('maize', { km: 42, skill: 0.151, hits: 3 }), 'Checked within 50 km for maize: better than the usual yield trend (skill +0.15) and caught 3 of the 5 worst years.');
+  assert.equal(K.line('wheat_winter', { km: 120, skill: -0.31, hits: 1 }), 'Checked within 120 km for winter wheat: no better than the usual yield trend here (skill −0.31), so use it to compare plans, not to predict a harvest.');
+  assert.equal(K.line('potato', null), 'Not checked near you for potatoes.');
+  // U.S. corn uses the county checks of the Iowa model
+  const story = { us: true, lat: 42.03, lon: -93.47 };
+  assert.deepEqual(K.lines(story, [{ id: 'corn' }]), ['Checked within 10 km for corn: better than the usual yield trend (skill +0.08) and caught 2 of the 5 worst years.']);
+  assert.deepEqual(K.limits(story, [{ lib: false }, { lib: true }]), []);
+  assert.deepEqual(K.limits({ us: false, lat: 48, lon: 1.5 }, [{ lib: true }]), [K.OUTSIDE]);
+});
+
+test('cropdata sends the nearest scored cell of the worldwide check, within 250 km', () => {
+  const t = DATA.chartres.crops.wheat_winter.tested;
+  assert.ok(t && t.km <= 250 && typeof t.skill === 'number');
+  assert.equal(DATA.chartres.crops.potato.tested, null);
 });

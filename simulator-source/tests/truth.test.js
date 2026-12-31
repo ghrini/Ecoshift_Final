@@ -150,7 +150,8 @@ test('not in the records: a note for rice in Iowa, never a block', () => {
   const by = {}; for (const s of FS.engine.suitability('north')) by[s.id] = s;
   assert.ok(by.rice.notes.includes('Not grown in this area in the yield records (GDHY).'));
   assert.equal(by.rice.ok, true);
-  for (const id of ['maize', 'soybean', 'wheat_spring']) assert.ok(!by[id].notes.some((n) => /GDHY/.test(n)), id);
+  for (const id of ['maize', 'soybean']) assert.deepEqual(by[id].notes.filter((n) => /GDHY/.test(n)), ['Grown here in the yield records (GDHY).'], id);
+  assert.ok(!by.wheat_spring.notes.some((n) => /GDHY/.test(n)), 'no spring wheat record here, but wheat is recorded, so no note either way');
   // one empty square inside a rice area is not enough (the Ludhiana square itself has no rice or wheat record)
   assert.equal(DATA.ludhiana.crops.rice.gdhy, null);
   assert.equal(DATA.ludhiana.crops.rice.gdhyNone, false);

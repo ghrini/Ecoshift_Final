@@ -1,21 +1,21 @@
-crop,base_c,optimum_c,upper_c,degree_days,mean_min_c,mean_max_c,shortest_days,longest_days,frost_early_c,frost_later_c,heat_flowering_c,degree_days_source,mean_temp_source,frost_source,verified,note
-maize,8,20-35,30,1450,15,,70,,-3,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.8, 10 (not used to gate: FAO Irrigation and Drainage Paper 66 says short-season cultivars are used further north)","Kenya AEZ Tables 5.3, 5.5, 5.6 and text: below 15 C too low",FAO Frost Protection Table 4.5 p.81,yes,Kenya highland and lowland maize together
-wheat_spring,0,15-20,26,1500,10,22.5,100,190,-10,-4,35,"AquaCrop Reference Manual v7.3 Annex I p.40, 42","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,Frost: spring wheat row
-wheat_winter,0,15-20,26,1500,,22.5,,190,,,35,"AquaCrop Reference Manual v7.3 Annex I p.40, 42","Kenya AEZ Tables 5.3, 5.5, 5.6 (upper limit only: the table is not about autumn sowing)",,yes,Hardened winter wheat is not frost gated
-rice,8,25-30,30,1500,20,,80,140,-1,-1,35,"AquaCrop Reference Manual v7.3 Annex I p.20, 22","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,Degree-days are counted from transplanting in AquaCrop
-sorghum,8,20-35,30,,15,,70,300,-3,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.52, 54 (days only, no degree-days)","Kenya AEZ Tables 5.3, 5.5, 5.6 and text: below 15 C too low",FAO Frost Protection Table 4.5 p.81,yes,Kenya highland and lowland sorghum together
-millet,,30-35,,,20,,60,100,-3,-3,,,"Kenya AEZ Tables 5.3, 5.5, 5.6 (pearl millet)",FAO Frost Protection Table 4.5 p.81,yes,Pearl millet
-barley,0,15-20,15,,10,22.5,90,180,-8,-4,35,"AquaCrop Reference Manual v7.3 Annex I p.44, 46 (one calibrated cultivar, so its degree-days are not used)","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,
-oats,,15-20,,,10,22.5,90,180,-9,-4,,,"Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,
-rye,,,,,,,,,,,,,,,no,No threshold verified: not checked
-soybean,5,25-30,30,2000,17.5,,80,140,-4,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.24, 26","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,
-groundnut,,25-30,,,20,,80,140,-1,-1,,,"Kenya AEZ Tables 5.3, 5.5, 5.6","FAO Frost Protection Table 4.5 p.81 (Peanut, germination value only)",yes,
-beans,9,15-20,30,,10,25,90,180,-6,-4,,"AquaCrop Reference Manual v7.3 Annex II Table 15 (one calibrated cultivar, so its degree-days are not used)","Kenya AEZ Tables 5.3, 5.5, 5.6 (Phaseolus bean)",FAO Frost Protection Table 4.5 p.81,yes,
-peas,,,,,,,,,-8,-4,,,,FAO Frost Protection Table 4.5 p.81,yes,Frost only
-lentil,,,,,,,,,-8,-4,,,,FAO Frost Protection Table 4.5 p.81,yes,Frost only
-chickpea,,,,,,,,,,,,,,,no,No threshold verified: not checked
-potato,2,15-20,26,800,10,22.5,90,170,-3,-2,,AquaCrop Reference Manual v7.3 Annex I p.12,"Kenya AEZ Tables 5.3, 5.5, 5.6 (white potato)",FAO Frost Protection Table 4.5 p.81,yes,
-cassava,10,25-30,30,,17.5,,150,330,,,,"AquaCrop Reference Manual v7.3 Annex II (calendar days only, no degree-days)","Kenya AEZ Tables 5.3, 5.5, 5.6",,yes,
-cotton,12,,35,1200,20,,160,180,-2,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.4, 6","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,
-sunflower,4,,30,,,,,,-6,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.32, 34 (parameters are for medium to late cultivars, so degree-days are not used)",,FAO Frost Protection Table 4.5 p.81,yes,Frost only
-rapeseed,,,,,,,,,,,,,,,no,No threshold verified: not checked
+crop,base_c,optimum_c,upper_c,degree_days,mean_min_c,mean_max_c,shortest_days,longest_days,frost_early_c,frost_later_c,heat_flowering_c,degree_days_source,mean_temp_source,frost_source,verified,note,calibrated_mean_min_c,calibrated_mean_max_c,calibrated_degree_days,calibrated_frost_early_c,calibrated_frost_later_c
+maize,8,20-35,30,1450,15,,70,,-3,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.8, 10 (not used to gate: FAO Irrigation and Drainage Paper 66 says short-season cultivars are used further north)","Kenya AEZ Tables 5.3, 5.5, 5.6 and text: below 15 C too low",FAO Frost Protection Table 4.5 p.81,yes,Kenya highland and lowland maize together,9.5,,,-5,-5
+wheat_spring,0,15-20,26,1500,10,22.5,100,190,-10,-4,35,"AquaCrop Reference Manual v7.3 Annex I p.40, 42","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,Frost: spring wheat row,9,29,,,
+wheat_winter,0,15-20,26,1500,,22.5,,190,,,35,"AquaCrop Reference Manual v7.3 Annex I p.40, 42","Kenya AEZ Tables 5.3, 5.5, 5.6 (upper limit only: the table is not about autumn sowing)",,yes,Hardened winter wheat is not frost gated,,28,950,,
+rice,8,25-30,30,1500,20,,80,140,-1,-1,35,"AquaCrop Reference Manual v7.3 Annex I p.20, 22","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,Degree-days are counted from transplanting in AquaCrop,12.5,,700,-3,-3
+sorghum,8,20-35,30,,15,,70,300,-3,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.52, 54 (days only, no degree-days)","Kenya AEZ Tables 5.3, 5.5, 5.6 and text: below 15 C too low",FAO Frost Protection Table 4.5 p.81,yes,Kenya highland and lowland sorghum together,,,,,
+millet,,30-35,,,20,,60,100,-3,-3,,,"Kenya AEZ Tables 5.3, 5.5, 5.6 (pearl millet)",FAO Frost Protection Table 4.5 p.81,yes,Pearl millet,,,,,
+barley,0,15-20,15,,10,22.5,90,180,-8,-4,35,"AquaCrop Reference Manual v7.3 Annex I p.44, 46 (one calibrated cultivar, so its degree-days are not used)","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,,,,,,
+oats,,15-20,,,10,22.5,90,180,-9,-4,,,"Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,,,,,,
+rye,,,,,,,,,,,,,,,no,No threshold verified: not checked,,,,,
+soybean,5,25-30,30,2000,17.5,,80,140,-4,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.24, 26","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,,8,,400,-5,-4
+groundnut,,25-30,,,20,,80,140,-1,-1,,,"Kenya AEZ Tables 5.3, 5.5, 5.6","FAO Frost Protection Table 4.5 p.81 (Peanut, germination value only)",yes,,,,,,
+beans,9,15-20,30,,10,25,90,180,-6,-4,,"AquaCrop Reference Manual v7.3 Annex II Table 15 (one calibrated cultivar, so its degree-days are not used)","Kenya AEZ Tables 5.3, 5.5, 5.6 (Phaseolus bean)",FAO Frost Protection Table 4.5 p.81,yes,,,,,,
+peas,,,,,,,,,-8,-4,,,,FAO Frost Protection Table 4.5 p.81,yes,Frost only,,,,,
+lentil,,,,,,,,,-8,-4,,,,FAO Frost Protection Table 4.5 p.81,yes,Frost only,,,,,
+chickpea,,,,,,,,,,,,,,,no,No threshold verified: not checked,,,,,
+potato,2,15-20,26,800,10,22.5,90,170,-3,-2,,AquaCrop Reference Manual v7.3 Annex I p.12,"Kenya AEZ Tables 5.3, 5.5, 5.6 (white potato)",FAO Frost Protection Table 4.5 p.81,yes,,,,,,
+cassava,10,25-30,30,,17.5,,150,330,,,,"AquaCrop Reference Manual v7.3 Annex II (calendar days only, no degree-days)","Kenya AEZ Tables 5.3, 5.5, 5.6",,yes,,,,,,
+cotton,12,,35,1200,20,,160,180,-2,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.4, 6","Kenya AEZ Tables 5.3, 5.5, 5.6",FAO Frost Protection Table 4.5 p.81,yes,,,,,,
+sunflower,4,,30,,,,,,-6,-3,40,"AquaCrop Reference Manual v7.3 Annex I p.32, 34 (parameters are for medium to late cultivars, so degree-days are not used)",,FAO Frost Protection Table 4.5 p.81,yes,Frost only,,,,,
+rapeseed,,,,,,,,,,,,,,,no,No threshold verified: not checked,,,,,

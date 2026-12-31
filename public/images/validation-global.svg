@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 726" width="100%" role="img" aria-labelledby="t d" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="12">
 <title id="t">Worldwide check: model skill by region and crop</title>
-<desc id="d">Median skill against a trend-only guess, by region and crop. Zero means no better than the yield trend. Over 350 scored cell-crops the median is -0.13; 84 are above zero, 17 clearly above and 132 clearly below. The thin line spans the middle half of the cells in each region.</desc>
+<desc id="d">Median skill against a trend-only guess, by region and crop. Zero means no better than the yield trend. Over 375 scored cell-crops the median is -0.13; 90 are above zero, 17 clearly above and 141 clearly below. The thin line spans the middle half of the cells in each region.</desc>
 <rect x="20" y="18" width="12" height="10" fill="#D3AF7C"/><text x="38" y="27" fill="#e8e2d8">Better Than Trend (Median)</text>
 <rect x="222" y="18" width="12" height="10" fill="#9E6438"/><text x="240" y="27" fill="#e8e2d8">Worse Than Trend (Median)</text>
 <line x1="426" x2="450" y1="23" y2="23" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.4"/><text x="458" y="27" fill="#b4b2ac">Middle Half Of The Cells</text>
@@ -11,12 +11,12 @@
 <line x1="281.2" x2="281.2" y1="98" y2="384" stroke="#808080" stroke-opacity="0.8" stroke-width="1" stroke-dasharray="5 4"/>
 <line x1="333.8" x2="333.8" y1="98" y2="384" stroke="#808080" stroke-opacity="0.18" stroke-width="1"/>
 <text x="142" y="113" fill="#e8e2d8" text-anchor="end" font-size="11">E. Europe, Ukraine</text>
-<rect x="281.2" y="104" width="41.7" height="11" fill="#D3AF7C"/>
-<line x1="300.4" x2="335.1" y1="109.5" y2="109.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="300.4" x2="300.4" y1="106.5" y2="112.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="335.1" x2="335.1" y1="106.5" y2="112.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="402" y="113" fill="#b4b2ac" text-anchor="end" font-size="11">+0.16</text>
-<text x="450" y="113" fill="#b4b2ac" text-anchor="end" font-size="11">6/7</text>
+<rect x="281.2" y="104" width="40.7" height="11" fill="#D3AF7C"/>
+<line x1="302.8" x2="334.5" y1="109.5" y2="109.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="302.8" x2="302.8" y1="106.5" y2="112.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="334.5" x2="334.5" y1="106.5" y2="112.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="402" y="113" fill="#b4b2ac" text-anchor="end" font-size="11">+0.15</text>
+<text x="450" y="113" fill="#b4b2ac" text-anchor="end" font-size="11">7/8</text>
 <text x="142" y="135" fill="#e8e2d8" text-anchor="end" font-size="11">West Africa</text>
 <rect x="274.2" y="126" width="7.1" height="11" fill="#9E6438"/>
 <line x1="225.9" x2="279.9" y1="131.5" y2="131.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
@@ -146,28 +146,33 @@
 <text x="402" y="521" fill="#b4b2ac" text-anchor="end" font-size="11">-0.02</text>
 <text x="450" y="521" fill="#b4b2ac" text-anchor="end" font-size="11">2/9</text>
 <text x="142" y="543" fill="#e8e2d8" text-anchor="end" font-size="11">Western Europe</text>
-<rect x="249.2" y="534" width="32.0" height="11" fill="#9E6438"/>
-<line x1="233.7" x2="252.9" y1="539.5" y2="539.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="233.7" x2="233.7" y1="536.5" y2="542.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="252.9" x2="252.9" y1="536.5" y2="542.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="402" y="543" fill="#b4b2ac" text-anchor="end" font-size="11">-0.12</text>
-<text x="450" y="543" fill="#b4b2ac" text-anchor="end" font-size="11">0/3</text>
-<text x="142" y="565" fill="#e8e2d8" text-anchor="end" font-size="11">US Midwest</text>
-<rect x="190.4" y="556" width="90.8" height="11" fill="#9E6438"/>
-<line x1="150.0" x2="279.7" y1="561.5" y2="561.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="150.0" x2="150.0" y1="558.5" y2="564.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="279.7" x2="279.7" y1="558.5" y2="564.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="402" y="565" fill="#b4b2ac" text-anchor="end" font-size="11">-0.35</text>
-<text x="450" y="565" fill="#b4b2ac" text-anchor="end" font-size="11">2/9</text>
-<text x="142" y="587" fill="#e8e2d8" text-anchor="end" font-size="11">China North Plain</text>
-<rect x="171.8" y="578" width="109.5" height="11" fill="#9E6438"/>
-<line x1="150.0" x2="187.5" y1="583.5" y2="583.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<rect x="268.1" y="534" width="13.1" height="11" fill="#9E6438"/>
+<line x1="251.1" x2="284.9" y1="539.5" y2="539.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="251.1" x2="251.1" y1="536.5" y2="542.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="284.9" x2="284.9" y1="536.5" y2="542.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="402" y="543" fill="#b4b2ac" text-anchor="end" font-size="11">-0.05</text>
+<text x="450" y="543" fill="#b4b2ac" text-anchor="end" font-size="11">2/6</text>
+<text x="142" y="565" fill="#e8e2d8" text-anchor="end" font-size="11">China Northeast</text>
+<rect x="222.7" y="556" width="58.5" height="11" fill="#9E6438"/>
+<line x1="182.0" x2="266.8" y1="561.5" y2="561.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="182.0" x2="182.0" y1="558.5" y2="564.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="266.8" x2="266.8" y1="558.5" y2="564.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="402" y="565" fill="#b4b2ac" text-anchor="end" font-size="11">-0.22</text>
+<text x="450" y="565" fill="#b4b2ac" text-anchor="end" font-size="11">1/9</text>
+<text x="142" y="587" fill="#e8e2d8" text-anchor="end" font-size="11">US Midwest</text>
+<rect x="190.4" y="578" width="90.8" height="11" fill="#9E6438"/>
+<line x1="150.0" x2="279.7" y1="583.5" y2="583.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <line x1="150.0" x2="150.0" y1="580.5" y2="586.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="187.5" x2="187.5" y1="580.5" y2="586.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="402" y="587" fill="#b4b2ac" text-anchor="end" font-size="11">-0.42</text>
-<text x="450" y="587" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
-<text x="142" y="609" fill="#e8e2d8" text-anchor="end" font-size="11">China Northeast</text>
-<text x="275.2" y="609" fill="#b4b2ac" text-anchor="end" font-size="11">only 2 of 9 cells scored</text>
+<line x1="279.7" x2="279.7" y1="580.5" y2="586.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="402" y="587" fill="#b4b2ac" text-anchor="end" font-size="11">-0.35</text>
+<text x="450" y="587" fill="#b4b2ac" text-anchor="end" font-size="11">2/9</text>
+<text x="142" y="609" fill="#e8e2d8" text-anchor="end" font-size="11">China North Plain</text>
+<rect x="171.8" y="600" width="109.5" height="11" fill="#9E6438"/>
+<line x1="150.0" x2="187.5" y1="605.5" y2="605.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="150.0" x2="150.0" y1="602.5" y2="608.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="187.5" x2="187.5" y1="602.5" y2="608.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="402" y="609" fill="#b4b2ac" text-anchor="end" font-size="11">-0.42</text>
+<text x="450" y="609" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
 <text x="176.2" y="628" fill="#b4b2ac" text-anchor="middle" font-size="10">-0.4</text>
 <text x="228.8" y="628" fill="#b4b2ac" text-anchor="middle" font-size="10">-0.2</text>
 <text x="281.2" y="628" fill="#b4b2ac" text-anchor="middle" font-size="10">0</text>
@@ -192,12 +197,12 @@
 <text x="892" y="135" fill="#b4b2ac" text-anchor="end" font-size="11">-0.04</text>
 <text x="940" y="135" fill="#b4b2ac" text-anchor="end" font-size="11">3/9</text>
 <text x="632" y="157" fill="#e8e2d8" text-anchor="end" font-size="11">Brazil</text>
-<rect x="728.7" y="148" width="42.5" height="11" fill="#9E6438"/>
-<line x1="710.1" x2="744.0" y1="153.5" y2="153.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="710.1" x2="710.1" y1="150.5" y2="156.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="744.0" x2="744.0" y1="150.5" y2="156.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="157" fill="#b4b2ac" text-anchor="end" font-size="11">-0.16</text>
-<text x="940" y="157" fill="#b4b2ac" text-anchor="end" font-size="11">0/7</text>
+<rect x="724.0" y="148" width="47.2" height="11" fill="#9E6438"/>
+<line x1="690.4" x2="740.3" y1="153.5" y2="153.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="690.4" x2="690.4" y1="150.5" y2="156.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="740.3" x2="740.3" y1="150.5" y2="156.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="157" fill="#b4b2ac" text-anchor="end" font-size="11">-0.18</text>
+<text x="940" y="157" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
 <text x="632" y="179" fill="#e8e2d8" text-anchor="end" font-size="11">Southern Africa</text>
 <rect x="715.6" y="170" width="55.6" height="11" fill="#9E6438"/>
 <line x1="656.3" x2="725.6" y1="175.5" y2="175.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
@@ -205,43 +210,48 @@
 <line x1="725.6" x2="725.6" y1="172.5" y2="178.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <text x="892" y="179" fill="#b4b2ac" text-anchor="end" font-size="11">-0.21</text>
 <text x="940" y="179" fill="#b4b2ac" text-anchor="end" font-size="11">0/5</text>
-<text x="632" y="201" fill="#e8e2d8" text-anchor="end" font-size="11">Western Europe</text>
-<rect x="679.9" y="192" width="91.4" height="11" fill="#9E6438"/>
-<line x1="655.8" x2="688.8" y1="197.5" y2="197.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="655.8" x2="655.8" y1="194.5" y2="200.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="688.8" x2="688.8" y1="194.5" y2="200.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="201" fill="#b4b2ac" text-anchor="end" font-size="11">-0.35</text>
-<text x="940" y="201" fill="#b4b2ac" text-anchor="end" font-size="11">1/9</text>
-<text x="632" y="223" fill="#e8e2d8" text-anchor="end" font-size="11">US Midwest</text>
-<rect x="673.6" y="214" width="97.6" height="11" fill="#9E6438"/>
-<line x1="640.0" x2="750.5" y1="219.5" y2="219.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="640.0" x2="640.0" y1="216.5" y2="222.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="750.5" x2="750.5" y1="216.5" y2="222.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="223" fill="#b4b2ac" text-anchor="end" font-size="11">-0.37</text>
-<text x="940" y="223" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
-<text x="632" y="245" fill="#e8e2d8" text-anchor="end" font-size="11">China North Plain</text>
-<rect x="640.0" y="236" width="131.2" height="11" fill="#9E6438"/>
-<line x1="640.0" x2="719.5" y1="241.5" y2="241.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="632" y="201" fill="#e8e2d8" text-anchor="end" font-size="11">East Africa</text>
+<rect x="706.4" y="192" width="64.8" height="11" fill="#9E6438"/>
+<line x1="664.9" x2="732.1" y1="197.5" y2="197.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="664.9" x2="664.9" y1="194.5" y2="200.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="732.1" x2="732.1" y1="194.5" y2="200.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="201" fill="#b4b2ac" text-anchor="end" font-size="11">-0.25</text>
+<text x="940" y="201" fill="#b4b2ac" text-anchor="end" font-size="11">0/4</text>
+<text x="632" y="223" fill="#e8e2d8" text-anchor="end" font-size="11">Western Europe</text>
+<rect x="679.9" y="214" width="91.4" height="11" fill="#9E6438"/>
+<line x1="655.8" x2="688.8" y1="219.5" y2="219.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="655.8" x2="655.8" y1="216.5" y2="222.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="688.8" x2="688.8" y1="216.5" y2="222.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="223" fill="#b4b2ac" text-anchor="end" font-size="11">-0.35</text>
+<text x="940" y="223" fill="#b4b2ac" text-anchor="end" font-size="11">1/9</text>
+<text x="632" y="245" fill="#e8e2d8" text-anchor="end" font-size="11">US Midwest</text>
+<rect x="673.6" y="236" width="97.6" height="11" fill="#9E6438"/>
+<line x1="640.0" x2="750.5" y1="241.5" y2="241.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <line x1="640.0" x2="640.0" y1="238.5" y2="244.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="719.5" x2="719.5" y1="238.5" y2="244.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="245" fill="#b4b2ac" text-anchor="end" font-size="11">-0.52</text>
+<line x1="750.5" x2="750.5" y1="238.5" y2="244.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="245" fill="#b4b2ac" text-anchor="end" font-size="11">-0.37</text>
 <text x="940" y="245" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
-<text x="632" y="267" fill="#e8e2d8" text-anchor="end" font-size="11">US Great Plains</text>
+<text x="632" y="267" fill="#e8e2d8" text-anchor="end" font-size="11">China North Plain</text>
 <rect x="640.0" y="258" width="131.2" height="11" fill="#9E6438"/>
-<line x1="640.0" x2="665.2" y1="263.5" y2="263.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="640.0" x2="719.5" y1="263.5" y2="263.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <line x1="640.0" x2="640.0" y1="260.5" y2="266.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="665.2" x2="665.2" y1="260.5" y2="266.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="267" fill="#b4b2ac" text-anchor="end" font-size="11">-0.66</text>
+<line x1="719.5" x2="719.5" y1="260.5" y2="266.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="267" fill="#b4b2ac" text-anchor="end" font-size="11">-0.52</text>
 <text x="940" y="267" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
-<text x="632" y="289" fill="#e8e2d8" text-anchor="end" font-size="11">India, Punjab-Ganges</text>
+<text x="632" y="289" fill="#e8e2d8" text-anchor="end" font-size="11">US Great Plains</text>
 <rect x="640.0" y="280" width="131.2" height="11" fill="#9E6438"/>
-<line x1="640.0" x2="640.0" y1="285.5" y2="285.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="640.0" x2="665.2" y1="285.5" y2="285.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <line x1="640.0" x2="640.0" y1="282.5" y2="288.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="640.0" x2="640.0" y1="282.5" y2="288.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="289" fill="#b4b2ac" text-anchor="end" font-size="11">-1.03</text>
-<text x="940" y="289" fill="#b4b2ac" text-anchor="end" font-size="11">0/5</text>
-<text x="632" y="311" fill="#e8e2d8" text-anchor="end" font-size="11">East Africa</text>
-<text x="765.2" y="311" fill="#b4b2ac" text-anchor="end" font-size="11">none of 9 cells scored</text>
+<line x1="665.2" x2="665.2" y1="282.5" y2="288.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="289" fill="#b4b2ac" text-anchor="end" font-size="11">-0.66</text>
+<text x="940" y="289" fill="#b4b2ac" text-anchor="end" font-size="11">0/9</text>
+<text x="632" y="311" fill="#e8e2d8" text-anchor="end" font-size="11">India, Punjab-Ganges</text>
+<rect x="640.0" y="302" width="131.2" height="11" fill="#9E6438"/>
+<line x1="640.0" x2="691.5" y1="307.5" y2="307.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="640.0" x2="640.0" y1="304.5" y2="310.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="691.5" x2="691.5" y1="304.5" y2="310.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="311" fill="#b4b2ac" text-anchor="end" font-size="11">-0.80</text>
+<text x="940" y="311" fill="#b4b2ac" text-anchor="end" font-size="11">1/7</text>
 <text x="666.2" y="330" fill="#b4b2ac" text-anchor="middle" font-size="10">-0.4</text>
 <text x="718.8" y="330" fill="#b4b2ac" text-anchor="middle" font-size="10">-0.2</text>
 <text x="771.2" y="330" fill="#b4b2ac" text-anchor="middle" font-size="10">0</text>
@@ -273,12 +283,12 @@
 <text x="892" y="411" fill="#b4b2ac" text-anchor="end" font-size="11">-0.01</text>
 <text x="940" y="411" fill="#b4b2ac" text-anchor="end" font-size="11">4/10</text>
 <text x="632" y="433" fill="#e8e2d8" text-anchor="end" font-size="11">East Africa</text>
-<rect x="760.0" y="424" width="11.3" height="11" fill="#9E6438"/>
-<line x1="750.8" x2="769.4" y1="429.5" y2="429.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="750.8" x2="750.8" y1="426.5" y2="432.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="769.4" x2="769.4" y1="426.5" y2="432.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<text x="892" y="433" fill="#b4b2ac" text-anchor="end" font-size="11">-0.04</text>
-<text x="940" y="433" fill="#b4b2ac" text-anchor="end" font-size="11">1/4</text>
+<rect x="758.4" y="424" width="12.9" height="11" fill="#9E6438"/>
+<line x1="747.6" x2="771.0" y1="429.5" y2="429.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="747.6" x2="747.6" y1="426.5" y2="432.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="771.0" x2="771.0" y1="426.5" y2="432.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<text x="892" y="433" fill="#b4b2ac" text-anchor="end" font-size="11">-0.05</text>
+<text x="940" y="433" fill="#b4b2ac" text-anchor="end" font-size="11">2/9</text>
 <text x="632" y="455" fill="#e8e2d8" text-anchor="end" font-size="11">E. Europe, Ukraine</text>
 <rect x="734.5" y="446" width="36.8" height="11" fill="#9E6438"/>
 <line x1="724.3" x2="745.8" y1="451.5" y2="451.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
@@ -327,11 +337,11 @@
 <text x="940" y="599" fill="#b4b2ac" text-anchor="end" font-size="11">2/14</text>
 <text x="632" y="621" fill="#e8e2d8" text-anchor="end" font-size="11">Tanzania</text>
 <rect x="683.3" y="612" width="87.9" height="11" fill="#9E6438"/>
-<line x1="651.5" x2="704.3" y1="617.5" y2="617.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="651.5" x2="651.5" y1="614.5" y2="620.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
-<line x1="704.3" x2="704.3" y1="614.5" y2="620.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="652.9" x2="717.4" y1="617.5" y2="617.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="652.9" x2="652.9" y1="614.5" y2="620.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
+<line x1="717.4" x2="717.4" y1="614.5" y2="620.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>
 <text x="892" y="621" fill="#b4b2ac" text-anchor="end" font-size="11">-0.34</text>
-<text x="940" y="621" fill="#b4b2ac" text-anchor="end" font-size="11">0/13</text>
+<text x="940" y="621" fill="#b4b2ac" text-anchor="end" font-size="11">0/14</text>
 <text x="632" y="643" fill="#e8e2d8" text-anchor="end" font-size="11">Thai., Laos, Camb.</text>
 <rect x="666.5" y="634" width="104.7" height="11" fill="#9E6438"/>
 <line x1="643.7" x2="729.8" y1="639.5" y2="639.5" stroke="#e8e2d8" stroke-opacity="0.8" stroke-width="1.2"/>

@@ -1,0 +1,145 @@
+{
+ "method": "see tools/calibrate_temperature.js",
+ "seed": 20261231,
+ "perBlock": 5,
+ "blockDegrees": 10,
+ "target": 0.975,
+ "crops": {
+  "maize": {
+   "cells": 617,
+   "blocks": 129,
+   "grownCells": 15096,
+   "published": {
+    "min": 15,
+    "frost": [
+     -3,
+     -3
+    ]
+   },
+   "calibrated": {
+    "min": 9.5,
+    "frost": [
+     -5,
+     -5
+    ]
+   },
+   "passPublished": 0.934,
+   "passCalibrated": 0.977,
+   "shareAskedOfEachGate": 0.981,
+   "gateAlonePublished": {
+    "min": 0.951,
+    "frost": 0.961
+   }
+  },
+  "wheat_spring": {
+   "cells": 313,
+   "blocks": 64,
+   "grownCells": 5128,
+   "published": {
+    "min": 10,
+    "max": 22.5,
+    "degreeDays": 1500,
+    "frost": [
+     -10,
+     -4
+    ]
+   },
+   "calibrated": {
+    "min": 9,
+    "max": 29,
+    "degreeDays": 1500,
+    "frost": [
+     -10,
+     -4
+    ]
+   },
+   "passPublished": 0.808,
+   "passCalibrated": 0.981,
+   "shareAskedOfEachGate": 0.991,
+   "gateAlonePublished": {
+    "min": 0.981,
+    "max": 0.834,
+    "gdd": 1,
+    "frost": 0.997
+   }
+  },
+  "wheat_winter": {
+   "cells": 420,
+   "blocks": 86,
+   "grownCells": 8665,
+   "published": {
+    "max": 22.5,
+    "degreeDays": 1500
+   },
+   "calibrated": {
+    "max": 28,
+    "degreeDays": 950
+   },
+   "passPublished": 0.874,
+   "passCalibrated": 0.976,
+   "shareAskedOfEachGate": 0.986,
+   "gateAlonePublished": {
+    "max": 0.895,
+    "gdd": 0.979
+   }
+  },
+  "soybean": {
+   "cells": 264,
+   "blocks": 56,
+   "grownCells": 6122,
+   "published": {
+    "min": 17.5,
+    "degreeDays": 2000,
+    "frost": [
+     -4,
+     -3
+    ]
+   },
+   "calibrated": {
+    "min": 8,
+    "degreeDays": 400,
+    "frost": [
+     -5,
+     -4
+    ]
+   },
+   "passPublished": 0.803,
+   "passCalibrated": 0.981,
+   "shareAskedOfEachGate": 0.982,
+   "gateAlonePublished": {
+    "min": 0.867,
+    "gdd": 0.803,
+    "frost": 0.958
+   }
+  },
+  "rice": {
+   "cells": 507,
+   "blocks": 108,
+   "grownCells": 9562,
+   "published": {
+    "min": 20,
+    "degreeDays": 1500,
+    "frost": [
+     -1,
+     -1
+    ]
+   },
+   "calibrated": {
+    "min": 12.5,
+    "degreeDays": 700,
+    "frost": [
+     -3,
+     -3
+    ]
+   },
+   "passPublished": 0.852,
+   "passCalibrated": 0.976,
+   "shareAskedOfEachGate": 0.983,
+   "gateAlonePublished": {
+    "min": 0.856,
+    "gdd": 0.925,
+    "frost": 0.964
+   }
+  }
+ }
+}

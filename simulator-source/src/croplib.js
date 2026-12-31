@@ -361,15 +361,15 @@
   // publishes a cultivar range (its low end is used); min/max: mean temperature while growing, FAO Kenya agro-ecological zones study;
   // frost [early, later]: FAO Frost Protection Table 4.5 (the colder end of each range); heat: AquaCrop, note only; longest: longest cycle in that study.
   var T = L.TEMPS = {
-    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40 },
-    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35 },
-    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35 },
-    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35 },
+    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40, wide: { min: 9.5, frost: [-5, -5] } },
+    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35, wide: { min: 9, max: 29 } },
+    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35, wide: { max: 28, gdd: 950 } },
+    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35, wide: { min: 12.5, gdd: 700, frost: [-3, -3] } },
     sorghum: { shortest: 70, min: 15, longest: 300, frost: [-3, -3], heat: 40 },
     millet: { shortest: 60, min: 20, longest: 100, frost: [-3, -3] },
     barley: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-8, -4], heat: 35 },
     oats: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-9, -4] },
-    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40 },
+    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40, wide: { min: 8, gdd: 400, frost: [-5, -4] } },
     groundnut: { shortest: 80, min: 20, longest: 140, frost: [-1, -1] },
     beans: { shortest: 90, min: 10, max: 25, longest: 180, frost: [-6, -4] },
     peas: { frost: [-8, -4] },
@@ -379,14 +379,22 @@
     cotton: { shortest: 160, base: 12, upper: 35, gdd: 1200, min: 20, longest: 180, frost: [-2, -3], heat: 40 },
     sunflower: { frost: [-6, -3], heat: 40 }
   };
+  // `wide`: the gates loosened by us until at least 97.5% of a sample of places where GDHY records the crop pass
+  // (tools/calibrate_temperature.js, data/temperature_calibration.json). They apply only inside the crop's recorded growing region.
   var HEAT_NOTE_SHARE = 0.25;                 // DESIGN: heat at flowering is mentioned when it comes in more than a quarter of seasons
   L.WINTER = { wheat_winter: 1, rye: 1 };
   var SOWN_IN_AUTUMN = { barley: 1, oats: 1, peas: 1, lentil: 1 }, OVERWINTER_DAYS = 200;   // DESIGN: a season this long for these crops is an autumn sowing
   function dayWordsOf(doy) { var d = dayOfDoy(doy); return d.day + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.month - 1]; }
   // one planting date, every past season it fits in. A season suits the crop when its mean temperature is in range, it gets its
   // degree-days (where published) and no killing frost comes before it is ripe.
-  function seasonsAt(W, id, c) {
-    var t = T[id], winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
+  function limitsOf(id, wide) {
+    var t = T[id], k;
+    if (!wide || !t || !t.wide) return t;
+    var o = { ours: true }; for (k in t) o[k] = t[k]; for (k in t.wide) o[k] = t.wide[k];
+    return o;
+  }
+  function seasonsAt(W, id, c, t) {
+    var winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
     for (i = 0; i < rows.length; i++) longest = Math.max(longest, Math.round(rows[i][0] + rows[i][1] + rows[i][2] + rows[i][3]));
     longest = Math.max(longest, t.longest || 0);
     var st = L.stagesFor(id, c.length), early = Math.round(st[0]);
@@ -418,12 +426,12 @@
   }
   // dates: the planting dates to try ({ plant, length } as calendarFor gives them); the best of them counts, so that one poor calendar
   // entry does not rule a crop out. Returns { id, checked, ok, n, fit, label, reason, plant, otherDate, notes }.
-  L.temperature = function (W, id, dates) {
-    var t = T[id], out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
+  L.temperature = function (W, id, dates, wide) {
+    var t = limitsOf(id, wide), out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
     if (!t) { out.notes.push('Temperature needs not checked: we have no source for this crop.'); return out; }
     var best = null, own = null;
     dates.forEach(function (c, i) {
-      var r = seasonsAt(W, id, c);
+      var r = seasonsAt(W, id, c, t);
       if (!r.n) return;
       if (i === 0) own = r;
       if (!best || r.fit / r.n > best.fit / best.n) best = r;
@@ -433,12 +441,20 @@
     out.ok = best.fit * 2 >= best.n;           // fails in more than half the seasons: left out
     if (!t.gdd && t.min == null && t.max == null) out.notes.push('Only frost is checked for this crop.');
     if (t.heat && best.hotFlower > HEAT_NOTE_SHARE * best.n) out.notes.push('Heat above ' + t.heat + ' °C at flowering in ' + best.hotFlower + ' of ' + best.n + ' past seasons.');
+    out.best = best; out.wide = !!wide;
     if (out.ok) {
       if (out.otherDate) out.notes.push('Suits this place when planted about ' + dayWordsOf(best.plant) + ', not on its usual calendar date.');
       return out;
     }
     var worst = ['cold', 'hot', 'frost', 'short'].sort(function (a, b) { return best[b] - best[a]; })[0];
     out.label = worst === 'cold' || worst === 'short' ? 'too cold here' : worst === 'hot' ? 'too hot here' : 'frost comes too soon here';
+    out.reason = L.tempWords(id, out);
+    return out;
+  };
+  // the sentence that says what the check saw
+  L.tempWords = function (id, out) {
+    var t = limitsOf(id, out.wide), best = out.best;
+    if (!t || !best) return '';
     var mean2 = median(best.means).toFixed(1), needs = [], seen = [];
     if (t.min != null && t.max != null) needs.push('an average of ' + t.min + ' to ' + t.max + ' °C while growing');
     else if (t.min != null) needs.push('an average of at least ' + t.min + ' °C while growing');
@@ -448,8 +464,32 @@
     if (best.frost) seen.push('a killing frost came first in ' + best.frost + ' of them');
     if (best.short) seen.push('it ran out of warmth in ' + best.short + ' of them');
     var said = (needs.length ? 'It needs ' + needs.join(' and ') + '; ' : '') + seen.join('; ');
-    out.reason = 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
-      [t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '', t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+    return 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
+      [t.ours ? 'limits set by us from places where the yield records (GDHY) show this crop grown' : t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '',
+        !t.ours && t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+  };
+  // ---- what the check is allowed to say (DATA_NOTES.md, "Crop Suitability")
+  // Recorded here: GDHY has at least 10 years of this crop in the farm's square or one of the eight around it (and the farm's own square
+  // is not rejected as unbelievable). Then the crop is known to ripen here: the temperature check is a note, never a block.
+  L.grownHere = function (id) { var d = info(id); return !!(d && d.gdhyGrown && !L.gdhyRejected(id)); };
+  L.inRegion = function (id) { var d = info(id); return !!(d && d.gdhyRegion && !L.gdhyRejected(id)); };
+  var STRONG_FAIL = 0.8;                      // DESIGN: for crops with no GDHY record anywhere, leave out only above this share of failed seasons
+  // temp: L.temperature under the published limits; wide: the same under the calibrated ones (maize, wheat, rice, soybeans)
+  L.verdict = function (id, temp, wide) {
+    var out = {}, k; for (k in temp) out[k] = temp[k];
+    out.grown = L.grownHere(id); out.caution = '';
+    if (temp.ok) return out;
+    var extra = '';
+    if (C[id].gdhy) {
+      if (!out.grown) {
+        if (!wide || !L.inRegion(id)) return out;
+        if (!wide.ok) { out.label = wide.label; out.reason = wide.reason; out.n = wide.n; out.fit = wide.fit; return out; }
+        extra = ' The yield records show it within about 200 km, and this place is inside the wider limits we set from such places.';
+      }
+    } else if ((temp.n - temp.fit) > STRONG_FAIL * temp.n && L.countryNote(id)) return out;
+    out.ok = true; out.label = ''; out.reason = '';
+    out.caution = 'Temperature caution only. ' + temp.reason + extra;
+    out.notes = out.notes.concat([out.caution]);
     return out;
   };
   // FAOSTAT records no harvest of this crop in the country in the last five years of its file. A note, never a block.
@@ -465,7 +505,8 @@
   // notes (never a block) on whether the crop shows up in the records here: GDHY for the square, FAOSTAT for the country
   L.areaNotes = function (id) {
     var d = info(id), out = [], c = L.countryNote(id);
-    if (d && d.gdhyNone) out.push('Not grown in this area in the yield records (GDHY).');
+    if (L.grownHere(id)) out.push('Grown here in the yield records (GDHY).');
+    else if (d && d.gdhyNone) out.push('Not grown in this area in the yield records (GDHY).');
     if (c) out.push(c);
     return out;
   };
@@ -475,7 +516,7 @@
   L.assumedCrop = function (suits) {
     var all = ORDER.map(function (id) {
       var d = info(id), y = (d && d.fao && d.fao.yield) || [], r = suits(id);
-      return { id: id, ok: r.ok && r.checked, grown: !!y.length && !L.countryNote(id), area: (d && d.fao && d.fao.area) || 0,
+      return { id: id, ok: r.ok && r.checked && (!r.caution || !!r.grown), grown: !!y.length && !L.countryNote(id), area: (d && d.fao && d.fao.area) || 0,
                t: y.length ? mean(y.slice(-5).map(function (x) { return x.t_ha; })) : 0, record: !!(d && d.gdhy), none: !!(d && d.gdhyNone) };
     }).filter(function (x) { return x.ok; });
     var grown = all.filter(function (x) { return x.grown; });

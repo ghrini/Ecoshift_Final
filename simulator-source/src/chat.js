@@ -260,7 +260,7 @@
       return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
     if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
       var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
-      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops too cold or too hot for this place are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops that our temperature check and the yield records rule out are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
     }
     if (words.length && !priceTalk) {
       var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);

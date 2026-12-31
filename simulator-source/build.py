@@ -53,7 +53,7 @@ css = rd('tokens.css')
 if only in ('all', 'ui'): css += '\n' + rd('app.css')
 if only in ('all', 'view', 'ui'): css += '\n' + rd('view.css')
 
-js = [rd('data.js'), rd('climate.js'), rd('sites.js'), rd('farmmaps.js'), rd('store.js'), rd('calendar.js'), rd('units.js'), rd('croplib.js')]   # sites.js (other locations) may not exist yet: rd() returns '' then
+js = [rd('data.js'), rd('climate.js'), rd('sites.js'), rd('farmmaps.js'), rd('store.js'), rd('calendar.js'), rd('units.js'), rd('croplib.js'), rd('checkdata.js'), rd('checked.js')]   # sites.js (other locations) may not exist yet: rd() returns '' then
 eng, view = rd('engine.js'), rd('fieldview.js')
 if only == 'ui':
     js += [eng or STUB_ENGINE, view or STUB_VIEW]

@@ -159,6 +159,40 @@ function gdhyNone(lat, lon, faoCrop) {
   return true;
 }
 
+// GDHY records this crop (at least 10 years of values) in a square up to `reach` squares from this one: 1 = the square and the eight
+// around it ("grown here"), 4 = about 200 km each way (the crop's recorded growing region, where the calibrated temperature limits
+// apply). A square whose usual value is above what is believable (see yieldLimit; also 1.5 times the best year FAOSTAT records for the
+// country) does not count.
+const GROWN_MIN_YEARS = 10;
+function gdhyWithin(lat, lon, file, limit, faoYields, reach) {
+  const g = file && json(`gdhy_${file}.json.gz`);
+  if (!g) return false;
+  const best = (faoYields || []).reduce((a, r) => Math.max(a, r.t_ha), 0);
+  const lim = Math.min(limit > 0 ? limit : Infinity, best > 0 ? 1.5 * best : Infinity);
+  for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) {
+    const y = g.cells[cellKey(Math.max(-89.9, Math.min(89.9, lat + i / 2)), ((lon + j / 2 + 540) % 360) - 180)];
+    const v = y ? y.filter((x) => x != null) : [];
+    if (v.length < GROWN_MIN_YEARS) continue;
+    const last = v.slice(-10).sort((a, b) => a - b);
+    if (last[Math.floor(last.length / 2)] <= lim) return true;
+  }
+  return false;
+}
+
+// The nearest cell of the worldwide check (tools/validate_global.py) that was scored for this crop, within MAX_KM, or null.
+const TESTED_MAX_KM = 250;
+function testedNear(lat, lon, id) {
+  const d = json("tested_cells.json.gz"), r = Math.PI / 180;
+  let best = null;
+  for (const c of (d && d.cells) || []) {
+    if (c.crop !== id || c.skill == null) continue;
+    const x = Math.sin((c.lat - lat) * r / 2), y = Math.sin((c.lon - lon) * r / 2);
+    const km = 12742 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(lat * r) * Math.cos(c.lat * r) * y * y)));
+    if (km <= TESTED_MAX_KM && (!best || km < best.km)) best = { km: Math.round(km), skill: c.skill, hits: c.worst5Hits };
+  }
+  return best;
+}
+
 /* ---------- preceding-crop effects ---------- */
 function rotationRows() {
   return cached("rotation_effects.csv", parseCsv) || [];
@@ -211,6 +245,9 @@ async function cropData(lat, lon, ids, cc, lookup = photonCountry) {
         if (f.yield.length || f.price.length) sources.add("FAOSTAT (FAO), national yields and producer prices, CC BY 4.0, https://www.fao.org/faostat/");
       }
     }
+    out.gdhyGrown = gdhyWithin(lat, lon, C.gdhy, out.limit, out.fao && out.fao.yield, 1);
+    out.gdhyRegion = out.gdhyGrown || gdhyWithin(lat, lon, C.gdhy, out.limit, out.fao && out.fao.yield, 4);
+    out.tested = testedNear(lat, lon, id);
   }
   if (faoMissing) warnings.push("The FAOSTAT country files are not installed, so there are no country yields or prices.");
   if (ids.every((id) => !crops[id].calendar && !crops[id].gdhy)) warnings.push("The crop calendar and yield files have no data for this spot. Nothing from another place is used in its place.");

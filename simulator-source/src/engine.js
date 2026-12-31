@@ -972,7 +972,8 @@ window.FS = window.FS || {};
     var least = (L.TEMPS[id] && L.TEMPS[id].shortest) || 0;
     dates = dates.map(function (c, i) { return { plant: c.plant, length: i < 2 ? c.length : Math.max(least, Math.min(dates[0].length, c.length)) }; });
     var key = 'S|' + climateId() + '|' + id + '|' + dates.map(function (c) { return c.plant + '/' + c.length; }).join();
-    var out = L.cached(key, function () { return L.temperature(W, id, dates); });
+    var both = L.cached(key, function () { return [L.temperature(W, id, dates), L.TEMPS[id] && L.TEMPS[id].wide ? L.temperature(W, id, dates, true) : null]; });
+    var out = L.verdict(id, both[0], both[1]);
     var notes = L.areaNotes(id);
     return notes.length ? Object.assign({}, out, { notes: out.notes.concat(notes) }) : out;
   }
@@ -991,13 +992,16 @@ window.FS = window.FS || {};
     var a = L.assumedCrop(function (id) { return cropSuits(farm, null, id); });
     if (!a) return null;
     var where = L.countryName(), name = L.name(a.id);
+    var passes = cropSuits(farm, null, a.id).caution ? 'can grow here by the yield records' : 'pass our temperature check here';
     a.words = 'You did not say what you grow, so ' + name + ' is assumed where you left it out: ' +
-      (a.by === 'area' ? 'of the crops that pass our temperature check here, it has the largest harvested area in ' + where + ' (FAOSTAT)'
-        : a.by === 'yield' ? 'of the crops that pass our temperature check here and are recorded in ' + where + ', it has the largest recorded yield (FAOSTAT has no harvested area)'
+      (a.by === 'area' ? 'of the crops that ' + passes + ', it has the largest harvested area in ' + where + ' (FAOSTAT)'
+        : a.by === 'yield' ? 'of the crops that ' + passes + ' and are recorded in ' + where + ', it has the largest recorded yield (FAOSTAT has no harvested area)'
         : 'it passes our temperature check here (FAOSTAT records none of the passing crops for ' + where + ')') + '. You can change it under Crops.';
     return a;
   }
   function planSuits(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { return cropSuits(farm, f, id).ok; }); }
+  // a crop switch is never suggested for a crop that carries a temperature caution and is not recorded here
+  function planSure(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { var s = cropSuits(farm, f, id); return s.ok && (!s.caution || s.grown); }); }
   // every library crop for one field: what is left out and why. null for a field on the Iowa corn and soybean model.
   function suitability(fieldId) {
     var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
@@ -1046,7 +1050,10 @@ window.FS = window.FS || {};
     base.note = v.water >= 0.95 ? 'No water shortage for ' + v.crops.map(function (c) { return c.name; }).join(' or ') : 'Dry soil: ' + waterWords(sh, v);
     base.moneyNote = moneyWords(v);
     var notes = [];
-    v.crops.forEach(function (c) { FS.lib.areaNotes(c.id).forEach(function (n) { notes.push(FS.lib.cap(c.name) + ': ' + n); }); });
+    v.crops.forEach(function (c) {
+      var s = cropSuits(farm, f, c.id);
+      FS.lib.areaNotes(c.id).concat(s.caution ? [s.caution] : []).forEach(function (n) { notes.push(FS.lib.cap(c.name) + ': ' + n); });
+    });
     base.lib = { year: e.year, season: FS.calendar.seasonName(e.year), crops: v.crops, water: v.water, waterWords: waterWords(sh, v), money: base.moneyNote, notes: notes,
       lines: v.crops.map(function (c, j) { return harvestWords(c) + '.'; }),
       details: v.crops.map(function (c, j) {
@@ -1108,7 +1115,7 @@ window.FS = window.FS || {};
       if (!f.lib) return;
       var cur = FS.data.initialControls.crops.plans[f.id], now = L.cropsOf(cur), base = null, again = now.length === 1 && now[0] === f.lastCrop;
       (FS.data.planOptions[f.optionsKey] || []).forEach(function (pid) {
-        if (pid === cur || excluded(controls, pid) || !planSuits(farm, f, pid)) return;
+        if (pid === cur || excluded(controls, pid) || !planSure(farm, f, pid)) return;
         var crops = L.cropsOf(pid), d = L.data && L.data.crops && L.data.crops[crops[0]];
         if (!d || !(d.gdhy || (d.fao && d.fao.yield.length))) return;
         var rel = again ? L.relative(f.lastCrop, crops[0], f.lastCrop, now[0]) : null, rotate = !!rel && rel.factor > 1;
@@ -1959,7 +1966,7 @@ window.FS = window.FS || {};
   }
 
   // ================================================================ farm setup (API_V4 section 2)
-  var SITE = { id: 'story-ia', name: 'Story County, Iowa', short: 'Story Co., IA', state: 'IA', validated: true };
+  var SITE = { id: 'story-ia', name: 'Story County, Iowa', short: 'Story Co., IA', state: 'IA', validated: true, lat: 42.03, lon: -93.47 };
   var ORIG = null;
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function origFarm() {
@@ -2242,7 +2249,7 @@ window.FS = window.FS || {};
     SITE = isStory ? { id: 'story-ia', name: O.place, short: 'Story Co., IA', state: 'IA', validated: true } : { id: st.id, name: st.name, short: st.short, state: st.state, validated: st.validated !== false && !!st.validated, lat: st.lat, lon: st.lon };
     if (st && isStory) { SITE.name = st.name || SITE.name; SITE.short = st.short || SITE.short; }
     if (opts.state) SITE.state = opts.state;
-    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.soilKind = soilKind; SITE.plant = plant; SITE.rule = rule; SITE.fullWater = !!opts.fullWater; SITE.allLib = !!allLib; SITE.lib = Object.keys(picks).length > 0;
+    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.lon = lon; SITE.soilKind = soilKind; SITE.plant = plant; SITE.rule = rule; SITE.fullWater = !!opts.fullWater; SITE.allLib = !!allLib; SITE.lib = Object.keys(picks).length > 0;
     SITE.local = L ? { label: L.label || '', km: L.km, dataFrom: isStory ? 'Story County, Iowa' : st.name, lat: L.lat, lon: L.lon } : null;
     if (L) { SITE.name = L.label || SITE.name; SITE.validated = false; }
     if (GC) SITE.validated = false;
@@ -2267,7 +2274,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, suitability: suitability, noHarvest: noHarvest, assumedCrop: assumedCrop, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib, lat: SITE.lat, lon: SITE.lon }; }, libPlan: libPlan, suitability: suitability, noHarvest: noHarvest, assumedCrop: assumedCrop, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,
