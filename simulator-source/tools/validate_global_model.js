@@ -100,11 +100,14 @@ function series(C) {                                        // the same long ser
     if (rows.length !== S.years.length) throw new Error(t.cell + ' ' + t.crop + ': season count differs from the engine');
     rows.forEach((x, i) => {
       const mine = Math.min(L.PCT_CAP, 100 * x.ya / Math.max(med, L.LOW_WATER));
+      // when the app says the crop will not ripen here, it shows no figure: nothing to compare
+      if (S.current.noFigure) { x.pct = null; return; }
       worst = Math.max(worst, Math.abs(mine - S.current.pct[i]));
       x.pct = S.current.pct[i];
     });
+    const unripe = S.current.noFigure || '';
     out.push({ crop: t.crop, region: t.region, cell: t.cell, lat: t.lat, lon: t.lon, soil: kind, awc: own.awc, plant: cal.plant, length: cal.length,
-      medianYa: med, noFigure: med < L.LOW_WATER, frozen: W.frozen, years: rows.map((x) => x.harvested), planted: rows.map((x) => x.planted),
+      medianYa: med, unripe, noFigure: !!unripe || med < L.LOW_WATER, frozen: W.frozen, years: rows.map((x) => x.harvested), planted: rows.map((x) => x.planted),
       pct: rows.map((x) => x.pct), water: rows.reduce((s, x) => s + x.water, 0) / rows.length });
     if (out.length % 50 === 0) process.stderr.write(out.length + ' done\n');
   }

@@ -15,8 +15,8 @@ For every test cell and crop
   Baseline trend only: predicts ratio 1.
   Scores   Pearson r, RMSE of model and of trend (points), skill = 1 - RMSE/RMSE(trend), a 95% bootstrap interval of the skill (2000
            resamples of years), and how many of the 5 worst real years are among the model's 5 worst (ties share a place; chance is 25/n).
-  Nothing is fitted to GDHY. A cell whose median modelled season is under 20% of no-stress yield is reported apart: the app gives no
-  harvest figure there.
+  Nothing is fitted to GDHY. Cells where the app gives no harvest figure (the crop is not expected to ripen, or the median modelled
+  season is under 20% of the no-stress yield) are reported apart.
 """
 import argparse, gzip, hashlib, json, math, pathlib, subprocess, sys
 import numpy as np
@@ -143,8 +143,8 @@ def write_chart(rep):
             for i, g in enumerate(rows):
                 yy = y + i * rh
                 o.append(f'<text x="{x0 - 8}" y="{yy + 15}" fill="#e8e2d8" text-anchor="end" font-size="11">{short.get(g["region"], g["region"])}</text>')
-                if 'medianSkill' not in g:
-                    o.append(f'<text x="{X(x0, 0) + 6:.1f}" y="{yy + 15}" fill="#b4b2ac" font-size="11">not scored</text>')
+                if g['scored'] < 3:
+                    o.append(f'<text x="{X(x0, 0) - 6:.1f}" y="{yy + 15}" fill="#b4b2ac" text-anchor="end" font-size="11">{"only " + str(g["scored"]) if g["scored"] else "none"} of {g["cells"]} cells scored</text>')
                     continue
                 m = g['medianSkill']
                 l, r = sorted((X(x0, 0), X(x0, m)))
@@ -166,7 +166,7 @@ def write_chart(rep):
 
 def md_row(label, g):
     if 'medianSkill' not in g:
-        return f'| {label} | {g["cells"]} | 0 | - | - | - | - | - |'
+        return f'| {label} | 0 | - | - | - | - | - | - |'
     return (f'| {label} | {g["scored"]} | {g["medianSkill"]:+.3f} | {g["positive"]} ({pct(g["sharePositive"])}) | {g["clearlyBetter"]} | {g["clearlyWorse"]} | '
             f'{g["medianR"]:+.2f} | {g["worst5Hits"]:.1f} ({g["worst5Chance"]:.1f}) |')
 
@@ -185,9 +185,11 @@ def main():
     for c in m['cells']:
         g = tables[c['crop']]
         rec, first = g['cells'][c['cell']], g['years'][0]
-        s = score(c, rec, first)
+        s = None if c['noFigure'] else score(c, rec, first)
         if c['noFigure']:
-            s = {'n': s['n'], 'skipped': 'the app gives no harvest figure: the median modelled season is under 20% of the no-stress yield'}
+            why = ('the app says the crop is not expected to ripen here in most years (temperature check)' if c['unripe'] else
+                   'the median modelled season is under 20% of the no-stress yield')
+            s = {'n': len([y for y in c['years'] if 0 <= y - first < len(rec) and rec[y - first] is not None]), 'skipped': 'the app gives no harvest figure: ' + why}
         row = {k: c[k] for k in ('crop', 'region', 'cell', 'lat', 'lon', 'soil', 'awc', 'plant', 'length', 'noFigure')}
         row['water'] = round(c['water'], 3)
         row.update(s)
