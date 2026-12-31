@@ -188,7 +188,7 @@ function testedNear(lat, lon, id) {
     if (c.crop !== id || c.skill == null) continue;
     const x = Math.sin((c.lat - lat) * r / 2), y = Math.sin((c.lon - lon) * r / 2);
     const km = 12742 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(lat * r) * Math.cos(c.lat * r) * y * y)));
-    if (km <= TESTED_MAX_KM && (!best || km < best.km)) best = { km: Math.round(km), skill: c.skill, hits: c.worst5Hits };
+    if (km <= TESTED_MAX_KM && (!best || km < best.km)) best = { km: Math.round(km), skill: c.skill, hits: c.worst5Hits, lo: c.skillCI95 ? c.skillCI95[0] : null };
   }
   return best;
 }

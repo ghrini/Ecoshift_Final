@@ -16,7 +16,7 @@
     var best = null;
     (FS.countyChecks || []).forEach(function (s) {
       var d = km(lat, lon, s.lat, s.lon);
-      if (s[crop] && d <= K.MAX_KM && (!best || d < best.km)) best = { km: d, skill: s[crop].skill, hits: s[crop].hits };
+      if (s[crop] && d <= K.MAX_KM && (!best || d < best.km)) best = { km: d, skill: s[crop].skill, hits: s[crop].hits, lo: s[crop].lo };
     });
     return best;
   };
@@ -24,8 +24,11 @@
     if (!hit || hit.skill == null) return 'Not checked near you for ' + K.name(crop) + '.';
     var v = hit.skill, skill = (v >= 0.005 ? '+' : v <= -0.005 ? '−' : '') + Math.abs(v).toFixed(2);
     var head = 'Checked within ' + Math.max(10, Math.ceil(hit.km / 10) * 10) + ' km for ' + K.name(crop) + ': ';
-    return head + (v >= 0.005 ? 'better than the usual yield trend (skill ' + skill + ') and caught ' + Math.round(hit.hits * 10) / 10 + ' of the 5 worst years.'
-      : 'no better than the usual yield trend here (skill ' + skill + '), so use it to compare plans, not to predict a harvest.');
+    var caught = ' and caught ' + Math.round(hit.hits * 10) / 10 + ' of the 5 worst years';
+    // "better" only when the whole 95% range of the skill is above zero; otherwise the gain is within the margin of error
+    if (v >= 0.005 && hit.lo != null && hit.lo > 0) return head + 'better than the usual yield trend (skill ' + skill + ')' + caught + '.';
+    if (v >= 0.005) return head + 'slightly better than the usual yield trend, but within the margin of error (skill ' + skill + ')' + caught + '. Use it to compare plans, not to predict a harvest.';
+    return head + 'no better than the usual yield trend here (skill ' + skill + '), so use it to compare plans, not to predict a harvest.';
   };
   K.cornBelt = function (site) { return !!site && site.us !== false && site.lat >= 36.5 && site.lat <= 49 && site.lon >= -104 && site.lon <= -80.5; };   // DESIGN: the box holding the 14 checked counties
   K.OUTSIDE = 'Outside the U.S. Corn Belt, this model’s year-to-year harvest swings were no better than the usual yield trend in most places we checked. Use it to compare plans under past weather, not to predict a harvest.';

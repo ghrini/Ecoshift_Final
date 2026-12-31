@@ -167,12 +167,14 @@ test('a crop with no GDHY record anywhere is left out only when it fails in most
 
 test('Checked Near You: better than the trend, no better, and not checked', () => {
   const K = FS.checked;
-  assert.equal(K.line('maize', { km: 42, skill: 0.151, hits: 3 }), 'Checked within 50 km for maize: better than the usual yield trend (skill +0.15) and caught 3 of the 5 worst years.');
+  assert.equal(K.line('maize', { km: 42, skill: 0.151, hits: 3, lo: 0.04 }), 'Checked within 50 km for maize: better than the usual yield trend (skill +0.15) and caught 3 of the 5 worst years.');
+  // a positive skill whose 95% range includes zero is not called better
+  assert.equal(K.line('maize', { km: 42, skill: 0.151, hits: 3, lo: -0.05 }), 'Checked within 50 km for maize: slightly better than the usual yield trend, but within the margin of error (skill +0.15) and caught 3 of the 5 worst years. Use it to compare plans, not to predict a harvest.');
   assert.equal(K.line('wheat_winter', { km: 120, skill: -0.31, hits: 1 }), 'Checked within 120 km for winter wheat: no better than the usual yield trend here (skill −0.31), so use it to compare plans, not to predict a harvest.');
   assert.equal(K.line('potato', null), 'Not checked near you for potatoes.');
   // U.S. corn uses the county checks of the Iowa model
   const story = { us: true, lat: 42.03, lon: -93.47 };
-  assert.deepEqual(K.lines(story, [{ id: 'corn' }]), ['Checked within 10 km for corn: better than the usual yield trend (skill +0.08) and caught 2 of the 5 worst years.']);
+  assert.deepEqual(K.lines(story, [{ id: 'corn' }]), ['Checked within 10 km for corn: slightly better than the usual yield trend, but within the margin of error (skill +0.08) and caught 2 of the 5 worst years. Use it to compare plans, not to predict a harvest.']);
   assert.deepEqual(K.limits(story, [{ lib: false }, { lib: true }]), []);
   assert.deepEqual(K.limits({ us: false, lat: 48, lon: 1.5 }, [{ lib: true }]), [K.OUTSIDE]);
 });

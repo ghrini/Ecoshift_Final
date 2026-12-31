@@ -2571,15 +2571,15 @@ window.FS = window.FS || {};
   // publishes a cultivar range (its low end is used); min/max: mean temperature while growing, FAO Kenya agro-ecological zones study;
   // frost [early, later]: FAO Frost Protection Table 4.5 (the colder end of each range); heat: AquaCrop, note only; longest: longest cycle in that study.
   var T = L.TEMPS = {
-    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40 },
-    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35 },
-    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35 },
-    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35 },
+    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40, wide: { min: 9.5, frost: [-5, -5] } },
+    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35, wide: { min: 9, max: 29 } },
+    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35, wide: { max: 28, gdd: 950 } },
+    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35, wide: { min: 12.5, gdd: 700, frost: [-3, -3] } },
     sorghum: { shortest: 70, min: 15, longest: 300, frost: [-3, -3], heat: 40 },
     millet: { shortest: 60, min: 20, longest: 100, frost: [-3, -3] },
     barley: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-8, -4], heat: 35 },
     oats: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-9, -4] },
-    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40 },
+    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40, wide: { min: 8, gdd: 400, frost: [-5, -4] } },
     groundnut: { shortest: 80, min: 20, longest: 140, frost: [-1, -1] },
     beans: { shortest: 90, min: 10, max: 25, longest: 180, frost: [-6, -4] },
     peas: { frost: [-8, -4] },
@@ -2589,14 +2589,22 @@ window.FS = window.FS || {};
     cotton: { shortest: 160, base: 12, upper: 35, gdd: 1200, min: 20, longest: 180, frost: [-2, -3], heat: 40 },
     sunflower: { frost: [-6, -3], heat: 40 }
   };
+  // `wide`: the gates loosened by us until at least 97.5% of a sample of places where GDHY records the crop pass
+  // (tools/calibrate_temperature.js, data/temperature_calibration.json). They apply only inside the crop's recorded growing region.
   var HEAT_NOTE_SHARE = 0.25;                 // DESIGN: heat at flowering is mentioned when it comes in more than a quarter of seasons
   L.WINTER = { wheat_winter: 1, rye: 1 };
   var SOWN_IN_AUTUMN = { barley: 1, oats: 1, peas: 1, lentil: 1 }, OVERWINTER_DAYS = 200;   // DESIGN: a season this long for these crops is an autumn sowing
   function dayWordsOf(doy) { var d = dayOfDoy(doy); return d.day + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.month - 1]; }
   // one planting date, every past season it fits in. A season suits the crop when its mean temperature is in range, it gets its
   // degree-days (where published) and no killing frost comes before it is ripe.
-  function seasonsAt(W, id, c) {
-    var t = T[id], winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
+  function limitsOf(id, wide) {
+    var t = T[id], k;
+    if (!wide || !t || !t.wide) return t;
+    var o = { ours: true }; for (k in t) o[k] = t[k]; for (k in t.wide) o[k] = t.wide[k];
+    return o;
+  }
+  function seasonsAt(W, id, c, t) {
+    var winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
     for (i = 0; i < rows.length; i++) longest = Math.max(longest, Math.round(rows[i][0] + rows[i][1] + rows[i][2] + rows[i][3]));
     longest = Math.max(longest, t.longest || 0);
     var st = L.stagesFor(id, c.length), early = Math.round(st[0]);
@@ -2628,12 +2636,12 @@ window.FS = window.FS || {};
   }
   // dates: the planting dates to try ({ plant, length } as calendarFor gives them); the best of them counts, so that one poor calendar
   // entry does not rule a crop out. Returns { id, checked, ok, n, fit, label, reason, plant, otherDate, notes }.
-  L.temperature = function (W, id, dates) {
-    var t = T[id], out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
+  L.temperature = function (W, id, dates, wide) {
+    var t = limitsOf(id, wide), out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
     if (!t) { out.notes.push('Temperature needs not checked: we have no source for this crop.'); return out; }
     var best = null, own = null;
     dates.forEach(function (c, i) {
-      var r = seasonsAt(W, id, c);
+      var r = seasonsAt(W, id, c, t);
       if (!r.n) return;
       if (i === 0) own = r;
       if (!best || r.fit / r.n > best.fit / best.n) best = r;
@@ -2643,12 +2651,20 @@ window.FS = window.FS || {};
     out.ok = best.fit * 2 >= best.n;           // fails in more than half the seasons: left out
     if (!t.gdd && t.min == null && t.max == null) out.notes.push('Only frost is checked for this crop.');
     if (t.heat && best.hotFlower > HEAT_NOTE_SHARE * best.n) out.notes.push('Heat above ' + t.heat + ' °C at flowering in ' + best.hotFlower + ' of ' + best.n + ' past seasons.');
+    out.best = best; out.wide = !!wide;
     if (out.ok) {
       if (out.otherDate) out.notes.push('Suits this place when planted about ' + dayWordsOf(best.plant) + ', not on its usual calendar date.');
       return out;
     }
     var worst = ['cold', 'hot', 'frost', 'short'].sort(function (a, b) { return best[b] - best[a]; })[0];
     out.label = worst === 'cold' || worst === 'short' ? 'too cold here' : worst === 'hot' ? 'too hot here' : 'frost comes too soon here';
+    out.reason = L.tempWords(id, out);
+    return out;
+  };
+  // the sentence that says what the check saw
+  L.tempWords = function (id, out) {
+    var t = limitsOf(id, out.wide), best = out.best;
+    if (!t || !best) return '';
     var mean2 = median(best.means).toFixed(1), needs = [], seen = [];
     if (t.min != null && t.max != null) needs.push('an average of ' + t.min + ' to ' + t.max + ' °C while growing');
     else if (t.min != null) needs.push('an average of at least ' + t.min + ' °C while growing');
@@ -2658,8 +2674,32 @@ window.FS = window.FS || {};
     if (best.frost) seen.push('a killing frost came first in ' + best.frost + ' of them');
     if (best.short) seen.push('it ran out of warmth in ' + best.short + ' of them');
     var said = (needs.length ? 'It needs ' + needs.join(' and ') + '; ' : '') + seen.join('; ');
-    out.reason = 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
-      [t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '', t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+    return 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
+      [t.ours ? 'limits set by us from places where the yield records (GDHY) show this crop grown' : t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '',
+        !t.ours && t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+  };
+  // ---- what the check is allowed to say (DATA_NOTES.md, "Crop Suitability")
+  // Recorded here: GDHY has at least 10 years of this crop in the farm's square or one of the eight around it (and the farm's own square
+  // is not rejected as unbelievable). Then the crop is known to ripen here: the temperature check is a note, never a block.
+  L.grownHere = function (id) { var d = info(id); return !!(d && d.gdhyGrown && !L.gdhyRejected(id)); };
+  L.inRegion = function (id) { var d = info(id); return !!(d && d.gdhyRegion && !L.gdhyRejected(id)); };
+  var STRONG_FAIL = 0.8;                      // DESIGN: for crops with no GDHY record anywhere, leave out only above this share of failed seasons
+  // temp: L.temperature under the published limits; wide: the same under the calibrated ones (maize, wheat, rice, soybeans)
+  L.verdict = function (id, temp, wide) {
+    var out = {}, k; for (k in temp) out[k] = temp[k];
+    out.grown = L.grownHere(id); out.caution = '';
+    if (temp.ok) return out;
+    var extra = '';
+    if (C[id].gdhy) {
+      if (!out.grown) {
+        if (!wide || !L.inRegion(id)) return out;
+        if (!wide.ok) { out.label = wide.label; out.reason = wide.reason; out.n = wide.n; out.fit = wide.fit; return out; }
+        extra = ' The yield records show it within about 200 km, and this place is inside the wider limits we set from such places.';
+      }
+    } else if ((temp.n - temp.fit) > STRONG_FAIL * temp.n && L.countryNote(id)) return out;
+    out.ok = true; out.label = ''; out.reason = '';
+    out.caution = 'Temperature caution only. ' + temp.reason + extra;
+    out.notes = out.notes.concat([out.caution]);
     return out;
   };
   // FAOSTAT records no harvest of this crop in the country in the last five years of its file. A note, never a block.
@@ -2675,7 +2715,8 @@ window.FS = window.FS || {};
   // notes (never a block) on whether the crop shows up in the records here: GDHY for the square, FAOSTAT for the country
   L.areaNotes = function (id) {
     var d = info(id), out = [], c = L.countryNote(id);
-    if (d && d.gdhyNone) out.push('Not grown in this area in the yield records (GDHY).');
+    if (L.grownHere(id)) out.push('Grown here in the yield records (GDHY).');
+    else if (d && d.gdhyNone) out.push('Not grown in this area in the yield records (GDHY).');
     if (c) out.push(c);
     return out;
   };
@@ -2685,7 +2726,7 @@ window.FS = window.FS || {};
   L.assumedCrop = function (suits) {
     var all = ORDER.map(function (id) {
       var d = info(id), y = (d && d.fao && d.fao.yield) || [], r = suits(id);
-      return { id: id, ok: r.ok && r.checked, grown: !!y.length && !L.countryNote(id), area: (d && d.fao && d.fao.area) || 0,
+      return { id: id, ok: r.ok && r.checked && (!r.caution || !!r.grown), grown: !!y.length && !L.countryNote(id), area: (d && d.fao && d.fao.area) || 0,
                t: y.length ? mean(y.slice(-5).map(function (x) { return x.t_ha; })) : 0, record: !!(d && d.gdhy), none: !!(d && d.gdhyNone) };
     }).filter(function (x) { return x.ok; });
     var grown = all.filter(function (x) { return x.grown; });
@@ -2726,6 +2767,70 @@ window.FS = window.FS || {};
   };
   L.cached = function (key, make) { if (!(key in cache)) cache[key] = make(); return cache[key]; };
   L.PCT_CAP = PCT_CAP; L.LOW_WATER = LOW_WATER;
+})();
+
+</script>
+<script>
+/* GENERATED by tools/build_checked.py from data/validation_counties.json. Do not hand-edit. */
+window.FS = window.FS || {};
+FS.countyChecks = [{"id":"story-ia","lat":42.03,"lon":-93.47,"corn":{"skill":0.082,"hits":2,"lo":-0.26},"soybean":{"skill":0.09,"hits":1,"lo":-0.04}},{"id":"obrien-ia","lat":43.09,"lon":-95.63,"corn":{"skill":0.184,"hits":2,"lo":-0.2},"soybean":{"skill":-0.046,"hits":1,"lo":-0.39}},{"id":"champaign-il","lat":40.1,"lon":-88.2,"corn":{"skill":0.208,"hits":3,"lo":0.08},"soybean":{"skill":0.122,"hits":3,"lo":-0.0}},{"id":"tippecanoe-in","lat":40.36,"lon":-86.88,"corn":{"skill":0.063,"hits":4,"lo":-0.16},"soybean":{"skill":0.101,"hits":3,"lo":-0.04}},{"id":"blueearth-mn","lat":44.06,"lon":-94.05,"corn":{"skill":0.159,"hits":2,"lo":-0.12},"soybean":{"skill":0.026,"hits":1,"lo":-0.09}},{"id":"saunders-ne","lat":41.22,"lon":-96.65,"corn":{"skill":0.189,"hits":2,"lo":0.02},"soybean":{"skill":0.138,"hits":1,"lo":0.01}},{"id":"brookings-sd","lat":44.35,"lon":-96.85,"corn":{"skill":0.126,"hits":2,"lo":-0.13},"soybean":{"skill":0.022,"hits":1,"lo":-0.1}},{"id":"wood-oh","lat":41.35,"lon":-83.68,"corn":{"skill":0.071,"hits":4,"lo":-0.25},"soybean":{"skill":0.065,"hits":3,"lo":-0.1}},{"id":"cass-nd","lat":46.9,"lon":-97.25,"corn":{"skill":0.078,"hits":2,"lo":-0.2},"soybean":{"skill":0.127,"hits":2,"lo":-0.04}},{"id":"dane-wi","lat":43.17,"lon":-89.2,"corn":{"skill":0.293,"hits":3,"lo":0.05},"soybean":{"skill":0.164,"hits":2,"lo":0.06}},{"id":"lenawee-mi","lat":41.85,"lon":-84.1,"corn":{"skill":0.106,"hits":3,"lo":-0.22},"soybean":{"skill":0.139,"hits":3,"lo":0.01}},{"id":"saline-mo","lat":39.12,"lon":-93.2,"corn":{"skill":0.184,"hits":1,"lo":0.08},"soybean":{"skill":0.15,"hits":2,"lo":0.04}},{"id":"nemaha-ks","lat":39.82,"lon":-96.05,"corn":{"skill":0.143,"hits":4,"lo":0.04},"soybean":{"skill":0.132,"hits":4,"lo":0.04}},{"id":"christian-ky","lat":36.8,"lon":-87.55,"corn":{"skill":0.06,"hits":3,"lo":0.03},"soybean":{"skill":0.007,"hits":1,"lo":-0.01}}];
+
+</script>
+<script>
+/* "Checked Near You": what the model was checked against close to this farm, in one line per crop. Library crops: the nearest scored
+   cell of the worldwide check (cropdata.js sends it). U.S. corn and soybeans: the nearest of the 14 county checks (checkdata.js). */
+(function () {
+  'use strict';
+  var FS = window.FS = window.FS || {};
+  var K = FS.checked = {};
+  K.MAX_KM = 250;                             // DESIGN: farther than this is not "near" (the same figure as in cropdata.js)
+  var NAMES = { maize: 'maize', wheat_winter: 'winter wheat', wheat_spring: 'spring wheat', corn: 'corn', soybean: 'soybeans', oats: 'oats', rye: 'cereal rye' };
+  K.name = function (id) { return NAMES[id] || (FS.lib && FS.lib.CROPS[id] && FS.lib.CROPS[id].many) || String(id); };
+  function km(a, b, c, d) {
+    var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2);
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)));
+  }
+  // the nearest county check of the Iowa model for 'corn' or 'soybean' -> { km, skill, hits } or null
+  K.county = function (crop, lat, lon) {
+    var best = null;
+    (FS.countyChecks || []).forEach(function (s) {
+      var d = km(lat, lon, s.lat, s.lon);
+      if (s[crop] && d <= K.MAX_KM && (!best || d < best.km)) best = { km: d, skill: s[crop].skill, hits: s[crop].hits, lo: s[crop].lo };
+    });
+    return best;
+  };
+  K.line = function (crop, hit) {
+    if (!hit || hit.skill == null) return 'Not checked near you for ' + K.name(crop) + '.';
+    var v = hit.skill, skill = (v >= 0.005 ? '+' : v <= -0.005 ? '−' : '') + Math.abs(v).toFixed(2);
+    var head = 'Checked within ' + Math.max(10, Math.ceil(hit.km / 10) * 10) + ' km for ' + K.name(crop) + ': ';
+    var caught = ' and caught ' + Math.round(hit.hits * 10) / 10 + ' of the 5 worst years';
+    // "better" only when the whole 95% range of the skill is above zero; otherwise the gain is within the margin of error
+    if (v >= 0.005 && hit.lo != null && hit.lo > 0) return head + 'better than the usual yield trend (skill ' + skill + ')' + caught + '.';
+    if (v >= 0.005) return head + 'slightly better than the usual yield trend, but within the margin of error (skill ' + skill + ')' + caught + '. Use it to compare plans, not to predict a harvest.';
+    return head + 'no better than the usual yield trend here (skill ' + skill + '), so use it to compare plans, not to predict a harvest.';
+  };
+  K.cornBelt = function (site) { return !!site && site.us !== false && site.lat >= 36.5 && site.lat <= 49 && site.lon >= -104 && site.lon <= -80.5; };   // DESIGN: the box holding the 14 checked counties
+  K.OUTSIDE = 'Outside the U.S. Corn Belt, this model’s year-to-year harvest swings were no better than the usual yield trend in most places we checked. Use it to compare plans under past weather, not to predict a harvest.';
+  K.OUTSIDE_IOWA = 'Outside the U.S. Corn Belt, the corn and soybean model has not been checked against harvests.';
+  // the sentences a farm outside the Corn Belt must see. fields: [{ lib }]
+  K.limits = function (site, fields) {
+    if (K.cornBelt(site)) return [];
+    var out = [];
+    if (fields.some(function (f) { return f.lib; })) out.push(K.OUTSIDE);
+    if (fields.some(function (f) { return !f.lib && !f.otherCrop; })) out.push(K.OUTSIDE_IOWA);
+    return out;
+  };
+  // one line per crop on the farm. crops: [{ id, lib }]
+  K.lines = function (site, crops) {
+    var seen = {}, out = [];
+    crops.forEach(function (c) {
+      if (!c.id || c.id === 'none' || seen[c.id]) return;
+      seen[c.id] = 1;
+      var d = c.lib && FS.lib.data && FS.lib.data.crops && FS.lib.data.crops[c.id];
+      out.push(K.line(c.id, c.lib ? (d && d.tested) || null : K.county(c.id, site.lat, site.lon)));
+    });
+    return out;
+  };
 })();
 
 </script>
@@ -3704,7 +3809,8 @@ window.FS = window.FS || {};
     var least = (L.TEMPS[id] && L.TEMPS[id].shortest) || 0;
     dates = dates.map(function (c, i) { return { plant: c.plant, length: i < 2 ? c.length : Math.max(least, Math.min(dates[0].length, c.length)) }; });
     var key = 'S|' + climateId() + '|' + id + '|' + dates.map(function (c) { return c.plant + '/' + c.length; }).join();
-    var out = L.cached(key, function () { return L.temperature(W, id, dates); });
+    var both = L.cached(key, function () { return [L.temperature(W, id, dates), L.TEMPS[id] && L.TEMPS[id].wide ? L.temperature(W, id, dates, true) : null]; });
+    var out = L.verdict(id, both[0], both[1]);
     var notes = L.areaNotes(id);
     return notes.length ? Object.assign({}, out, { notes: out.notes.concat(notes) }) : out;
   }
@@ -3723,13 +3829,16 @@ window.FS = window.FS || {};
     var a = L.assumedCrop(function (id) { return cropSuits(farm, null, id); });
     if (!a) return null;
     var where = L.countryName(), name = L.name(a.id);
+    var passes = cropSuits(farm, null, a.id).caution ? 'can grow here by the yield records' : 'pass our temperature check here';
     a.words = 'You did not say what you grow, so ' + name + ' is assumed where you left it out: ' +
-      (a.by === 'area' ? 'of the crops that pass our temperature check here, it has the largest harvested area in ' + where + ' (FAOSTAT)'
-        : a.by === 'yield' ? 'of the crops that pass our temperature check here and are recorded in ' + where + ', it has the largest recorded yield (FAOSTAT has no harvested area)'
+      (a.by === 'area' ? 'of the crops that ' + passes + ', it has the largest harvested area in ' + where + ' (FAOSTAT)'
+        : a.by === 'yield' ? 'of the crops that ' + passes + ' and are recorded in ' + where + ', it has the largest recorded yield (FAOSTAT has no harvested area)'
         : 'it passes our temperature check here (FAOSTAT records none of the passing crops for ' + where + ')') + '. You can change it under Crops.';
     return a;
   }
   function planSuits(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { return cropSuits(farm, f, id).ok; }); }
+  // a crop switch is never suggested for a crop that carries a temperature caution and is not recorded here
+  function planSure(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { var s = cropSuits(farm, f, id); return s.ok && (!s.caution || s.grown); }); }
   // every library crop for one field: what is left out and why. null for a field on the Iowa corn and soybean model.
   function suitability(fieldId) {
     var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
@@ -3778,7 +3887,10 @@ window.FS = window.FS || {};
     base.note = v.water >= 0.95 ? 'No water shortage for ' + v.crops.map(function (c) { return c.name; }).join(' or ') : 'Dry soil: ' + waterWords(sh, v);
     base.moneyNote = moneyWords(v);
     var notes = [];
-    v.crops.forEach(function (c) { FS.lib.areaNotes(c.id).forEach(function (n) { notes.push(FS.lib.cap(c.name) + ': ' + n); }); });
+    v.crops.forEach(function (c) {
+      var s = cropSuits(farm, f, c.id);
+      FS.lib.areaNotes(c.id).concat(s.caution ? [s.caution] : []).forEach(function (n) { notes.push(FS.lib.cap(c.name) + ': ' + n); });
+    });
     base.lib = { year: e.year, season: FS.calendar.seasonName(e.year), crops: v.crops, water: v.water, waterWords: waterWords(sh, v), money: base.moneyNote, notes: notes,
       lines: v.crops.map(function (c, j) { return harvestWords(c) + '.'; }),
       details: v.crops.map(function (c, j) {
@@ -3840,7 +3952,7 @@ window.FS = window.FS || {};
       if (!f.lib) return;
       var cur = FS.data.initialControls.crops.plans[f.id], now = L.cropsOf(cur), base = null, again = now.length === 1 && now[0] === f.lastCrop;
       (FS.data.planOptions[f.optionsKey] || []).forEach(function (pid) {
-        if (pid === cur || excluded(controls, pid) || !planSuits(farm, f, pid)) return;
+        if (pid === cur || excluded(controls, pid) || !planSure(farm, f, pid)) return;
         var crops = L.cropsOf(pid), d = L.data && L.data.crops && L.data.crops[crops[0]];
         if (!d || !(d.gdhy || (d.fao && d.fao.yield.length))) return;
         var rel = again ? L.relative(f.lastCrop, crops[0], f.lastCrop, now[0]) : null, rotate = !!rel && rel.factor > 1;
@@ -4691,7 +4803,7 @@ window.FS = window.FS || {};
   }
 
   // ================================================================ farm setup (API_V4 section 2)
-  var SITE = { id: 'story-ia', name: 'Story County, Iowa', short: 'Story Co., IA', state: 'IA', validated: true };
+  var SITE = { id: 'story-ia', name: 'Story County, Iowa', short: 'Story Co., IA', state: 'IA', validated: true, lat: 42.03, lon: -93.47 };
   var ORIG = null;
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function origFarm() {
@@ -4974,7 +5086,7 @@ window.FS = window.FS || {};
     SITE = isStory ? { id: 'story-ia', name: O.place, short: 'Story Co., IA', state: 'IA', validated: true } : { id: st.id, name: st.name, short: st.short, state: st.state, validated: st.validated !== false && !!st.validated, lat: st.lat, lon: st.lon };
     if (st && isStory) { SITE.name = st.name || SITE.name; SITE.short = st.short || SITE.short; }
     if (opts.state) SITE.state = opts.state;
-    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.soilKind = soilKind; SITE.plant = plant; SITE.rule = rule; SITE.fullWater = !!opts.fullWater; SITE.allLib = !!allLib; SITE.lib = Object.keys(picks).length > 0;
+    SITE.us = us; SITE.own = !!GC; SITE.lat = lat; SITE.lon = lon; SITE.soilKind = soilKind; SITE.plant = plant; SITE.rule = rule; SITE.fullWater = !!opts.fullWater; SITE.allLib = !!allLib; SITE.lib = Object.keys(picks).length > 0;
     SITE.local = L ? { label: L.label || '', km: L.km, dataFrom: isStory ? 'Story County, Iowa' : st.name, lat: L.lat, lon: L.lon } : null;
     if (L) { SITE.name = L.label || SITE.name; SITE.validated = false; }
     if (GC) SITE.validated = false;
@@ -4999,7 +5111,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, suitability: suitability, noHarvest: noHarvest, assumedCrop: assumedCrop, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib, lat: SITE.lat, lon: SITE.lon }; }, libPlan: libPlan, suitability: suitability, noHarvest: noHarvest, assumedCrop: assumedCrop, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,
@@ -6720,7 +6832,7 @@ window.FS = window.FS || {};
       lib ? 'For some crops it models water only: not heat, frost, pests, disease or soil nutrients.' : 'It does not model pests, disease, weeds, hail or heat damage.',
       'It has not been checked against your own harvests or your soil tests.',
       'Prices do not change with the weather, and it cannot tell whether you can buy seed or sell a crop nearby.'
-    ];
+    ].concat(FS.checked && FS.engine.site ? FS.checked.limits(FS.engine.site(), D().farm.fields) : []);
   }
 
   P.html = function (run) {
@@ -7261,6 +7373,8 @@ window.FS = window.FS || {};
   function aboutHtml(f) {
     var v = f.validation, E = D.economics, src = D.sources, links = ['power', 'nrcs', 'isu', 'wasde', 'rma', 'idals', 'nass'].map(function (k) { return src[k] ? '<a href="' + esc(src[k].url) + '" target="_blank" rel="noopener">' + esc(src[k].label) + '</a>' : ''; }).filter(Boolean).join(', ');
     var c = v.corn, s = v.soybean, li = [];
+    var K = FS.checked, here = FS.engine && FS.engine.site ? FS.engine.site() : null;
+    if (K && here && !K.cornBelt(here)) li.push('<li>' + K.OUTSIDE_IOWA + '</li>');
     li.push('<li><b>What this is:</b> a replay of ' + f.nSeasons + ' past seasons (' + season(f.years[0]) + ' to ' + season(f.years[f.years.length - 1]) + ') of real weather on this field’s soil, ' + (moneyOk() ? 'using today’s prices and costs. ' : '') + 'It is not a forecast of next season.</li>');
     li.push('<li><b>How the model was checked:</b> each season’s yield was predicted with that season left out, then compared with USDA NASS Iowa state yields' + (c && s ? ': typical one-season error ' + c.rmsePct.toFixed(1) + ' points for corn and ' + s.rmsePct.toFixed(1) + ' for soybean, against ' + c.rmseTrendPct.toFixed(1) + ' and ' + s.rmseTrendPct.toFixed(1) + ' for just using the yield trend' : '') + '. It catches the 1988 and 2012 droughts, no better than the yield trend in ordinary years. Details are in VALIDATION.md in the project files.</li>');
     li.push('<li><b>Uncertainty:</b> one season is uncertain by about ' + Math.round(Math.max(f.err.corn.points, f.err.soybean.points)) + ' points of a normal crop' + (moneyOk() ? ' (about ' + usd(f.err.corn.dollars) + ' an acre of corn, ' + usd(f.err.soybean.dollars) + ' of soybean)' : '') + '. No interval is put on the ' + f.nSeasons + '-season average, because averaging does not remove a bias shared by all seasons.</li>');
@@ -7430,6 +7544,22 @@ window.FS = window.FS || {};
   function scenarioBanner(r) { try { return FS.scenarios ? FS.scenarios.runBanner(r) : ''; } catch (e) { return ''; } }
   function scenarioCompare(r) { try { return FS.scenarios ? FS.scenarios.compareHtml(r) : ''; } catch (e) { console.error(e); return ''; } }
 
+  // what was checked near this farm (checked.js), and, outside the Corn Belt, how far to trust the swings
+  function checkedHtml(fields, all) {
+    var K = FS.checked, site = FS.engine && FS.engine.site ? FS.engine.site() : null;
+    if (!K || !site) return '';
+    var crops = [];
+    all.forEach(function (f) {
+      var x = fields[f.id];
+      if (x.lib) x.lib.crops.forEach(function (c) { crops.push({ id: c.id, lib: true }); });
+      else crops.push({ id: x.crop, lib: false });
+    });
+    var limits = K.limits(site, all.map(function (f) { return { lib: !!fields[f.id].lib }; }));
+    return K.lines(site, crops).map(function (t) { return '<p class="fs-src-line fs-checked">' + esc(t) + '</p>'; }).join('') +
+      (limits.length ? '<details class="fs-fold fs-from" open><summary>Where These Numbers Come From</summary><ul class="fs-detail-list">' +
+        limits.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></details>' : '');
+  }
+
   // fields modelled by the crop library: harvest and money per crop, with where each figure comes from folded away
   function libHtml(fields, libs) {
     return libs.map(function (f) {
@@ -7459,7 +7589,7 @@ window.FS = window.FS || {};
     });
     var no = Object.keys(seen).length;
     return rows ? '<details class="fs-fold fs-left-out"><summary>Crops Left Out Here (' + no + ')</summary><ul class="fs-detail-list">' + rows +
-      '</ul><p>These are not suggested. The check looks at temperature only, on your farm\'s past weather; a variety bred for your area may do better.</p></details>' : '';
+      '</ul><p>These are not suggested. The check looks at temperature on your farm\'s past weather and leaves out nothing the yield records (GDHY) show grown nearby; a variety bred for your area may do better.</p></details>' : '';
   };
 
   function runHtml(r) {
@@ -7491,6 +7621,7 @@ window.FS = window.FS || {};
       (assumed ? '<p class="fs-result-limit fs-assumed">' + esc(assumed) + '</p>' : '') +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
+      checkedHtml(s.fields, all) +
       libHtml(s.fields, libs) +
       (libs.length ? FS.leftOutHtml(libs.map(function (f) { return f.id; })) : '') +
       fieldBars(s.fields, figured) +
@@ -7883,7 +8014,7 @@ window.FS = window.FS || {};
       return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
     if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
       var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
-      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops too cold or too hot for this place are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops that our temperature check and the yield records rule out are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
     }
     if (words.length && !priceTalk) {
       var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);
