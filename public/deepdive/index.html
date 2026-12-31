@@ -2197,8 +2197,8 @@ window.FS = window.FS || {};
 <script>
 /* The crop library: any of 20 crops at any place, on the farm's own daily weather and soil.
    FAO-56 daily soil-water balance with the crop's FAO-56 coefficients, stage lengths stretched to the cell's GGCMI season, and the FAO-33
-   yield response Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season. Water is the only stress: heat, frost, waterlogging, pests and nutrients
-   are NOT modelled for these crops and nothing here has been fitted to harvests. Every number is cited in DATA_NOTES.md ("Global Crops",
+   yield response Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season. Water is the only stress in the harvest figure: heat, frost, waterlogging, pests and nutrients
+   are NOT modelled for these crops (temperature is used only to decide which crops can grow at a place, L.temperature below) and nothing here has been fitted to harvests. Every number is cited in DATA_NOTES.md ("Global Crops",
    "Global Method") or marked DESIGN (a choice made by the team).
    Iowa corn and soybeans keep their own fitted model in engine.js; this file is used for every other crop and for farms outside the U.S. */
 (function () {
@@ -2524,6 +2524,113 @@ window.FS = window.FS || {};
       return { id: s.c.id, from: s.from, to: s.to, etc: s.etc, eta: s.eta, irr: s.irr, dry: s.dry, ya: L.yieldFactor(L.kyOf(s.c.id), s.etc, s.eta) };
     });
     return { crops: out, D: D, seg: seg };
+  };
+
+  // ---------------------------------------------------------------- can this crop grow here at all? (temperature only)
+  // The numbers are data/global/crop_temperatures.csv (tests/suitability.test.js compares the two); sources and pages are there and in
+  // DATA_NOTES.md ("Crop Suitability"). A crop with nothing here is not checked. base/upper/gdd: FAO AquaCrop, degree-days only where it
+  // publishes a cultivar range (its low end is used); min/max: mean temperature while growing, FAO Kenya agro-ecological zones study;
+  // frost [early, later]: FAO Frost Protection Table 4.5 (the colder end of each range); heat: AquaCrop, note only; longest: longest cycle in that study.
+  var T = L.TEMPS = {
+    maize: { shortest: 70, min: 15, frost: [-3, -3], heat: 40 },
+    wheat_spring: { shortest: 100, base: 0, upper: 26, gdd: 1500, min: 10, max: 22.5, longest: 190, frost: [-10, -4], heat: 35 },
+    wheat_winter: { base: 0, upper: 26, gdd: 1500, max: 22.5, longest: 190, heat: 35 },
+    rice: { shortest: 80, base: 8, upper: 30, gdd: 1500, min: 20, longest: 140, frost: [-1, -1], heat: 35 },
+    sorghum: { shortest: 70, min: 15, longest: 300, frost: [-3, -3], heat: 40 },
+    millet: { shortest: 60, min: 20, longest: 100, frost: [-3, -3] },
+    barley: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-8, -4], heat: 35 },
+    oats: { shortest: 90, min: 10, max: 22.5, longest: 180, frost: [-9, -4] },
+    soybean: { shortest: 80, base: 5, upper: 30, gdd: 2000, min: 17.5, longest: 140, frost: [-4, -3], heat: 40 },
+    groundnut: { shortest: 80, min: 20, longest: 140, frost: [-1, -1] },
+    beans: { shortest: 90, min: 10, max: 25, longest: 180, frost: [-6, -4] },
+    peas: { frost: [-8, -4] },
+    lentil: { frost: [-8, -4] },
+    potato: { shortest: 90, base: 2, upper: 26, gdd: 800, min: 10, max: 22.5, longest: 170, frost: [-3, -2] },
+    cassava: { shortest: 150, min: 17.5, longest: 330 },
+    cotton: { shortest: 160, base: 12, upper: 35, gdd: 1200, min: 20, longest: 180, frost: [-2, -3], heat: 40 },
+    sunflower: { frost: [-6, -3], heat: 40 }
+  };
+  var HEAT_NOTE_SHARE = 0.25;                 // DESIGN: heat at flowering is mentioned when it comes in more than a quarter of seasons
+  L.WINTER = { wheat_winter: 1, rye: 1 };
+  var SOWN_IN_AUTUMN = { barley: 1, oats: 1, peas: 1, lentil: 1 }, OVERWINTER_DAYS = 200;   // DESIGN: a season this long for these crops is an autumn sowing
+  function dayWordsOf(doy) { var d = dayOfDoy(doy); return d.day + ' ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][d.month - 1]; }
+  // one planting date, every past season it fits in. A season suits the crop when its mean temperature is in range, it gets its
+  // degree-days (where published) and no killing frost comes before it is ripe.
+  function seasonsAt(W, id, c) {
+    var t = T[id], winter = SOWN_IN_AUTUMN[id] && c.length > OVERWINTER_DAYS, n = W.tx.length, rows = C[id].stages, longest = c.length, i, d;
+    for (i = 0; i < rows.length; i++) longest = Math.max(longest, Math.round(rows[i][0] + rows[i][1] + rows[i][2] + rows[i][3]));
+    longest = Math.max(longest, t.longest || 0);
+    var st = L.stagesFor(id, c.length), early = Math.round(st[0]);
+    var out = { n: 0, fit: 0, cold: 0, hot: 0, short: 0, frost: 0, hotFlower: 0, means: [], plant: c.plant };
+    for (i = 0; i < W.years.length; i++) {
+      var from = nextDay(W, i * N, c.plant), end = from + c.length;
+      if (from + (t.gdd ? longest : c.length) > n) continue;
+      var sum = 0;
+      for (d = from; d < end; d++) sum += (W.tx[d] + W.tn[d]) / 2;
+      var m = sum / c.length, ripe = null;
+      if (t.gdd) {                             // AquaCrop's degree-day method 3; the crop may run past the calendar date, up to the longest published cycle
+        var g = 0;
+        for (d = from; d < from + longest; d++) {
+          g += Math.max(0, (Math.max(t.base, Math.min(t.upper, W.tx[d])) + Math.min(t.upper, W.tn[d])) / 2 - t.base);
+          if (g >= t.gdd) { ripe = d; break; }
+        }
+      }
+      var killed = false, stop = t.gdd ? (ripe == null ? from + longest : ripe) : end;
+      if (t.frost && !winter) for (d = from; d < stop; d++) if (W.tn[d] <= t.frost[d < from + early ? 0 : 1]) { killed = true; break; }
+      out.n++; out.means.push(m);
+      if (t.heat) for (d = from + Math.round(st[0] + st[1]); d < from + Math.round(st[0] + st[1] + st[2] / 2) && d < n; d++) if (W.tx[d] > t.heat) { out.hotFlower++; break; }
+      if (t.min != null && !winter && m < t.min) out.cold++;
+      else if (t.max != null && m > t.max) out.hot++;
+      else if (killed) out.frost++;
+      else if (t.gdd && ripe == null) out.short++;
+      else out.fit++;
+    }
+    return out;
+  }
+  // dates: the planting dates to try ({ plant, length } as calendarFor gives them); the best of them counts, so that one poor calendar
+  // entry does not rule a crop out. Returns { id, checked, ok, n, fit, label, reason, plant, otherDate, notes }.
+  L.temperature = function (W, id, dates) {
+    var t = T[id], out = { id: id, checked: !!t, ok: true, n: 0, fit: 0, reason: '', label: '', notes: [], plant: null, otherDate: false };
+    if (!t) { out.notes.push('Temperature needs not checked: we have no source for this crop.'); return out; }
+    var best = null, own = null;
+    dates.forEach(function (c, i) {
+      var r = seasonsAt(W, id, c);
+      if (!r.n) return;
+      if (i === 0) own = r;
+      if (!best || r.fit / r.n > best.fit / best.n) best = r;
+    });
+    if (!best) return out;
+    out.n = best.n; out.fit = best.fit; out.plant = best.plant; out.otherDate = !!own && own.fit * 2 < own.n && best.plant !== own.plant;
+    out.ok = best.fit * 2 >= best.n;           // fails in more than half the seasons: left out
+    if (!t.gdd && t.min == null && t.max == null) out.notes.push('Only frost is checked for this crop.');
+    if (t.heat && best.hotFlower > HEAT_NOTE_SHARE * best.n) out.notes.push('Heat above ' + t.heat + ' °C at flowering in ' + best.hotFlower + ' of ' + best.n + ' past seasons.');
+    if (out.ok) {
+      if (out.otherDate) out.notes.push('Suits this place when planted about ' + dayWordsOf(best.plant) + ', not on its usual calendar date.');
+      return out;
+    }
+    var worst = ['cold', 'hot', 'frost', 'short'].sort(function (a, b) { return best[b] - best[a]; })[0];
+    out.label = worst === 'cold' || worst === 'short' ? 'too cold here' : worst === 'hot' ? 'too hot here' : 'frost comes too soon here';
+    var mean2 = median(best.means).toFixed(1), needs = [], seen = [];
+    if (t.min != null && t.max != null) needs.push('an average of ' + t.min + ' to ' + t.max + ' °C while growing');
+    else if (t.min != null) needs.push('an average of at least ' + t.min + ' °C while growing');
+    else if (t.max != null) needs.push('an average of no more than ' + t.max + ' °C while growing');
+    if (t.gdd) needs.push('about ' + t.gdd.toLocaleString('en-US') + ' degree-days above ' + t.base + ' °C');
+    if (best.cold || best.hot) seen.push('the middle season averaged ' + mean2 + ' °C');
+    if (best.frost) seen.push('a killing frost came first in ' + best.frost + ' of them');
+    if (best.short) seen.push('it ran out of warmth in ' + best.short + ' of them');
+    var said = (needs.length ? 'It needs ' + needs.join(' and ') + '; ' : '') + seen.join('; ');
+    out.reason = 'Its temperature needs were met in ' + best.fit + ' of ' + best.n + ' past seasons, planted about ' + dayWordsOf(best.plant) + '. ' + said.charAt(0).toUpperCase() + said.slice(1) + '. Source: ' +
+      [t.min != null || t.max != null ? 'FAO agro-ecological zones study of Kenya' : '', t.gdd ? 'FAO AquaCrop manual' : '', best.frost ? 'FAO Frost Protection, Table 4.5' : ''].filter(Boolean).join('; ') + '.';
+    return out;
+  };
+  // FAOSTAT records no harvest of this crop in the country in the last five years of its file. A note, never a block.
+  L.countryNote = function (id) {
+    var d = info(id), crops = L.data && L.data.crops, last = 0;
+    if (!d || !d.fao) return '';
+    Object.keys(crops).forEach(function (k) { var y = crops[k].fao && crops[k].fao.yield; if (y && y.length) last = Math.max(last, y[y.length - 1].year); });
+    var mine = d.fao.yield || [];
+    if (!last || (mine.length && mine[mine.length - 1].year > last - 5)) return '';
+    return 'Not commonly grown in ' + countryName() + ' (FAO records no harvest there in ' + (last - 4) + '-' + last + ').';
   };
 
   // ---------------------------------------------------------------- every past season of one field
@@ -3510,7 +3617,27 @@ window.FS = window.FS || {};
     if (!r) return 'A yearly yield record (GDHY) exists for ' + L.name(id) + ' here, but the model has not been checked against it for this field.';
     return 'Checked here against the GDHY yield record for ' + L.name(id) + ' (' + r.n + ' seasons): ' + (r.r >= 0.4 ? 'the model\'s good and bad years mostly move with the recorded ones' : r.r >= 0.2 ? 'the model\'s good and bad years match the recorded ones only weakly' : 'the model\'s good and bad years do not match the recorded ones, so treat differences between seasons with caution') + ' (correlation ' + r.r.toFixed(2) + ').';
   }
-  var LIB_METHOD = 'This crop is modelled from water alone (FAO-56 water use and the FAO-33 yield response), on your weather and soil. Heat, frost, waterlogging, pests and soil nutrients are not modelled, and it has not been fitted to harvests.';
+  var LIB_METHOD = 'This crop is modelled from water alone (FAO-56 water use and the FAO-33 yield response), on your weather and soil. Heat, frost, waterlogging, pests and soil nutrients do not change the harvest figure, and it has not been fitted to harvests. Temperature is used only to leave out crops that cannot grow here.';
+  // ---- can it grow here? (croplib.js L.temperature, on the observed weather: what-if sliders do not change it)
+  function cropSuits(farm, f, id) {
+    var L = FS.lib, us = usualShift(), W = libSeries(us);
+    var dates = [calOf(id, us, false), calOf(id, us, true)];
+    // also at the local maize and spring wheat dates, so one poor calendar entry does not rule a crop out (not for winter types, or cassava with its year-long cycle)
+    if (!L.WINTER[id] && id !== 'cassava') dates.push(calOf('maize', us, false), calOf('wheat_spring', us, false));
+    var least = (L.TEMPS[id] && L.TEMPS[id].shortest) || 0;
+    dates = dates.map(function (c, i) { return { plant: c.plant, length: i < 2 ? c.length : Math.max(least, Math.min(dates[0].length, c.length)) }; });
+    var key = 'S|' + climateId() + '|' + id + '|' + dates.map(function (c) { return c.plant + '/' + c.length; }).join();
+    var out = L.cached(key, function () { return L.temperature(W, id, dates); });
+    var note = L.countryNote(id);
+    return note ? Object.assign({}, out, { notes: out.notes.concat(note) }) : out;
+  }
+  function planSuits(farm, f, pid) { return FS.lib.cropsOf(pid).every(function (id) { return cropSuits(farm, f, id).ok; }); }
+  // every library crop for one field: what is left out and why. null for a field on the Iowa corn and soybean model.
+  function suitability(fieldId) {
+    var farm = FS.data.farm, f = farm.fields.filter(function (x) { return x.id === fieldId; })[0];
+    if (!f || !f.lib) return null;
+    return FS.lib.ORDER.map(function (id) { return cropSuits(farm, f, id); });
+  }
   function libPlanCrops(f, planId) { var a = FS.lib.cropsOf(planId); return a.length ? a : currentCrops(f); }
   function waterWords(sh, v) {
     if (irrigatedUnder(sh)) { var mm = v.crops.reduce(function (a, c) { return a + c.irr; }, 0); return 'watered whenever the crop needs it (about ' + Math.round(mm) + ' mm of irrigation water this season' + (v.crops.some(function (c) { return c.id === 'rice'; }) ? ', not counting flooded rice, which is taken as never short of water' : '') + '). With water whenever needed the model cannot tell seasons apart, because heat and frost are not modelled for these crops'; }
@@ -3583,7 +3710,7 @@ window.FS = window.FS || {};
       evidence: 'Replayed ' + n + ' past seasons (' + yrs + ') of ' + WXN() + ' weather on this field\'s soil (' + soilWords() + '). ' + waterLine + ' ' + v.crops.map(function (c, i) { return L1(calWords(c.id, B.sh, i === 0)) + '.'; }).join(' '),
       benefits: v.crops.map(function (c) { return c.rotation; }).join(' '),
       gaps: LIB_METHOD + ' ' + crops.map(function (id) { return checkWords(farm, f, id); }).join(' ') + ' ' + crops.map(cropNotes).filter(Boolean).join('. '),
-      risks: isCur ? 'Nothing new to check.' : 'A crop calendar does not say that a crop is grown or sold near you. Check seed, a buyer and local advice before planting.',
+      risks: crops.reduce(function (a, id) { return a.concat(cropSuits(farm, f, id).notes.map(function (n) { return L.cap(L.name(id)) + ': ' + n; })); }, [isCur ? 'Nothing new to check.' : 'A crop calendar does not say that a crop is grown or sold near you. Check seed, a buyer and local advice before planting.']).join(' '),
       work: isCur ? 'No change to your usual work.' : 'Work, equipment and labour for this change are not modelled.',
       trySmall: isCur ? 'Nothing to try: this is your current plan.' : 'Try it on part of ' + f.name + ' next to your usual plan and compare at harvest.'
     };
@@ -3593,7 +3720,7 @@ window.FS = window.FS || {};
   }
   function libCompare(farm, f, controls) {
     var cur = FS.data.initialControls.crops.plans[f.id], ids = (FS.data.planOptions[f.optionsKey] || [cur]).slice();
-    ids = ids.filter(function (p) { return p === cur || !excluded(controls, p); });
+    ids = ids.filter(function (p) { return p === cur || (!excluded(controls, p) && planSuits(farm, f, p)); });   // never offer a crop that cannot grow here
     ids.sort(function (a, b) { return (a === cur ? -1 : 0) - (b === cur ? -1 : 0); });
     return ids.map(function (p) { return libItem(farm, f, p, controls); }).filter(Boolean);
   }
@@ -3612,7 +3739,7 @@ window.FS = window.FS || {};
       if (!f.lib) return;
       var cur = FS.data.initialControls.crops.plans[f.id], now = L.cropsOf(cur), base = null, again = now.length === 1 && now[0] === f.lastCrop;
       (FS.data.planOptions[f.optionsKey] || []).forEach(function (pid) {
-        if (pid === cur || excluded(controls, pid)) return;
+        if (pid === cur || excluded(controls, pid) || !planSuits(farm, f, pid)) return;
         var crops = L.cropsOf(pid), d = L.data && L.data.crops && L.data.crops[crops[0]];
         if (!d || !(d.gdhy || (d.fao && d.fao.yield.length))) return;
         var rel = again ? L.relative(f.lastCrop, crops[0], f.lastCrop, now[0]) : null, rotate = !!rel && rel.factor > 1;
@@ -4768,7 +4895,7 @@ window.FS = window.FS || {};
     if (!other && sh.irr !== 'none') o = otherOf({ other: o, crops: { irrigation: sh.irr } });
     return evalField(farm, f, planId, baseWx(year), sh, o, ref, false, heatOf(), 1);
   }
-  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
+  FS.engine = { setFarm: setFarm, outlook: outlook, site: function () { return { id: SITE.id, name: SITE.name, short: SITE.short, state: SITE.state, validated: SITE.validated, local: SITE.local || null, geo: SITE.geo || null, us: SITE.us !== false, own: !!SITE.own, soilKind: SITE.soilKind || 'nrcs', plant: SITE.plant || null, lib: !!SITE.lib, allLib: !!SITE.allLib }; }, libPlan: libPlan, suitability: suitability, checkText: checkText, noMoneyText: NO_MONEY, run: run, evalYear: evalYear, scenario: scenario, compare: compare, seasons: seasons, finance: finance, _pickSafer: pickSafer, warm: warm, history: history, yearPct: yearPct, plantingWords: plantingWords, forget: function () { yieldCache = {}; }, sample: false, N_WEEKS: N_WEEKS,
                 validation: function () { return VALIDATION; },
                 _dayWeather: function (year, weather) { var d = dayWx(baseWx(year), shiftOf(weather || {}, {})); return { tmax: d.tx, tmin: d.tn, rain: d.P, et0: d.et0 }; },
                 _ref: function () { return getRef(FS.data.farm); }, _setParams: setParams, _components: components, _hybrids: hybrids,
@@ -6310,6 +6437,12 @@ window.FS = window.FS || {};
     function done(kind, altPlan, text) {
       out.kind = kind; out.alt = altPlan; out.altStats = altPlan ? A.stats(f.id, altPlan, controls) : null;
       out.sentence = pre + (pre ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+      // the farmer's own crop is never left out, but if the temperature check doubts it, that is said rather than calling it the best
+      var suits = f.lib && FS.engine.suitability(f.id), doubt = suits ? FS.lib.cropsOf(cur).filter(function (c) { return suits.some(function (s) { return s.id === c && !s.ok; }); }) : [];
+      if (doubt.length) {
+        out.sentence = out.sentence.replace(/^((?:With your changed settings: )?)[Yy]our current plan did best of the options tried/, '$1No option tried beat your current plan');
+        out.sentence += ' Our temperature check doubts that ' + doubt.map(FS.lib.name).join(' or ') + ' can ripen here; your own field knows better than this check.';
+      }
       return out;
     }
     if (mine.low) return done('none', null, 'No comparison on ' + f.name + ': for your current plan, rain alone gives too little water for a harvest figure.');
@@ -6730,6 +6863,8 @@ window.FS = window.FS || {};
     var ex = (D.initialControls.other && D.initialControls.other.exclude) || [], chosen = S.get().controls.crops.plans[id];   // plans the farmer will not grow are not offered (the current plan stays)
     list.innerHTML = D.planOptions[f.optionsKey || f.lastCrop].filter(function (pid) { return pid === current || pid === chosen || ex.indexOf(pid) < 0; }).map(function (pid) {
       var name = D.plans[pid].label.replace(/\s*\(current plan\)/, '');
+      var no = (f.lib && FS.engine.suitability ? FS.engine.suitability(id) || [] : []).filter(function (s) { return !s.ok && FS.lib.cropsOf(pid)[0] === s.id; })[0];
+      if (no) name += ' (' + no.label + ')';
       return '<option value="' + pid + '">' + esc(name) + (pid === current ? ' (current)' : '') + '</option>';
     }).join('');
     root.crops.querySelector('#fs-acres-slot').innerHTML =
@@ -7198,6 +7333,21 @@ window.FS = window.FS || {};
     }).join('');
   }
   function cap(t) { return String(t).charAt(0).toUpperCase() + String(t).slice(1); }
+  // crops the temperature check leaves out of the suggestions, per field, with the reason (the same reasons are listed once for all fields)
+  FS.leftOutHtml = function (ids) {
+    var seen = {}, rows = '';
+    ids.forEach(function (id) {
+      var all = FS.engine && FS.engine.suitability ? FS.engine.suitability(id) : null;
+      (all || []).forEach(function (s) {
+        if (s.ok || seen[s.id]) return;
+        seen[s.id] = 1;
+        rows += '<li><b>' + esc(cap(FS.lib.name(s.id))) + ': ' + esc(s.label) + '.</b> ' + esc(s.reason) + (s.notes.length ? ' ' + esc(s.notes.join(' ')) : '') + '</li>';
+      });
+    });
+    var no = Object.keys(seen).length;
+    return rows ? '<details class="fs-fold fs-left-out"><summary>Crops Left Out Here (' + no + ')</summary><ul class="fs-detail-list">' + rows +
+      '</ul><p>These are not suggested. The check looks at temperature only, on your farm\'s past weather; a variety bred for your area may do better.</p></details>' : '';
+  };
 
   function runHtml(r) {
     var s = r.summary, delta = s.farm.returnVsBaselineTotal, cur0 = D.initialControls.crops.plans;
@@ -7224,6 +7374,7 @@ window.FS = window.FS || {};
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
       libHtml(s.fields, libs) +
+      (libs.length ? FS.leftOutHtml(libs.map(function (f) { return f.id; })) : '') +
       fieldBars(s.fields, all) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
@@ -7613,7 +7764,7 @@ window.FS = window.FS || {};
       return { reply: (moneyLines(state) || 'Run a simulation first, then ask again.') + ' Prices are national farm-gate averages or your own; I changed nothing.', actions: [] };
     if (!priceTalk && /\bcompare\b|\bwhat (?:should|can|could|else)\b|\bwhich crops?\b|\boptions\b|\bsafest\b|least risky|lowest risk|\bbest (?:crop|option|plan)\b/.test(t) && !/\bfields?\b.*\brisk/.test(t)) {
       var rows = compareRows(fid, controls) || [], others = rows.filter(function (r) { return !r.isCurrent; });
-      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe model only sees water (and published preceding-crop effects), so it does not pick a winner for you. A crop being listed does not mean it is grown or sold near you. Other options:', actions: [], items: others, kind: 'cmp' };
+      return { reply: 'Your current plan on ' + f.name + ': ' + planPlain(D.initialControls.crops.plans[fid]) + '.\nThe harvest model only sees water (and published preceding-crop effects), so it does not pick a winner for you. Crops too cold or too hot for this place are left out. A crop being listed does not mean it is grown or sold near you.' + (others.length ? ' Other options:' : ' No other crop passed the temperature check here.'), actions: [], items: others, kind: 'cmp' };
     }
     if (words.length && !priceTalk) {
       var crops = words.slice(0, 2), cur = L.cropsOf(D.initialControls.crops.plans[fid]);
@@ -7621,7 +7772,9 @@ window.FS = window.FS || {};
       var pid = FS.engine.libPlan(fid, crops);
       if (!pid) return null;
       var label = D.plans[pid].label;
-      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.', actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
+      var no = (FS.engine.suitability(fid) || []).filter(function (s) { return !s.ok && crops.indexOf(s.id) >= 0; });
+      var warn = no.map(function (s) { return ' ' + cap(L.name(s.id)) + ': ' + s.label + '. ' + s.reason + ' Its figure here is from water alone, so do not rely on it.'; }).join('');
+      return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.' + warn, actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
     }
     return null;
   }
@@ -8528,6 +8681,9 @@ window.FS = window.FS || {};
       var ul = '<ul class="fs-recs">' + items.map(function (r, i) { return itemHtml(r, i, m.kind || (m.recs ? 'rec' : 'cmp')); }).join('') + '</ul>';
       h += m.fold ? '<details class="fs-fold"><summary>' + esc(m.fold) + '</summary>' + ul + '</details>' : ul; d._items = items;
     }
+    // crop library options: the crops the temperature check leaves out, and why
+    var libField = m.kind === 'cmp' && items && items.length ? items[0].fieldId : null;
+    if (libField && FS.leftOutHtml) h += FS.leftOutHtml([libField]);
     if (m.foot) h += '<p>' + esc(m.foot) + '</p>';
     if (m.trace && m.trace.length) h += traceHtml(m.trace);
     d.innerHTML = FS.units ? FS.units.prose(h) : h;
@@ -8697,7 +8853,7 @@ window.FS = window.FS || {};
       namedWeather: (D.weatherScenarios || []).map(function (x) { return { id: x.id, label: x.label }; }),
       lastRun: lastRun, farmerNotes: FS.chat.advice ? FS.chat.advice.lines : [],
       cropLibrary: libFields().length && !mine ? { note: 'Some fields are modelled from water use only (FAO-56, FAO-33), not fitted to harvests. Quote only the figures given here, and do not suggest yields, prices or rotation effects of your own.',
-        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details } : { field: f.name }; }) } : null,
+        fields: libFields().map(function (f) { var x = sm && sm.fields && sm.fields[f.id]; var left = (FS.engine.suitability(f.id) || []).filter(function (s) { return !s.ok; }).map(function (s) { return FS.lib.name(s.id) + ': ' + s.label; }); return x && x.lib ? { field: f.name, plan: x.planLabel, harvest: x.lib.lines, money: x.lib.money, details: x.lib.details, notSuitableHere: left } : { field: f.name, notSuitableHere: left }; }) } : null,
       sources: FS.sourcesLine(), checked: FS.engine.checkText(),
       economics: !moneyOk() ? { note: FS.engine.noMoneyText + ' Do not quote any dollar or bushel figure.' } : { pricePerBu: (D.economics || {}).price, normalYieldBuPerAcre: (D.economics || {}).normalYield, fullCostPerAcreIncludingLand: (D.economics || {}).costPerAcre,
         nitrogen: (D.economics || {}).nitrogen, coverCropCostShare: (D.economics || {}).costShareRye, sources: (D.economics || {}).sources }
@@ -11286,7 +11442,8 @@ window.FS = window.FS || {};
       yl[ny ? (ny.kind === 'gdhy' ? 'GDHY gridded record' : ny.kind === 'fao' ? 'FAOSTAT national average' : 'your own figure') : 'none for ' + L.name(c)] = 1;
       if (p && p.year) price = true;
     });
-    return ' · Planting dates: ' + Object.keys(cal).join('; ') + ' · Normal harvests: ' + Object.keys(yl).join('; ') + (price ? ' · Prices: FAOSTAT national farm-gate averages' : '');
+    return ' · Planting dates: ' + Object.keys(cal).join('; ') + ' · Normal harvests: ' + Object.keys(yl).join('; ') + (price ? ' · Prices: FAOSTAT national farm-gate averages' : '') +
+      ' · Which crops can grow here: temperature needs from FAO (AquaCrop, Kenya agro-ecological zones study, Frost Protection)';
   }
   function fitMessage(fit, site) {
     var L = fit.local, ai = L.ai, t = [];
