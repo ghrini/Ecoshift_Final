@@ -31,7 +31,7 @@
   function mon(m) { return FS.calendar.name(m); }
   // 'full' (water whenever the crop needs it) exists only on farms where every field is modelled by the crop library
   function allLib() { try { return !!(FS.engine && FS.engine.site && FS.engine.site().allLib); } catch (e) { return false; } }
-  function irrigOptions() { return (allLib() ? [['none', 'None'], ['full', 'Whenever the crop needs it']] : [['none', 'None']]).concat([['july', 'In ' + mon(7)], ['july-aug', mon(7) + ' and ' + mon(8)], ['jun-aug', mon(6) + ' to ' + mon(8)]]); }
+  function irrigOptions() { return (allLib() ? [['none', 'None'], ['full', 'Whenever the crop needs it']] : [['none', 'None']]).concat([['july', '1 inch a week in ' + mon(7)], ['july-aug', '1 inch a week, ' + mon(7) + ' and ' + mon(8)], ['jun-aug', '1 inch a week, ' + mon(6) + ' to ' + mon(8)]]); }
   function irrigHtml() { return irrigOptions().map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join(''); }
   FS.irrigationPhrase = function (v) { return v === 'full' ? 'whenever the crop needs it' : v === 'july' ? 'an inch a week in ' + mon(7) : v === 'july-aug' ? 'an inch a week in ' + mon(7) + ' and ' + mon(8) : v === 'jun-aug' ? 'an inch a week from ' + mon(6) + ' to ' + mon(8) : ''; };   // '' for none
   FS.irrigationWords = function (v) { var p = FS.irrigationPhrase(v); return p ? 'irrigating ' + p : ''; };
@@ -176,7 +176,7 @@
         '<div id="fs-acres-slot"></div>' +
         '<div id="fs-own-slot"></div>' +
         slider('fs-crops-plant', 'Planting date, all fields', 'crops.plantShiftDays', -21, 21, 7, 'plant') +
-        '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation, 1 inch a week</label></div>' +
+        '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation</label></div>' +
         '<select id="fs-crops-irrigation" class="fs-select">' + irrigHtml() + '</select></div>') + '</div>';
 
     root.other.innerHTML = head('Prices &amp; Costs', 'fs-reset-other') + '<div class="fs-panel-body">' +

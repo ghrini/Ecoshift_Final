@@ -4,7 +4,7 @@
 **Project:** 2026 NASA Space Apps Challenge, "Field Shift: Adapting Farms with NASA Data"
 **Live tool:** https://ecoshift-final-8dsi.vercel.app/
 **Code:** MIT License, see `LICENSE` in the repository
-**Status:** Student research report on a working prototype. Every number in this report is copied from the repository documents named beside it. Where this report and a source document differ, the source document is right.
+**Status:** Student research report on a working prototype. It covers farms anywhere; most of the testing is for the U.S. Corn Belt. Every number in this report is copied from the repository documents named beside it. Where this report and a source document differ, the source document is right.
 
 ## Contents
 
@@ -26,9 +26,11 @@
 
 ## 1. Abstract
 
-Farmers choose next year's rotation before they know the weather. EcoShift tests that choice by replaying 44 real seasons (1982 to 2025) of NASA POWER daily weather through a FAO-56 soil-water crop model on a farmer's own fields, then comparing next season's crop plans in harvest, bad-season risk and, where costs are known (Iowa), profit. Imported field outlines can also be checked from space, with Copernicus Sentinel-2 field health, NASA fire detections, NASA POWER modelled soil wetness and terrain.
+Farmers choose next year's crop before they know the weather. EcoShift tests that choice by replaying past seasons (1982 to 2025) of NASA POWER daily weather through a FAO-56 soil-water crop model for the farmer's own spot, anywhere on land, then comparing next season's choices in harvest, bad-season risk and, where prices and costs are known, money. There are two models. U.S. corn and soybeans use one fitted on Iowa harvests. Every other crop and country uses a library of 20 crops that follows water use only. Imported field outlines can also be checked from space, with Copernicus Sentinel-2 field health, NASA fire detections, NASA POWER modelled soil wetness and terrain.
 
-We tested the weather response of the model against USDA NASS Iowa state yields for corn and soybeans, 1982 to 2025, predicting each season with the model's settings fitted without that season (leave-one-year-out). For corn, the correlation is r 0.48 and the error is 9.9 points of a normal crop, against 11.3 for a trend-only guess (skill 0.12). The model ranks the 1988 and 2012 droughts among its three lowest seasons. But in ordinary years, with 1988 and 2012 left out, it does no better than the trend (corn r 0.27, error 9.9 against 9.7), and it misses the 1993 flood. A small ridge regression on six weather numbers does better on the same test (corn r 0.58, error 9.1), but it cannot compare rotations, so we kept the process model and say so. NASA MODIS vegetation over Story County tracks real county corn yields (r 0.61), which gives an independent check that the satellite and the model both see 2012. A second test on 14 Corn Belt counties, each against its own USDA county yields with the Iowa settings unchanged, gives a small skill over the trend in 14 of 14 counties for corn and 13 of 14 for soybeans (median 0.14 and 0.11), mostly from the worst seasons and often within the noise. Several limits apply: one weather grid cell per county, no direct validation of rotation or cover-crop effects, and no testing with farmers yet.
+The library was checked against the GDHY gridded yield record at 301 places (375 scored cell and crop pairs, 1981 to 2016). In most it was further from the record than the yield trend (median skill -0.13; 24% above zero), so outside the U.S. Corn Belt the tool is for comparing plans under past weather, not for predicting a harvest. The rest of this abstract is about the U.S. model.
+
+We tested the weather response of the model against USDA NASS Iowa state yields for corn and soybeans, 1982 to 2025, predicting each season with the model's settings fitted without that season (leave-one-year-out). For corn, the correlation is r 0.48 and the error is 9.9 points of a normal crop, against 11.3 for a trend-only guess (skill 0.12). The model ranks the 1988 and 2012 droughts among its three lowest seasons. But in ordinary years, with 1988 and 2012 left out, it does no better than the trend (corn r 0.27, error 9.9 against 9.7), and it misses the 1993 flood. A small ridge regression on six weather numbers does better on the same test (corn r 0.58, error 9.1), but it cannot compare rotations, so we kept the process model and say so. NASA MODIS vegetation over Story County tracks real county corn yields (r 0.61), which gives an independent check that the satellite and the model both see 2012. A second test on 14 Corn Belt counties, each against its own USDA county yields with the Iowa settings unchanged, gives a small skill over the trend in 14 of 14 counties for corn and 13 of 14 for soybeans (median 0.14 and 0.11), mostly from the worst seasons and often within the noise. Several limits apply: one weather grid cell per farm, no direct validation of rotation or cover-crop effects, no historical check for 16 of the 20 library crops, and no testing with farmers yet.
 
 ## 2. Research Question
 
@@ -72,13 +74,28 @@ All raw downloads are kept in `simulator-source/raw/` with their SHA-256 hashes 
 
 **Season definition.** Season Y runs from 16 November of the year before to 15 November of Y, with 29 February dropped, so every season has 365 days. There are 44 seasons, 1982 to 2025.
 
+### Data for farms anywhere
+
+Source: `DATA_NOTES.md`, "Global Data", "Global Crops" and "Crop Suitability". Files are in `simulator-source/data/global/` with their SHA-256 hashes listed there.
+
+| Data | Source and resolution | Use |
+|---|---|---|
+| Weather | NASA POWER daily at the farm's point, 1981 to 2025 | Input to every season |
+| Soil | USDA NRCS in the U.S.; ISRIC SoilGrids 250 m elsewhere (drainage and slope are then guesses) | Soil water bucket |
+| Planting calendar | GGCMI Phase 3 v1.01 (Jägermeyr et al. 2021, CC BY 4.0), 0.5 degree, one typical date; none for chickpea, lentil or oats | Planting and season length |
+| Gridded yields | GDHY v1.2+v1.3 (Iizumi and Sakai, CC BY 4.0), 0.5 degree, 1981 to 2016; maize, rice, wheat, soybean | Normal harvest; which crops are recorded nearby; worldwide check |
+| National figures | FAOSTAT yields 2010 to 2024, prices 2015 to 2024, harvested area 2020 to 2024 (CC BY 4.0) | Normal harvest where there is no cell; prices in local currency |
+| Crop coefficients | FAO-56 Tables 11, 12, 22, 24 (Ky from FAO-33) | Library water use and yield response |
+| Temperature needs | FAO AquaCrop manual 7.3; FAO and IIASA agro-ecological zones study of Kenya; FAO frost protection guide | Which crops are offered |
+| Preceding crop | Zhao et al. 2022 and Mudare et al. 2025, only rows read in the papers | Effect of the crop before |
+
 **Known data differences** (`DATA_NOTES.md`): POWER runs warm in hot summers (Tmax tracks ERA5 at about 0.99 correlation, but June to August is warmer); our ET0 is within about 11% of Open-Meteo's ERA5 ET0 for the three check summers (2012 +10.3%, 2019 -11.3%, 2023 +3.9%); POWER and ERA5 disagree on summer rain in several seasons (1983: 335 against 237 mm for June to August).
 
 **Not real or not site-specific:** prices (national, held constant across replayed years), costs (Iowa State budgets), the example farm's field layout and acres (illustrative), and oats cost, price and yield (placeholders with no source).
 
 ## 5. The Crop Model
 
-The model is `simulator-source/src/engine.js`. It runs in the browser, makes no network calls, and replays one weather season through each field day by day. Every constant is tagged in the code as **SOURCED** (taken from a cited source), **FITTED** (fitted to USDA yields by `tools/validate.py`) or **DESIGN** (a team choice, not yet checked).
+This section describes the U.S. corn and soybean model (with rye and oats). The library used everywhere else is described at the end of the section. The model is `simulator-source/src/engine.js`. It runs in the browser, makes no network calls, and replays one weather season through each field day by day. Every constant is tagged in the code as **SOURCED** (taken from a cited source), **FITTED** (fitted to USDA yields by `tools/validate.py`) or **DESIGN** (a team choice, not yet checked).
 
 ### Water balance (FAO-56)
 
@@ -132,6 +149,15 @@ Money comes from Iowa State budgets and national prices, and the farmer can set 
 
 For each field: corn, soybeans, corn after corn, soybeans after soybeans, cereal rye before corn or soybeans, and oats with a summer cover crop. Each option reports harvest and profit in a typical season (2011, chosen as closest to the median in both June to August rain and May to September growing degree days) and in the worst seasons, how many of the 44 seasons it beat the current plan, the evidence behind it, the extra work and the information gaps.
 
+### The crop library (every other crop and country)
+
+`simulator-source/src/croplib.js`. A daily FAO-56 water balance with each crop's coefficients, on the farm's weather and soil, with GGCMI planting dates. The yield response is the FAO-33 relation Ya/Ym = 1 - Ky (1 - ETa/ETc) over the season; where Table 24 has no Ky, 1 is used (our assumption). No heat, frost, waterlogging, pest or nutrient effect changes the harvest figure, and nothing is fitted to harvests. Harvest is a percent of the field's median season, capped at 125, and turned into t/ha with the farmer's own normal yield, else the GDHY cell trend, else the FAOSTAT national mean.
+
+- **Which crops are offered.** A temperature check on the farm's past weather leaves out crops that would not ripen. Near places where GDHY records maize, wheat, rice or soybeans, wider limits of our own apply. The check does not model the cold spell a winter crop needs.
+- **Irrigation.** An irrigated crop gets water whenever the easily available water is used up. Irrigated rice is taken as never short of water.
+- **Preceding crop.** Average effects from the two reviews, applied as the difference from how the field is normally run.
+- **Money.** Revenue from FAOSTAT national prices (a past year) or the farmer's own; profit only when costs are entered. No U.S. figure is used for another country.
+
 ## 6. Validation Methodology
 
 Source: `simulator-source/VALIDATION.md`, sections 1 to 3.
@@ -144,6 +170,7 @@ Source: `simulator-source/VALIDATION.md`, sections 1 to 3.
 - **Bootstrap.** 95% interval for the all-years r, from 5,000 resamples of the 44 seasons.
 - **Secondary check.** The same method against Story County NASS yields (the county the POWER cell sits in).
 - **Independent satellite check.** MODIS vegetation against county yields and against the model (section 9).
+- **Worldwide check of the library.** GDHY cells drawn at random (seed 20261230) from the main growing areas, at least 25 years of record each; the app's own weather, soil and calendar inputs; yield over a robust trend, leave-one-year-out; skill as above with a bootstrap interval; rainfed only (`VALIDATION.md`, "Worldwide Check").
 - **Frost check.** POWER and ERA5 fall nights compared with three NOAA GHCN-Daily stations (section 11).
 - **Reproducibility.** `python3 tools/validate_fetch_nass.py`, then `python3 tools/validate.py --write`, then `node --test tests/engine.test.js`. The check takes about 2 minutes.
 
@@ -236,6 +263,22 @@ What the numbers show:
 
 These numbers flatter the model somewhat. The Iowa fit used the same 1982 to 2025 seasons, so the shared regional droughts are not unseen years, and the county median used to scale the model includes the held-out season. Our claim stays the same after this test: EcoShift can show which seasons are risky for a plan, and it is not a yield forecast.
 
+## 8b. Worldwide Results (Crop Library)
+
+Source: `simulator-source/VALIDATION.md`, "Worldwide Check", produced by `tools/validate_global.py`. 415 cell and crop pairs at 301 places; 375 scored.
+
+| Crop | Cells scored | Median skill | Above 0 | Clearly above 0 | Clearly below 0 | Median r |
+|---|---|---|---|---|---|---|
+| Maize | 97 | -0.12 | 22 (23%) | 2 | 38 | +0.27 |
+| Winter wheat | 79 | -0.27 | 11 (14%) | 1 | 42 | +0.14 |
+| Spring wheat | 55 | -0.05 | 19 (34%) | 3 | 11 | +0.33 |
+| Soybeans | 77 | -0.02 | 31 (40%) | 9 | 20 | +0.31 |
+| Rainfed rice | 67 | -0.19 | 7 (10%) | 2 | 30 | +0.07 |
+
+Over all pairs the median skill is -0.13 and 90 (24%) are above zero. It does best for soybeans in Argentina and central India, spring wheat in Russia, Kazakhstan and Australia, and maize in Eastern Europe, and even there the gains are small. It is much worse than the trend for every crop tested on the North China Plain, for winter wheat in India's Punjab and Ganges plain and for maize in Western Europe. Irrigation, which the check does not include, is a likely reason in some of these; we have not measured it. GDHY is itself an estimate.
+
+![Median skill by region and crop](../public/images/validation-global.svg)
+
 ## 9. Field-Level Satellite Checks
 
 These checks run on a farmer's imported field outlines through the live server. They are **evidence that the pipeline works and gives plausible output**. They are not validation against measured field truth, and we label each with its evidence level.
@@ -266,7 +309,7 @@ Design rules:
 6. **Honest accuracy.** The prompts carry the validation facts and tell the AI to say no more than those. A prompt cannot guarantee what an AI writes.
 7. **Works without AI.** Without a key, the rule chat, the model and every non-AI feature work the same, and the farmer is told in plain words.
 8. **Limits.** Per-visitor rate limits on every AI route, plus a total of 600 AI calls per 10 minutes. Request bodies are size-capped and secrets and server files are never served.
-9. **Tested.** 264 chat cases (including the 35 published in `verify/chat_rules.json`) pass, as listed in the README's Tests section (264 of 264).
+9. **Tested.** 265 chat cases (including the 35 published in `verify/chat_rules.json`) pass, as listed in the README's Tests section (265 of 265).
 
 What we have not done: measure how often Gemini proposes something the code has to reject, or test whether farmers over-trust the AI text. Translation quality has not been checked by native speakers.
 
@@ -284,31 +327,32 @@ All of these are stated in the repository documents. We list them together here.
 7. **Not weather-model years.** 1993 (flood) and 2020 (derecho) are outside what the model can represent.
 8. **Technology trend.** Hybrids now tolerate drought better than in 1988, so old droughts replayed with today's hybrids are probably too severe in the model and the yields alike.
 9. **Heat is not identifiable.** The fitted corn heat slope is 0. The temperature slider uses a published-average floor (Zhao et al. 2017), which is a different place and model. POWER summer Tmax runs 1 to 3 C hotter than ERA5, which the data cannot separate from a real heat effect. A heat wave event raises water use only, and is probably too mild.
-10. **What is not validated:** field-level yields, rotation effects, cover-crop effects and planting-date effects (these come from Iowa State trials and budgets), money, irrigation, the planting shift control and weather events, and, outside the main Iowa test, any county beyond the 14 in section 8 (those 14 have a weaker, separate check).
-11. **Soil.** One NRCS map unit at one point per field, which can miss other map units in a real outline. Tile drainage, common in Story County, is not modelled. Drainage differences come from design constants.
-12. **Data differences.** POWER and ERA5 disagree on summer rain, summer heat and fall frost. Three NOAA stations agree with POWER on fall frost, not ERA5.
-13. **No nitrogen loss, hail, wind, disease or pests.** Only weather, soil water, planting date, frost, rotation and cover crop effects are in the yield formula.
+10. **Outside the U.S. and for other crops** the harvest follows water only, was worse than the trend in most places checked, and 16 of the 20 crops have no historical check. A farm's own harvests are never used to check it.
+11. **What is not validated:** field-level yields, rotation effects, cover-crop effects and planting-date effects (these come from Iowa State trials and budgets), money, irrigation, the planting shift control and weather events, and, outside the main Iowa test, any county beyond the 14 in section 8 (those 14 have a weaker, separate check).
+12. **Soil.** One NRCS map unit (or one SoilGrids point outside the U.S., with drainage and slope guessed) per field, which can miss other map units in a real outline. Tile drainage, common in Story County, is not modelled. Drainage differences come from design constants.
+13. **Data differences.** POWER and ERA5 disagree on summer rain, summer heat and fall frost. Three NOAA stations agree with POWER on fall frost, not ERA5.
+14. **No nitrogen loss, hail, wind, disease or pests.** Only weather, soil water, planting date, frost, rotation and cover crop effects are in the yield formula.
 
 **Money**
-14. **Prices are held constant across replayed years.** In real drought years prices rise, so fixed prices overstate drought losses (`DATA_NOTES.md`).
-15. **Costs are Iowa State budgets** (A1-20, read from the PDF), so they are Iowa costs. The N rate for corn after corn (190 lb) is a working number. Oats cost, price and yield and the rye seeding cost ($37) are placeholders with no source.
-16. **Cost-share is one-time.** It counts in full in "this season" and once in the 44-season average.
+15. **Prices are held constant across replayed years.** In real drought years prices rise, so fixed prices overstate drought losses (`DATA_NOTES.md`).
+16. **Costs are Iowa State budgets** (A1-20, read from the PDF), so dollar totals are shown for Iowa only; elsewhere the farmer enters costs. The N rate for corn after corn (190 lb) is a working number. Oats cost, price and yield and the rye seeding cost ($37) are placeholders with no source.
+17. **Cost-share is one-time.** It counts in full in "this season" and once in the 44-season average.
 
 **Satellite and field checks**
-17. **Field health bushel guide** is a rough guide with a design range, not a measured error.
-18. **NDVI is greenness, not yield.** It saturates near 0.85 to 0.9 and cannot see grain fill or heat at flowering. The MODIS check used a colourised PNG decoded to 0.005 bins, no cloud mask of our own, and a hand-built cropland mask that keeps 84% of the box and includes some grass and woodland. 26 seasons make every r uncertain by about 0.3.
-19. **Burn check evidence is one region and one date.** No measured accuracy.
-20. **Soil wetness is modelled MERRA-2, not SMAP.**
+18. **Field health bushel guide** is a rough guide with a design range, not a measured error.
+19. **NDVI is greenness, not yield.** It saturates near 0.85 to 0.9 and cannot see grain fill or heat at flowering. The MODIS check used a colourised PNG decoded to 0.005 bins, no cloud mask of our own, and a hand-built cropland mask that keeps 84% of the box and includes some grass and woodland. 26 seasons make every r uncertain by about 0.3.
+20. **Burn check evidence is one region and one date.** No measured accuracy.
+21. **Soil wetness is modelled MERRA-2, not SMAP.**
 
 **Reach and use**
-21. **Only a small number of counties.** There are 14 built-in counties. Each now has a check against its own USDA yields (section 8), but the model was fitted on Iowa only, and its skill outside the worst seasons is close to zero in about half of them. Christian County, Kentucky reuses Story County's heat thresholds, because its ERA5 series was not fetched.
-22. **No farmer testing yet.** We have not shown that the tool improves a decision. A plan is in `docs/farmer-testing/`.
-23. **Performance on hosting.** A cold field import takes about 30 seconds. New farm maps need Python, which the Vercel function does not have.
-24. **A prototype.** Results are estimates for comparing options, not predictions, and planting decisions should be confirmed with local agronomic advice.
+22. **Few places with a local check of the U.S. model.** There are 14 built-in counties. Each now has a check against its own USDA yields (section 8), but the model was fitted on Iowa only, and its skill outside the worst seasons is close to zero in about half of them. Christian County, Kentucky reuses Story County's heat thresholds, because its ERA5 series was not fetched.
+23. **No farmer testing yet.** We have not shown that the tool improves a decision. A plan is in `docs/farmer-testing/`.
+24. **Performance on hosting.** A cold field import takes about 30 seconds. New farm maps need Python, which the Vercel function does not have.
+25. **A prototype.** Results are estimates for comparing options, not predictions, and planting decisions should be confirmed with local agronomic advice.
 
 ## 12. Future Work
 
-- **Multi-county calibration.** Validate and, where the data allow, fit the model per county rather than one cell, using county NASS yields. If more counties are added, replace the weather part of the process model with ridge predictions, as `VALIDATION.md` section 6 suggests. See section 8.
+- **Better local calibration.** Fit the model per county or region, and add irrigation to the worldwide check. `VALIDATION.md` section 6 suggests replacing the weather part with ridge predictions if more places are fitted.
 - **Climate scenarios.** Today the tool replays past seasons and offers shifts of temperature and rain. We want to test projected daily weather (downscaled climate model output) and see how the ranking of rotations changes, which would address "increasing climate variability" directly.
 - **Soil-health evidence.** The cover-crop and rotation effects come from Iowa State budgets and trials. We want field trial or long-term experiment data to validate them, and a clearer soil-health measure beyond months with living roots.
 - **Financial risk.** Link prices to weather (drought raises prices), use crop insurance and revenue protection, and model price risk beyond the fixed price assumption.
@@ -327,6 +371,14 @@ Data and tools
 - ESA WorldCover 2021 (CC BY 4.0).
 - ECMWF, Copernicus ERA5 and ERA5-Land and CAMS through Open-Meteo. https://open-meteo.com/en/docs/historical-weather-api
 - USDA NRCS Soil Data Access. https://sdmdataaccess.sc.egov.usda.gov/WebServiceHelp.aspx
+- Jägermeyr, J. et al. (2021). GGCMI Phase 3 crop calendar, version 1.01. https://doi.org/10.5281/zenodo.5062513 (CC BY 4.0).
+- Iizumi, T. and Sakai, T. Global dataset of historical yields, v1.2 and v1.3 aligned version. https://doi.org/10.1594/PANGAEA.909132 (CC BY 4.0).
+- FAO. FAOSTAT. https://www.fao.org/faostat/ (CC BY 4.0).
+- FAO (2026). AquaCrop Reference Manual, version 7.3, Annexes I and II.
+- Kassam, A. H., van Velthuizen, H. T., Fischer, G. W. and Shah, M. M. (1991). Agro-ecological land resources assessment for agricultural development planning: a case study of Kenya. FAO and IIASA. https://www.fao.org/4/t0737e/T0737E08.htm
+- Snyder, R. L. and de Melo-Abreu, J. P. (2005). Frost protection: fundamentals, practice and economics. FAO. https://www.fao.org/4/y7223e/y7223e00.pdf
+- Zhao, J. et al. (2022). Nature Communications 13:4926. https://doi.org/10.1038/s41467-022-32464-0
+- Mudare, S. et al. (2025). Nature Communications 16:9552. https://doi.org/10.1038/s41467-025-64567-9
 - USDA NASS Quick Stats. https://quickstats.nass.usda.gov/
 - NOAA GHCN-Daily, public AWS copy. https://noaa-ghcn-pds.s3.amazonaws.com/
 - ISRIC SoilGrids (CC BY 4.0).

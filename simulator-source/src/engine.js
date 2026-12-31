@@ -157,7 +157,7 @@ window.FS = window.FS || {};
   // ratio = min(model's own Y(shift) / Y(0), 1 - rate x shift), so replays at shift 0 and the validation are unchanged. Cooling: the model only.
   var WARM_LOSS = { corn: 0.074, soybean: 0.031 };
   // Risk numbers only: widen each season's yield deviation from the plan's median by k = sd(observed) / sd(predicted) of the leave-one-year-out
-  // check in data/validation.json (about 1.7 corn, 2.2 soybean), because the model's season-to-season spread is much narrower than Iowa's.
+  // check in data/validation.json (about 1.6 corn, 2.2 soybean), because the model's season-to-season spread is much narrower than Iowa's.
   // CALIBRATION. Displayed yields and the average difference between plans are not widened. RISK_FLOOR keeps a widened season above 30% of the median.
   var RISK_K_DEFAULT = 1.5, RISK_FLOOR = 0.3;
   // "Too close to call" tests (a recommendation is close when its sign flips under any of these; all DESIGN ranges except where noted):
@@ -947,13 +947,13 @@ window.FS = window.FS || {};
   }
   function cropNotes(id) {
     var C = FS.lib.CROPS[id], t = [];
-    if (C.ky == null) t.push('FAO publishes no water-response factor for ' + C.name + ', so harvest is taken to fall in step with water use (our assumption)');
+    if (C.ky == null) t.push('FAO-56 Table 24 gives no water-response factor for ' + C.name + ', so harvest is taken to fall in step with water use (our assumption)');
     if (C.borrow) t.push(C.borrow + ' (our assumption)');
     return t.join('. ');
   }
   function checkWords(farm, f, id) {
     var L = FS.lib, d = L.data && L.data.crops && L.data.crops[id];
-    if (!L.CROPS[id].gdhy || !d || !d.gdhy) return 'There is no yearly yield record for ' + L.name(id) + ' here, so the model cannot be checked for it.';
+    if (!L.CROPS[id].gdhy || !d || !d.gdhy) return 'There is no yearly yield record for ' + L.name(id) + ' in your own 0.5 degree square, so the model cannot be checked against it for this field.';
     var us = usualShift(), r = irrigatedUnder(us) ? null : L.checkAgainstRecord(libSeries(us), id, calOf(id, us, true), soilOf(f, farm));
     if (!r) return 'A yearly yield record (GDHY) exists for ' + L.name(id) + ' here, but the model has not been checked against it for this field.';
     return 'Checked here against the GDHY yield record for ' + L.name(id) + ' (' + r.n + ' seasons): ' + (r.r >= 0.4 ? 'the model\'s good and bad years mostly move with the recorded ones' : r.r >= 0.2 ? 'the model\'s good and bad years match the recorded ones only weakly' : 'the model\'s good and bad years do not match the recorded ones, so treat differences between seasons with caution') + ' (correlation ' + r.r.toFixed(2) + ').';

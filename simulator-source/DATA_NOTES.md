@@ -1,6 +1,6 @@
 # Data notes
 
-Everything below is rebuilt with `python3 tools/build_data.py` (standard library only) from the files in `raw/`. Hashes are in `raw/HASHES.txt`. All pulls were made on 2026-11-14.
+Everything down to "Global Data" (the U.S. data) is rebuilt with `python3 tools/build_data.py` (standard library only) from the files in `raw/`. Hashes are in `raw/HASHES.txt`. All pulls were made on 2026-11-14.
 
 ## What was pulled
 
@@ -215,7 +215,7 @@ The crop library (`src/croplib.js`) holds 20 crops. Coefficients are from `data/
 | Sunflower | 0.35 / 1.075 / 0.35 | 0.8-1.5, 0.45 | 0.95 | Sunflower row | Kc mid middle of 1.0-1.15 |
 | Canola / rapeseed | 0.35 / 1.075 / 0.35 | 1.0-1.5, 0.60 | none, 1 used | sunflower row | stage shares borrowed; Kc mid middle; Ky |
 
-Sources: FAO-56, https://www.fao.org/4/x0490e/x0490e0b.htm (Tables 11, 12) and https://www.fao.org/4/x0490e/x0490e0e.htm (Tables 22, 24). "none, 1 used": FAO-33 gives no factor, so harvest is taken to fall in step with water use. The screen says so.
+Sources: FAO-56, https://www.fao.org/4/x0490e/x0490e0b.htm (Tables 11, 12) and https://www.fao.org/4/x0490e/x0490e0e.htm (Tables 22, 24). "none, 1 used": FAO-56 Table 24 gives no factor, so harvest is taken to fall in step with water use. The screen says so.
 
 Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and the rotation effects are described under "Global Data" above. GGCMI has no calendar for chickpea, lentil or oats: those use the farmer's planting month or the old rule of thumb, and say so. U.S. bushel weights used only for display (USDA standard): maize, sorghum and rye 56 lb; wheat and soybean 60 lb; barley 48 lb; oats 32 lb.
 

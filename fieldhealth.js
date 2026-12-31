@@ -205,9 +205,9 @@ function analyse(f, rows, heat, normal, now) {
   const slope = (a) => { if (a.length < 2) return null; const mx = mean(a.map(t)), my = mean(a.map((r) => r.ndvi)); const num = a.reduce((s, r) => s + (t(r) - mx) * (r.ndvi - my), 0), den = a.reduce((s, r) => s + (t(r) - mx) ** 2, 0); return den ? num / den * 7 : null; };
   const w1 = slope(rows.filter((r) => t(r) >= lastT - 21)), w0 = slope(rows.filter((r) => t(r) < lastT - 21 && t(r) >= lastT - 42));
   o.momentum = { perWeek: round(w1, 3), before: round(w0, 3),
-    word: w1 == null ? "not enough recent images" : w1 > 0.03 ? "growing fast" : w1 > 0.005 ? "growing" : w1 > -0.005 ? "steady" : w1 > -0.03 ? "slowing down" : "dropping",
+    word: harvested ? "crop already off" : w1 == null ? "not enough recent images" : w1 > 0.03 ? "growing fast" : w1 > 0.005 ? "growing" : w1 > -0.005 ? "steady" : w1 > -0.03 ? "slowing down" : "dropping",
     // when greenness is falling, a rising rate means the drop is easing, not that growth is speeding up
-    accel: w1 != null && w0 != null ? (w1 < -0.005
+    accel: !harvested && w1 != null && w0 != null ? (w1 < -0.005
       ? (w1 - w0 > 0.01 ? "the drop is easing" : w1 - w0 < -0.01 ? "the drop is getting faster" : "dropping at about the same pace")
       : (w1 - w0 > 0.01 ? "speeding up" : w1 - w0 < -0.01 ? "slowing" : "about the same pace")) : null };
   // health scores (0-100) from the peak of the season (or now, mid-season)

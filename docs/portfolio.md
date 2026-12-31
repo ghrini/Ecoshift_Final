@@ -27,6 +27,8 @@ Team: Shaurya and Arnav (Emerald High School), Ghrini (Dougherty Valley High Sch
 
 ## 1. Architecture Overview
 
+EcoShift compares next season's crop choice against past weather for a farm anywhere. U.S. corn and soybeans use a model fitted on Iowa harvests; every other crop and country uses a library of 20 crops that follows water use only, which a worldwide check found mostly worse than following the yield trend (section 11).
+
 One Node.js handler (`server.js`, no npm dependencies) serves the website and every API route. The same handler runs as `node server.js` on any host and as the single Vercel function `api/index.js`. The simulator and its crop model run entirely in the browser. The server fetches and caches public data, runs the field checks and talks to Google Gemini.
 
 ```mermaid
@@ -44,6 +46,7 @@ flowchart LR
     H[fieldhealth.js<br/>Sentinel-2 season]
     AI[chatai.js and prompts<br/>Gemini helpers]
     M[farmmap.js<br/>Python converter]
+    CD[cropdata.js<br/>crop records]
   end
   Browser <--> Server
   F --> NP[(NASA POWER)]
@@ -59,11 +62,12 @@ flowchart LR
   H --> S2
   AI --> GEM[(Google Gemini)]
   M --> NAIP[(USDA NAIP / EOX Sentinel-2 cloudless)]
+  CD --> FILES[(GGCMI, GDHY, FAOSTAT files)]
 ```
 
 Rules that run through the whole design:
 
-- **Deterministic numbers.** Every harvest and dollar figure comes from the crop model, never from the AI.
+- **Deterministic numbers.** The harvest and money figures in the results are computed by the crop model. The AI can change some of its inputs within caps, and discusses numbers in its own words.
 - **Degrade, do not fail.** With no AI key, no Python, or a slow outside service, the rest keeps working and the page says what is missing.
 - **Tag every constant** as SOURCED, FITTED or DESIGN.
 - **Pin raw data** with SHA-256 hashes in `simulator-source/raw/HASHES.txt`.
@@ -73,6 +77,7 @@ Rules that run through the whole design:
 - **Built-in counties.** `simulator-source/tools/build_data.py` and `build_sites.py` (Python standard library only) turn raw downloads into the generated `climate.js` and `sites.js` for 14 counties. Rebuilding from the saved raw files reproduces `sites.js` exactly (checked 15 November 2026, `DATA_NOTES.md`). Every download has a URL and hash.
 - **Imported fields.** `fieldgeo.js` takes GeoJSON or KML outlines, cleans the rings, finds the geodesic area and an interior point, then in parallel fetches 44 seasons of NASA POWER weather (one series for the farm, cached 30 days), Copernicus GLO-30 terrain, USDA NRCS soil and USDA NASS county yields. It builds a farm that the simulator runs exactly like a built-in county.
 - **Fallbacks.** If NASA POWER does not answer, the server uses Copernicus ERA5 through Open-Meteo and says so on the page.
+- **Farms anywhere.** For a typed point the server fetches NASA POWER weather and USDA or SoilGrids soil there. `cropdata.js` reads the GGCMI planting calendar, GDHY yields and FAOSTAT yields, prices and areas for the spot from files built by `simulator-source/tools/global/`. Nothing is borrowed from another place: a missing value is reported as missing.
 - **Validation data.** `tools/validate_fetch_nass.py` pulls NASS yields and stores the query URL and a hash for each raw CSV. We checked values by hand against published figures (for example 2012 = 137 and 2011 = 172 bu/acre).
 - **Caching.** The 30-day outlook and 44-season downloads are cached on disk (`os.tmpdir()`), so a cold import takes about 30 seconds and a warm one a few seconds.
 
@@ -86,7 +91,7 @@ Rules that run through the whole design:
 
 ## 4. Crop Simulation
 
-`simulator-source/src/engine.js` replays one season through each field day by day: a FAO-56 two-layer soil-water balance, FAO-56 Penman-Monteith ET0, growing-degree-day stages, a planting rule, frost, rotation and cover-crop effects, and a yield formula where only the weather-stress part is compressed by a fitted exponent. Three weather exponents are fitted per crop by leave-one-year-out against USDA NASS Iowa yields. Full detail in [`technical-report.md`](technical-report.md), sections 5 to 7.
+`simulator-source/src/engine.js` replays one season through each field day by day: a FAO-56 two-layer soil-water balance, FAO-56 Penman-Monteith ET0, growing-degree-day stages, a planting rule, frost, rotation and cover-crop effects, and a yield formula where only the weather-stress part is compressed by a fitted exponent. Three weather exponents are fitted per crop by leave-one-year-out against USDA NASS Iowa yields. That is the U.S. corn and soybean model. `croplib.js` handles every other crop and country: the FAO-56 balance with each crop's coefficients, the FAO-33 yield response, published temperature limits for which crops to offer, and two published reviews for the effect of the crop before. Full detail in [`technical-report.md`](technical-report.md), sections 5 to 8b.
 
 ## 5. The Ten Helpers
 
@@ -126,23 +131,25 @@ flowchart LR
 - Under every answer, "How This Answer Was Made" lists which helpers ran, so the farmer can see what was code and what was AI.
 - Per-visitor rate limits on every AI route and a shared total of 600 calls per 10 minutes.
 - With no key, the rule chat, the model and all non-AI features work the same.
-- 264 chat cases pass, including the 35 published in `verify/chat_rules.json`.
+- 265 chat cases pass, including the 35 published in `verify/chat_rules.json`.
 
 ## 7. Frontend And Backend
 
-- **Frontend.** `public/` holds the four-tab site (Home, Project Details, Simulation, About Us). The simulator is one self-contained HTML file built from `simulator-source/src/` by `build.py`, so it can also open from a file and works offline on the built-in counties. It has a guided 10-step tutorial with large text, keyboard controls, screen-reader support and an optional voice, a questionnaire, a phone layout and translation into the farmer's language.
+- **Frontend.** `public/` holds the four-tab site (Home, Project Details, Simulation, About Us). The simulator is one self-contained HTML file built from `simulator-source/src/` by `build.py`, so it can also open from a file and works offline on the built-in counties. It has a guided 11-step tutorial with large text, keyboard controls, screen-reader support and an optional voice, a questionnaire, a phone layout, metric units and translation into the farmer's language.
 - **Backend.** `server.js` (about 720 lines) handles static files, every API route, rate limits, body-size caps and Gemini calls. `farmfit.js`, `fieldgeo.js`, `fieldlive.js`, `fieldsat.js`, `fieldfire.js`, `fieldhealth.js`, `chatai.js` and `farmmap.js` hold the data work. No npm dependencies: only Node 18 or newer.
-- **Routes.** 15 API routes listed in the README's API Reference.
+- **Routes.** 16 API routes listed in the README's API Reference.
 
 ## 8. Automated Testing
 
 | Command (in `simulator-source/`) | What it checks | Result in README |
 |---|---|---|
-| `node --test tests/engine.test.js` | The crop model: water balance, stages, planting, frost, rotation, money, insurance, climate scenarios | 38 of 38 pass |
-| `node verify/qa2/chat_test.js dist/simulator.test.html out.md` | 264 chat cases and the "How This Answer Was Made" trace | 264 of 264 |
+| `node --test tests/*.test.js` | Both crop models, the crop library against the FAO-56 table, temperature limits, believable harvests and the crop data route | 105 of 105 pass |
+| `node verify/qa2/chat_test.js dist/simulator.test.html out.md` | 265 chat cases and the "How This Answer Was Made" trace | 265 of 265 |
 | `node verify/qa2/setup_test.js dist/simulator.test.html` | Questionnaire, example farm, saved answers, phone layout | all pass |
 | `node verify/qa2/realmap_test.js` and `livemap_test.js` | The farm map view and the near-real-time warnings map | all pass |
+| `node verify/qa2/world_test.js dist/simulator.test.html` | Farms in France, India, Kenya and Brazil with a faked server | all pass |
 | `python3 tools/validate.py` | Re-runs the leave-one-year-out yield check (about 2 minutes) | writes `data/validation.json` |
+| `python3 tools/validate_global.py` | Re-runs the worldwide check | writes `data/validation_global.json` |
 | `(cd raw && sha256sum -c HASHES.txt)` | Every raw download | matches |
 
 Beyond tests, the live checks are saved as evidence (`docs/evidence/`): the Iowa field health response and the Patiala burn check, each from 16 November 2026.
@@ -176,9 +183,9 @@ NASA GIBS serves fire detections as map images, not point records. `fieldfire.js
 
 A live conditions request touches about ten outside services, and any one can hang. Vercel stops a function after its limit, and a half-finished answer is worse than none. Every source in `fieldlive.js` has a 40-second deadline, the NASA fire and soil checks share a 12-second budget (plus 6 seconds for burn confirmation), and each fetch is cancelled with `AbortSignal.timeout`. A source that is late is listed as "did not answer in time" and the rest of the screen still shows. The commit that added the deadline is `bc5ac07` ("live conditions answer within 40 s so Vercel never times out").
 
-### 10.5 Keeping AI out of the numbers
+### 10.5 Keeping AI in check on the numbers
 
-A chat that can say anything can also say wrong numbers. We split the system so the crop model, not the AI, computes the results. Gemini returns JSON that must fit a schema, chooses only from a fixed list of settings, and the browser clamps or rejects what it returns. The crop model then computes the result. The prompts also carry the real validation numbers, though a prompt cannot guarantee what an AI writes. Under each answer, a trace shows which helpers ran. Checked by 264 chat cases.
+A chat that can say anything can also say wrong numbers. We split the system so the crop model computes the results. Gemini returns JSON that must fit a schema, chooses only from a fixed list of settings, and the browser clamps or rejects what it returns. The crop model then computes the result. The prompts also carry the real validation numbers, though a prompt cannot guarantee what an AI writes. Under each answer, a trace shows which helpers ran. Checked by 265 chat cases.
 
 ### 10.6 Leave-one-year-out validation
 
@@ -193,6 +200,12 @@ An audit suspected NASA POWER's cold fall nights, and a first fix that matched P
 ## 11. What Did Not Work
 
 These come from `VALIDATION.md` (audit rounds) and the git history.
+
+### 11.0 The worldwide check
+
+We expected the crop library to carry some skill everywhere. Scored against GDHY yields at 301 places, it was mostly further from the record than the yield trend (median skill -0.13; 24% of 375 cell and crop pairs above zero). It does carry some signal about which years were bad (median r 0.21). The model sees only water, was run without irrigation, and uses one planting date for all years. We publish the result, show it near the farm in the app, and describe the tool outside the U.S. Corn Belt as a way to compare plans, not to predict a harvest.
+
+The same work showed that our first temperature limits told farmers that crops would not ripen where yield records show them grown for decades. We widened the limits near recorded places and labelled them as our own.
 
 ### 11.1 The original headline was too strong
 
@@ -247,7 +260,7 @@ Two false starts before the single-function rewrite worked (see 10.1).
 
 ## 13. Next Research Questions
 
-1. Does the model show skill in counties other than Story County, and does skill outside drought years improve with a county-specific fit? (See the Multi-County Results section of the technical report.)
+1. Does adding irrigation, heat or a local fit give the crop library skill over the trend in places where it has none today?
 2. If we replace the model's weather response with a regression and keep the process model for management effects, does the combined tool beat both?
 3. How does the ranking of rotations change under projected, downscaled future weather, compared with replaying 1982 to 2025?
 4. Can field trial or long-term experiment data validate the cover-crop and rotation effects that now come from budgets and trials?

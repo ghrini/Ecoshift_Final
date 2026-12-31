@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
   <title>EcoShift | Farmer Version</title>
-  <meta name="description" content="EcoShift helps farmers test next season's crop choice against past NASA weather records.">
+  <meta name="description" content="EcoShift helps farmers anywhere compare next season's crop choices against past NASA weather.">
   <!-- Browser-tab icon: the EcoShift mark, drawn inline so no extra file is needed -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23f4f4f2'/%3E%3Cpath d='M5 8h9M8 12h11M5 16h9' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <!-- Link preview when the site is shared (submission page, chat apps) -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="EcoShift | Crop planning tool">
-  <meta property="og:description" content="Test next season's crop choice against 44 seasons of NASA weather before planting. NASA Space Apps Challenge 2026.">
+  <meta property="og:description" content="Compare next season's crop choices against past NASA weather before planting. NASA Space Apps Challenge 2026.">
   <meta property="og:image" content="https://ecoshift-final-8dsi.vercel.app/images/hero-fields.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,7 +48,7 @@
         <div class="wrap">
           <h1>Test A Crop Plan<br>Before You Plant</h1>
           <div class="hero-foot">
-            <p class="hero-sub">See how each plan might harvest in good and bad years, with profit for Iowa counties. Use your own fields or try the Iowa example.</p>
+            <p class="hero-sub">See how each crop choice would have done in good and bad past years, on weather and soil data for your own spot. Built first for the U.S. Corn Belt. Use your own farm or try the Iowa example.</p>
             <div class="hero-actions">
               <button class="btn btn-pill" type="button" data-start-questionnaire>Start The Questionnaire</button>
               <button class="btn btn-pill hero-example" type="button" data-county="story-ia" data-reset-example>Try The Example Farm</button>
@@ -73,7 +73,7 @@
               <circle cx="120" cy="43" r="7"/>
               <path d="M120 79v54" class="faint"/>
             </svg>
-            <p>Enter your farm location and answer the questions you can. You can also upload your field outlines.</p>
+            <p>Enter your farm location, anywhere in the world, and answer the questions you can. You can also upload your field outlines.</p>
           </article>
           <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 48 24" width="48" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M34 3l10 9-10 9"/></svg></div>
           <article class="fig home-step" role="listitem" data-figure="0.2">
@@ -88,7 +88,7 @@
               <path d="M82 122 158 158M158 122 82 158" class="faint"/>
               <path d="M44 150l76 36 76-36"/><path d="M44 160l76 36 76-36" class="faint"/>
             </svg>
-            <p>EcoShift uses NASA weather, USDA soils and local harvest records.</p>
+            <p>EcoShift looks up NASA weather for your spot, a soil survey or world soil map, and published planting dates, harvests and prices.</p>
             <a class="text-link fig-link" href="#details" data-go-section="nasa-data">See the data sources <span aria-hidden="true">&rarr;</span></a>
           </article>
           <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 48 24" width="48" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M34 3l10 9-10 9"/></svg></div>
@@ -100,7 +100,7 @@
               <path d="M32 160v-52M46 160v-70M60 160v-44M74 160v-82M88 160v-20M102 160v-64M116 160v-90M130 160v-58M144 160v-76M158 160v-30M172 160v-68M186 160v-84M200 160v-50"/>
               <circle cx="88" cy="128" r="6"/><circle cx="158" cy="118" r="6"/>
             </svg>
-            <p>EcoShift tests each plan against 44 seasons of weather, from 1982 to 2025.</p>
+            <p>EcoShift replays each plan through past seasons of weather, from 1982 to 2025.</p>
           </article>
           <div class="flow-arrow" aria-hidden="true"><svg viewBox="0 0 48 24" width="48" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h42M34 3l10 9-10 9"/></svg></div>
           <article class="fig home-step" role="listitem" data-figure="0.4">
@@ -122,7 +122,7 @@
               <path d="M152 158Q120 180 88 158M91.400 165.200 88 158 96 158.600"/>
               <path d="M36 98Q34 52 68 52M61.100 48 68 52 61.100 56"/>
             </svg>
-            <p>Compare harvest for corn, soybeans and oats, with or without a rye cover crop. Profit totals show for Iowa counties only, and not for oats. See which plans held up in the worst years.</p>
+            <p>Compare crops for next season, from a list of 20, or try a rye cover crop on U.S. corn and soybeans. Full profit totals are for Iowa counties. See which plans held up in the worst years.</p>
           </article>
         </div>
       </section>
@@ -135,7 +135,7 @@
           <div class="action-grid">
             <figure class="action-card">
               <a class="action-zoom action-simulation" href="images/action-simulation.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: example farm in a drought (opens in a new tab)">
-                <span class="action-preview"><span class="action-crop"><img src="images/action-simulation.jpg" width="1200" height="558" loading="lazy" decoding="async" alt="The example farm map with four fields labeled by name."></span></span>
+                <span class="action-preview"><span class="action-crop"><img src="images/action-simulation.jpg" width="1200" height="558" loading="lazy" decoding="async" alt="The example farm map with four named fields, and the chat answering the question What if 2012 happens again?"></span></span>
                 <span class="action-full">View full screenshot <span aria-hidden="true">&nearr;</span></span>
               </a>
               <figcaption><strong>Ask A What-If</strong>Ask “What if 2012 happens again?” to see how a drought could change your result.</figcaption>
@@ -149,27 +149,33 @@
             </figure>
             <figure class="action-card">
               <a class="action-zoom action-conditions" href="images/action-conditions.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: recent field conditions (opens in a new tab)">
-                <span class="action-preview"><span class="action-crop"><img src="images/action-conditions.jpg" width="1200" height="714" loading="lazy" decoding="async" alt="Three field outlines with numbered markers showing areas to check."></span></span>
+                <span class="action-preview"><span class="action-crop"><img src="images/action-conditions.jpg" width="1200" height="714" loading="lazy" decoding="async" alt="Three Iowa sample field outlines with weak growth and low spots marked and numbered, and a key naming each layer and its source."></span></span>
                 <span class="action-full">View full screenshot <span aria-hidden="true">&nearr;</span></span>
               </a>
               <figcaption><strong>Recent Field Conditions</strong>See recent weather and soil moisture, and find spots worth checking in person.</figcaption>
             </figure>
             <figure class="action-card">
               <a class="action-zoom action-health" href="images/action-health.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: crop health (opens in a new tab)">
-                <span class="action-preview"><span class="action-crop"><img src="images/action-health.jpg" width="1200" height="738" loading="lazy" decoding="async" alt="A season chart with a green line for crop greenness and a blue line for moisture in the leaves."></span></span>
+                <span class="action-preview"><span class="action-crop"><img src="images/action-health.jpg" width="1200" height="738" loading="lazy" decoding="async" alt="A season chart with a green line for crop greenness and a blue line for moisture in the leaves, beside scores for canopy, nitrogen, moisture and evenness."></span></span>
                 <span class="action-full">View full screenshot <span aria-hidden="true">&nearr;</span></span>
               </a>
               <figcaption><strong>Field Health From Space</strong>The green line shows how green the crop was. The blue line shows moisture in the leaves.</figcaption>
             </figure>
+            <figure class="action-card action-wide">
+              <a class="action-zoom" href="images/action-world.jpg" target="_blank" rel="noopener" aria-label="View full screenshot: a farm near Ludhiana, India (opens in a new tab)">
+                <img src="images/action-world.jpg" width="1200" height="902" loading="lazy" decoding="async" alt="Results for a farm near Ludhiana, India: rice harvest as a percent of normal, a note that only water is modelled, and a line naming NASA POWER, ISRIC SoilGrids, the GGCMI calendar and FAOSTAT.">
+              </a>
+              <figcaption><strong>Farms Outside The U.S.</strong>A farm near Ludhiana, India. The screen names where its weather, soil, planting dates and harvest figure come from, and says that rice has not been checked near there.</figcaption>
+            </figure>
           </div>
-          <p class="art-small">Real screenshots of the example farm in Story County, Iowa, and the Iowa sample fields that come with the simulator, taken in November and December 2026.</p>
+          <p class="art-small">Real screenshots of the example farm in Story County, Iowa, the Iowa sample fields that come with the simulator, and a farm typed in near Ludhiana, taken in December 2026.</p>
         </div>
       </section>
 
       <section class="band" id="nasa-core">
         <div class="wrap">
           <h2 class="kicker">Is It Right For Your Farm?</h2>
-          <p class="statement">EcoShift was built for the U.S. Corn Belt. It is free and needs no account.</p>
+          <p class="statement">It works for farms anywhere, but it was built and tested first for the U.S. Corn Belt. Outside it, use it to compare plans under past weather, not to predict a harvest. It is free and needs no account.</p>
           <a class="text-link" href="#how-well" data-go-section="how-well">See how the estimates were tested <span aria-hidden="true">&rarr;</span></a>
         </div>
       </section>
@@ -223,8 +229,17 @@
         <section class="band" data-detail-part="how" id="how-it-works">
           <div class="wrap">
             <h2 class="kicker">How It Works</h2>
-            <p class="statement">EcoShift replays real weather from 1982 to 2025 to estimate the harvest for each crop plan, and the profit where we have costs (Iowa counties).</p>
-            <p class="body-copy" id="rotation-penalty">For example, EcoShift assumes corn after corn yields about 8.5% less than corn after soybeans, from Iowa State University crop budgets.</p>
+            <p class="statement">EcoShift replays real weather from 1982 to 2025 to estimate how each crop plan would have done. U.S. corn and soybeans use a model fitted on Iowa harvests. Everything else follows the water each crop uses.</p>
+            <p class="body-copy" id="rotation-penalty">The crop grown before matters. For U.S. corn and soybeans, EcoShift assumes corn after corn yields about 8.5% less than corn after soybeans, from Iowa State University crop budgets. For other crops it uses average effects from two worldwide reviews of field trials (Zhao 2022 and Mudare 2025). These are averages, not results for your field.</p>
+            <div class="detail-topic" id="what-works-where">
+              <h3>What Works Where</h3>
+              <dl class="rows">
+                <div><dt>Anywhere</dt><dd>Weather and soil for your spot, 20 crops with harvest shown as a percent of normal, temperature checks on which crops can grow, the 30-day forecast and recent field conditions. Outside the U.S., money is revenue from national farm-gate prices or your own, and profit only when you enter costs.</dd></div>
+                <div><dt>U.S. Only</dt><dd>USDA soil survey, county yields, and the model fitted on Iowa harvests for corn and soybeans. The rough bushel guide from satellite images needs a U.S. county yield.</dd></div>
+                <div><dt>Iowa Counties Only</dt><dd>Dollar totals with Iowa State crop budgets, the crop insurance estimate and the cover crop cost-share. Other U.S. farms see differences between plans.</dd></div>
+              </dl>
+              <p class="body-copy">The 20 crops are maize, spring wheat, winter wheat, rice, sorghum, millet, barley, oats, cereal rye, soybeans, groundnuts, dry beans, dry peas, lentils, chickpeas, potatoes, cassava, cotton, sunflowers and canola. Past harvest records can test only maize, wheat, rice and soybeans.</p>
+            </div>
           </div>
         </section>
 
@@ -232,15 +247,15 @@
           <div class="wrap">
             <h2 class="kicker">Use Your Own Fields</h2>
             <p class="statement">Enter your farm location in the questionnaire. To use exact boundaries, open More, then Import Field in the simulator.</p>
-            <p class="body-copy">Upload a KML or GeoJSON file up to 5 MB. EcoShift uses up to four field outlines to look up soil for each field and one weather record for the farm.</p>
+            <p class="body-copy">Upload a KML or GeoJSON file up to 5 MB. EcoShift uses up to four field outlines to look up soil for each field (USDA in the U.S., a world soil map elsewhere) and one weather record for the farm.</p>
             <div class="detail-topic" id="live">
               <h3>Recent Field Conditions</h3>
               <p>Check recent weather, wet spots and possible burn damage on the field map.</p>
             </div>
             <div class="detail-topic" id="field-health">
               <h3>Field Health</h3>
-              <p>Satellite images can flag weaker or drier patches. Check those spots in person before acting.</p>
-              <p class="body-copy">The satellite estimate uses the county’s usual harvest and your field’s health score, with a range of 15% either way. It is a rough guess that has not been checked against real harvests.</p>
+              <p>Satellite images can flag weaker or drier patches in corn and soybean fields. Check those spots in person before acting.</p>
+              <p class="body-copy">For U.S. corn and soybeans, a bushel guide uses the county’s usual harvest and your field’s health score, with a range of 15% either way. It is a rough guess that has not been checked against real harvests.</p>
             </div>
           </div>
         </section>
@@ -278,12 +293,13 @@
           <div class="wrap">
             <h2 class="kicker">Where The Numbers Come From</h2>
             <dl class="rows">
-              <div><dt>Past Weather</dt><dd>NASA POWER supplied 44 seasons of weather. EcoShift adjusts that weather to your farm’s location.</dd></div>
-              <div><dt>Soil And Harvest</dt><dd>USDA records describe U.S. soils and county harvests. EcoShift uses SoilGrids for soil data outside the U.S.</dd></div>
-              <div><dt>Prices And Costs</dt><dd>Estimates use USDA crop prices and Iowa State University crop budgets. You can raise or lower crop and nitrogen prices by a percent. Oats and rye cost figures are rough guesses.</dd></div>
+              <div><dt>Past Weather</dt><dd>NASA POWER daily weather from 1981 to 2025 for the grid square (about 50 km) at your farm. A U.S. farm in one of the 14 example counties starts from that county’s weather, shifted toward your spot.</dd></div>
+              <div><dt>Soil And Harvest</dt><dd>In the U.S.: the USDA soil survey and USDA county yields. Elsewhere: the ISRIC SoilGrids world soil map, and a normal harvest from the GDHY gridded record (maize, wheat, rice, soybeans), from FAOSTAT national averages, or your own figure.</dd></div>
+              <div><dt>Planting Dates And Crop Needs</dt><dd>Planting calendars from GGCMI Phase 3, where it has one for the crop. Crop water use from FAO papers 56 and 33. Temperature needs from the FAO AquaCrop manual, an FAO and IIASA study of crop zones and an FAO frost guide. Near places where the records show maize, wheat, rice or soybeans growing, we use wider limits of our own.</dd></div>
+              <div><dt>Prices And Costs</dt><dd>U.S. corn and soybeans use USDA crop prices and Iowa State University crop budgets. Other crops and countries use FAOSTAT national farm-gate prices for a past year, or your own; costs are yours to enter. Oats and rye figures in the U.S. model are rough guesses.</dd></div>
               <div id="live-sources"><dt>Current Conditions And Forecast</dt><dd>Last summer’s satellite image points out weak crops. A 2021 land map, elevation and weather models point out likely wet spots. NASA and Copernicus satellite data flag possible fires and burned ground. None of these satellites shows water standing today. The forecast comes from Open-Meteo.</dd></div>
             </dl>
-            <p class="body-copy">The crop model was tested in the U.S. Corn Belt. You can look up fields outside it, but treat the harvest numbers there as rough. Outside the U.S., and for crops other than corn and soybeans, the simulator follows only the water each crop uses (FAO crop tables, on your own weather and soil). Those figures are not fitted to harvests.</p>
+            <p class="body-copy">Outside the U.S., and for crops other than corn and soybeans, the simulator follows only the water each crop uses, on your own weather and soil. Those figures are not fitted to harvests. Use them to compare plans under past weather, not to predict a harvest.</p>
             <a class="text-link" href="#about" data-go="about">See all data credits <span aria-hidden="true">&rarr;</span></a>
           </div>
         </section>
@@ -291,8 +307,9 @@
         <section class="band" data-detail-part="testing" id="how-well">
           <div class="wrap">
             <h2 class="kicker">What We Tested</h2>
-            <p class="statement">We checked the model against 44 years of USDA Iowa harvests and harvest records from 14 Corn Belt counties.</p>
-            <p class="body-copy">It picked up the big Iowa droughts of 1988 and 2012 and missed the 1993 flood. In ordinary years it does no better than following the usual harvest trend. For one year, its estimate is usually off by about 10 points of a normal crop, and sometimes by much more (34 points in 1992).</p>
+            <p class="statement">We checked the U.S. model against 44 years of USDA Iowa harvests and records from 14 Corn Belt counties, and the model used everywhere else against a worldwide yield record. The worldwide result is weak.</p>
+            <p class="body-copy">The U.S. model picked up the big Iowa droughts of 1988 and 2012 and missed the 1993 flood. In ordinary years it does no better than following the usual harvest trend. For one year, its estimate is usually off by about 10 points of a normal crop, and sometimes by much more (34 points in 1992).</p>
+            <p class="body-copy">The worldwide check covered maize, wheat, rainfed rice and soybeans at 301 places. In most of them the model was further from the record than following the usual yield trend: the middle skill score was −0.13, and only 90 of 375 crop and place pairs (24%) scored above zero.</p>
             <details class="read-more">
               <summary>See The Test Charts</summary>
               <div class="read-more-body">
@@ -307,6 +324,10 @@
                 <figure class="valid-fig" id="satellite-check">
                   <img src="images/satellite-check.svg" width="960" height="360" loading="lazy" alt="Chart comparing NASA satellite greenness, EcoShift estimates and recorded Story County corn harvests. All three dip in 2012.">
                   <figcaption>In Story County, Iowa, NASA’s satellite record, the harvest records and EcoShift’s estimates all show the 2012 drought. In other years, the model and the satellite agree only weakly.</figcaption>
+                </figure>
+                <figure class="valid-fig" id="worldwide-check">
+                  <img src="images/validation-global.svg" width="960" height="726" loading="lazy" alt="Chart of the worldwide check by region and crop. Most bars show the model doing worse than following the usual yield trend; a few regions are slightly better.">
+                  <figcaption>Worldwide check against the GDHY yield record, 1981 to 2016. Median skill is −0.13: 90 of 375 crop and place pairs are above zero, 17 clearly above and 141 clearly below. The record is itself an estimate, and the model was run without irrigation. U.S. farms use a different model for corn and soybeans, checked above.</figcaption>
                 </figure>
                 <a class="text-link" href="https://github.com/ghrini/Ecoshift_Final/blob/main/simulator-source/VALIDATION.md" target="_blank" rel="noopener noreferrer">See the full test results <span aria-hidden="true">&rarr;</span></a>
               </div>
@@ -333,7 +354,7 @@
         <section class="band" data-detail-part="testing" id="read-results">
           <div class="wrap">
             <h2 class="kicker">How To Use The Results</h2>
-            <p class="statement">Compare how each plan holds up in typical and bad years. If two plans are close, EcoShift can’t tell which is better.</p>
+            <p class="statement">Compare how each plan holds up in typical and bad years. If two plans are close, EcoShift can’t tell which is better. Outside the U.S. Corn Belt, do not read a harvest figure as a prediction.</p>
             <dl class="rows">
               <div><dt>Past Seasons And What-Ifs</dt><dd>Past seasons use actual weather. A what-if changes one thing, like less rain, and shows the result.</dd></div>
               <div><dt>Recent Conditions And Forecasts</dt><dd>Map warnings mix recent weather and satellite readings with older maps, such as a 2021 land map, last summer’s image and soil maps. The forecast covers 16 days, with a rougher outlook through day 30.</dd></div>
@@ -343,10 +364,14 @@
               <summary>What EcoShift Can’t Do Yet</summary>
               <div class="read-more-body">
                 <ul class="body-copy">
-                  <li>In ordinary years it does no better than the usual harvest trend. Most of its skill comes from big droughts.</li>
+                  <li>U.S. corn and soybeans: in ordinary years it does no better than the usual harvest trend. It was fitted on Iowa, and in the 13 other example counties it is only slightly better than the trend.</li>
+                  <li>Other crops and countries: only water changes the harvest figure. Heat, frost, waterlogging and soil nutrients do not, and the worldwide check found it mostly worse than the trend.</li>
+                  <li>It does not model a winter crop’s need for a cold spell, so winter wheat can be listed where it would not form grain.</li>
+                  <li>Only maize, wheat, rice and soybeans could be checked against past harvests. The other crops are not checked at all.</li>
                   <li>It has no flood, hail, pest, disease or tile drainage effects, which is why it missed the 1993 flood.</li>
-                  <li>Crop prices stay the same in every year, so drought losses may look bigger than they were.</li>
-                  <li>It was fitted on Iowa harvests. In the 13 other counties it is only slightly better than the trend.</li>
+                  <li>Prices stay the same in every replayed year, so drought losses may look bigger than they were.</li>
+                  <li>Outside Iowa there are no built-in costs, insurance or cost-share figures.</li>
+                  <li>It compares next season’s choice. It does not plan a rotation several years ahead.</li>
                   <li>It has not been tested with farmers yet.</li>
                 </ul>
                 <p class="body-copy">What did not work, what we changed, what we learned and the questions we want to answer next are in our <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/docs/portfolio.md" target="_blank" rel="noopener noreferrer">project notes</a> and <a href="https://github.com/ghrini/Ecoshift_Final/blob/main/docs/technical-report.md" target="_blank" rel="noopener noreferrer">technical report</a>. Our <a href="https://github.com/ghrini/Ecoshift_Final/tree/main/docs/farmer-testing" target="_blank" rel="noopener noreferrer">farmer testing plan</a> shows how we will test it with farmers.</p>
@@ -363,9 +388,9 @@
               <summary>What Leaves Your Browser</summary>
               <div class="read-more-body">
                 <ul class="body-copy">
-                  <li><strong>Address or location:</strong> what you type, or your coordinates if you use your precise location, goes to Photon (OpenStreetMap). Street addresses also go to the US Census geocoder. EcoShift’s server uses your location to look up public weather, soil, county, forecast and aerial picture data.</li>
+                  <li><strong>Address or location:</strong> what you type, or your coordinates if you use your precise location, goes to Photon (OpenStreetMap). Street addresses also go to the US Census geocoder. EcoShift’s server uses your location to look up public weather, soil, county, crop calendar, harvest, price, forecast and aerial picture data, and may ask Photon which country the spot is in.</li>
                   <li><strong>Land answers:</strong> drainage, tile, slope, soil test answer, limits and practices go to the server for farm fitting. When AI is on, Google Gemini also gets them.</li>
-                  <li><strong>Field outlines:</strong> imported outlines go to the server, which looks up their weather, elevation, soil, yields, fire and satellite data. Without an import, Field Conditions sends stand-in squares for your fields.</li>
+                  <li><strong>Field outlines:</strong> imported outlines go to the server, which looks up their weather, elevation, soil, county yields, fire, land cover and satellite data. Without an import, Field Conditions sends stand-in squares for your fields.</li>
                   <li><strong>Soil tests:</strong> values you type are saved in your browser and sent to the server with the field health check, along with last crop, planting date and irrigation.</li>
                   <li><strong>Photos:</strong> a photo you add to the farm map goes to the server, or to a map server it passes it to. Where maps can be drawn, it is kept as a temporary file.</li>
                   <li><strong>Chat:</strong> if the built-in rules cannot answer, your question, recent messages, farm name, location, field details, settings and results go to the server and Google Gemini.</li>
@@ -411,19 +436,27 @@
       <section class="band" id="credits">
         <div class="wrap">
           <h2 class="kicker">Data Credits</h2>
-          <p class="body-copy">EcoShift uses public weather, soil, harvest and satellite data.</p>
+          <p class="body-copy">EcoShift uses public weather, soil, crop, harvest, price and satellite data, and published research.</p>
           <details class="read-more">
             <summary id="about-credits-read">See All Sources And Credits</summary>
             <div class="read-more-body">
               <ul class="credits">
                 <li><strong>NASA POWER</strong> (Prediction Of Worldwide Energy Resources), NASA Langley Research Center, daily API v2.10.3, AG community: daily weather built from the NASA GMAO MERRA-2 reanalysis, with NASA SRB and CERES SYN1deg sunlight (none before 1984). <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer">power.larc.nasa.gov</a></li>
                 <li><strong>NASA GIBS</strong> (Global Imagery Browse Services), NASA EOSDIS: MODIS Terra 16-day NDVI, layer MODIS_Terra_L3_NDVI_16Day, for the satellite check, and VIIRS (Suomi NPP, NOAA-20) and MODIS (Terra, Aqua) thermal anomaly layers for active fire. <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api" target="_blank" rel="noopener noreferrer">earthdata.nasa.gov</a></li>
-                <li><strong>USDA NRCS Soil Data Access</strong>: soils.</li>
-                <li><strong>USDA NASS Quick Stats</strong>: harvest yields.</li>
+                <li><strong>USDA NRCS Soil Data Access</strong>: U.S. soils.</li>
+                <li><strong>USDA NASS Quick Stats</strong>: U.S. state and county yields.</li>
+                <li><strong>Iowa State University Extension</strong> crop budgets, <strong>USDA WASDE</strong> prices, <strong>USDA RMA</strong> price volatility (via farmdoc daily) and the <strong>Iowa Department of Agriculture</strong> cover crop cost-share.</li>
+                <li><strong>GGCMI Phase 3 crop calendar</strong> (Jägermeyr et al. 2021, <a href="https://doi.org/10.5281/zenodo.5062513" target="_blank" rel="noopener noreferrer">doi.org/10.5281/zenodo.5062513</a>, CC BY 4.0): planting and harvest dates.</li>
+                <li><strong>GDHY gridded yields</strong> (Iizumi and Sakai, <a href="https://doi.org/10.1594/PANGAEA.909132" target="_blank" rel="noopener noreferrer">doi.org/10.1594/PANGAEA.909132</a>, CC BY 4.0): past harvests of maize, wheat, rice and soybeans.</li>
+                <li><strong>FAOSTAT</strong>, Food and Agriculture Organization of the United Nations (<a href="https://www.fao.org/faostat/" target="_blank" rel="noopener noreferrer">fao.org/faostat</a>, CC BY 4.0): national yields, harvested area and farm-gate prices.</li>
+                <li><strong>FAO Irrigation and Drainage Papers 56 and 33</strong>: crop water use and how harvest falls with less water (<a href="https://www.fao.org/4/x0490e/x0490e0b.htm" target="_blank" rel="noopener noreferrer">FAO-56 tables</a>).</li>
+                <li><strong>FAO AquaCrop Reference Manual</strong> (version 7.3), the <strong>FAO and IIASA agro-ecological zones</strong> study of Kenya and <strong>FAO frost protection</strong> guide (Snyder and de Melo-Abreu 2005): temperature needs of crops.</li>
+                <li><strong>Zhao et al. 2022</strong>, Nature Communications 13:4926 (<a href="https://doi.org/10.1038/s41467-022-32464-0" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>), and <strong>Mudare et al. 2025</strong>, Nature Communications 16:9552 (<a href="https://doi.org/10.1038/s41467-025-64567-9" target="_blank" rel="noopener noreferrer">CC BY-NC-ND 4.0</a>): effects of the crop grown before.</li>
+                <li><strong>NOAA GHCN-Daily</strong> weather stations near Ames, Iowa: the frost check.</li>
                 <li><strong>USDA NAIP</strong> aerial photos via the <strong>USGS National Map</strong> (public domain).</li>
                 <li><strong>Sentinel-2 cloudless</strong> by EOX IT Services (<a href="https://s2maps.eu" target="_blank" rel="noopener noreferrer">s2maps.eu</a>, CC BY-NC-SA 4.0): contains modified Copernicus Sentinel data.</li>
-                <li><strong>Open-Meteo</strong> (<a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">open-meteo.com</a>, CC BY 4.0): 30-day outlook.</li>
-                <li><strong>ISRIC SoilGrids</strong> (CC BY 4.0): soils outside the United States, and soil fertility for near-real-time conditions.</li>
+                <li><strong>Open-Meteo</strong> (<a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">open-meteo.com</a>, CC BY 4.0): 30-day outlook and recent weather.</li>
+                <li><strong>ISRIC SoilGrids</strong> (CC BY 4.0): soils outside the United States, and soil fertility in recent field conditions.</li>
                 <li><strong>Copernicus Sentinel-2</strong> Level-2A images (ESA, contains modified Copernicus Sentinel data 2025-2026), read through the Element 84 Earth Search catalog on AWS: field health, burned ground and weak zones.</li>
                 <li><strong>Copernicus DEM GLO-30</strong> (ESA and Airbus, 30 m): field slope and low spots.</li>
                 <li><strong>ESA WorldCover 2021</strong> (10 m, CC BY 4.0): ponds, streams and wetlands.</li>

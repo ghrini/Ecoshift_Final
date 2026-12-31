@@ -2994,7 +2994,7 @@ window.FS = window.FS || {};
   // ratio = min(model's own Y(shift) / Y(0), 1 - rate x shift), so replays at shift 0 and the validation are unchanged. Cooling: the model only.
   var WARM_LOSS = { corn: 0.074, soybean: 0.031 };
   // Risk numbers only: widen each season's yield deviation from the plan's median by k = sd(observed) / sd(predicted) of the leave-one-year-out
-  // check in data/validation.json (about 1.7 corn, 2.2 soybean), because the model's season-to-season spread is much narrower than Iowa's.
+  // check in data/validation.json (about 1.6 corn, 2.2 soybean), because the model's season-to-season spread is much narrower than Iowa's.
   // CALIBRATION. Displayed yields and the average difference between plans are not widened. RISK_FLOOR keeps a widened season above 30% of the median.
   var RISK_K_DEFAULT = 1.5, RISK_FLOOR = 0.3;
   // "Too close to call" tests (a recommendation is close when its sign flips under any of these; all DESIGN ranges except where noted):
@@ -3784,13 +3784,13 @@ window.FS = window.FS || {};
   }
   function cropNotes(id) {
     var C = FS.lib.CROPS[id], t = [];
-    if (C.ky == null) t.push('FAO publishes no water-response factor for ' + C.name + ', so harvest is taken to fall in step with water use (our assumption)');
+    if (C.ky == null) t.push('FAO-56 Table 24 gives no water-response factor for ' + C.name + ', so harvest is taken to fall in step with water use (our assumption)');
     if (C.borrow) t.push(C.borrow + ' (our assumption)');
     return t.join('. ');
   }
   function checkWords(farm, f, id) {
     var L = FS.lib, d = L.data && L.data.crops && L.data.crops[id];
-    if (!L.CROPS[id].gdhy || !d || !d.gdhy) return 'There is no yearly yield record for ' + L.name(id) + ' here, so the model cannot be checked for it.';
+    if (!L.CROPS[id].gdhy || !d || !d.gdhy) return 'There is no yearly yield record for ' + L.name(id) + ' in your own 0.5 degree square, so the model cannot be checked against it for this field.';
     var us = usualShift(), r = irrigatedUnder(us) ? null : L.checkAgainstRecord(libSeries(us), id, calOf(id, us, true), soilOf(f, farm));
     if (!r) return 'A yearly yield record (GDHY) exists for ' + L.name(id) + ' here, but the model has not been checked against it for this field.';
     return 'Checked here against the GDHY yield record for ' + L.name(id) + ' (' + r.n + ' seasons): ' + (r.r >= 0.4 ? 'the model\'s good and bad years mostly move with the recorded ones' : r.r >= 0.2 ? 'the model\'s good and bad years match the recorded ones only weakly' : 'the model\'s good and bad years do not match the recorded ones, so treat differences between seasons with caution') + ' (correlation ' + r.r.toFixed(2) + ').';
@@ -6917,7 +6917,7 @@ window.FS = window.FS || {};
   function mon(m) { return FS.calendar.name(m); }
   // 'full' (water whenever the crop needs it) exists only on farms where every field is modelled by the crop library
   function allLib() { try { return !!(FS.engine && FS.engine.site && FS.engine.site().allLib); } catch (e) { return false; } }
-  function irrigOptions() { return (allLib() ? [['none', 'None'], ['full', 'Whenever the crop needs it']] : [['none', 'None']]).concat([['july', 'In ' + mon(7)], ['july-aug', mon(7) + ' and ' + mon(8)], ['jun-aug', mon(6) + ' to ' + mon(8)]]); }
+  function irrigOptions() { return (allLib() ? [['none', 'None'], ['full', 'Whenever the crop needs it']] : [['none', 'None']]).concat([['july', '1 inch a week in ' + mon(7)], ['july-aug', '1 inch a week, ' + mon(7) + ' and ' + mon(8)], ['jun-aug', '1 inch a week, ' + mon(6) + ' to ' + mon(8)]]); }
   function irrigHtml() { return irrigOptions().map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join(''); }
   FS.irrigationPhrase = function (v) { return v === 'full' ? 'whenever the crop needs it' : v === 'july' ? 'an inch a week in ' + mon(7) : v === 'july-aug' ? 'an inch a week in ' + mon(7) + ' and ' + mon(8) : v === 'jun-aug' ? 'an inch a week from ' + mon(6) + ' to ' + mon(8) : ''; };   // '' for none
   FS.irrigationWords = function (v) { var p = FS.irrigationPhrase(v); return p ? 'irrigating ' + p : ''; };
@@ -7062,7 +7062,7 @@ window.FS = window.FS || {};
         '<div id="fs-acres-slot"></div>' +
         '<div id="fs-own-slot"></div>' +
         slider('fs-crops-plant', 'Planting date, all fields', 'crops.plantShiftDays', -21, 21, 7, 'plant') +
-        '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation, 1 inch a week</label></div>' +
+        '<div class="fs-row" id="fs-irrig-row" data-path="crops.irrigation" hidden><div class="fs-row-head"><label for="fs-crops-irrigation">Irrigation</label></div>' +
         '<select id="fs-crops-irrigation" class="fs-select">' + irrigHtml() + '</select></div>') + '</div>';
 
     root.other.innerHTML = head('Prices &amp; Costs', 'fs-reset-other') + '<div class="fs-panel-body">' +
@@ -8125,6 +8125,15 @@ window.FS = window.FS || {};
     var why = lo.x.note ? ' (' + String(lo.x.note).replace(/^./, function (c) { return c.toLowerCase(); }).replace(/\.$/, '') + ')' : '';
     return { reply: 'In ' + sc.phrase + ', ' + lo.f.name + ' is the most at risk: about ' + Math.round(lo.x.yieldPctOfNormal) + '% of a normal crop' + why + ', against ' + Math.round(list[1].x.yieldPctOfNormal) + '% on ' + list[1].f.name + ' and ' + Math.round(hi.x.yieldPctOfNormal) + '% on ' + hi.f.name + '. I changed nothing.', actions: [] };
   }
+  // for crops modelled from water use: what was checked near this farm (checked.js), in the same words as Results
+  function checkedNear() {
+    var K = FS.checked, site = FS.engine.site ? FS.engine.site() : null;
+    var libs = D.farm.fields.filter(function (f) { return f.lib && !f.otherCrop; });
+    if (!K || !site || !libs.length) return '';
+    var controls = FS.store.get().controls;
+    var crops = libs.map(function (f) { return { id: FS.lib.cropsOf(controls.crops.plans[f.id])[0], lib: true }; });
+    return ' ' + K.lines(site, crops).concat(K.limits(site, libs)).join(' ');
+  }
   function dataSourceReply() {
     var E = D.economics || {}, src = D.sources || {};
     function lab(k) { return src[k] ? src[k].label : null; }
@@ -8149,7 +8158,7 @@ window.FS = window.FS || {};
     if (/\b(?:guarantee|guaranteed|promise|for certain|for sure|sure thing|risk free)\b/.test(t)) return { reply: 'No. It replays past weather on your soils; it cannot promise a price or a season.' + off, actions: [] };
     if (/\b(?:reliable|reliability|accurate|accuracy|trust|trustworthy|confident|confidence|how good|how right|how sure|believe)\b/.test(t)) {
       if (!sm || !sm.validation) return needRun;
-      return { reply: sm.validation.text + (ep ? ' So a single season can be off by about ' + ep + ' points of a normal crop.' : ''), actions: [] };
+      return { reply: sm.validation.text + (ep ? ' So a single season can be off by about ' + ep + ' points of a normal crop.' : '') + checkedNear(), actions: [] };
     }
     if (/\b(?:data|source|sources|come from|comes from|where.*from)\b/.test(t)) return { reply: dataSourceReply(), actions: [] };
     if (/\bwhy\b|\bexplain\b|\bhow come\b|\bhow risky\b/.test(t)) {
@@ -8233,7 +8242,7 @@ window.FS = window.FS || {};
         waterCut = true; var sev = /\b(?:much|a lot|severe\w*|drastic\w*|half|big)\b/i.test(wm[0]);
         raw = raw.replace(WC, sev ? 'severe dry July and severe dry August' : 'dry July and dry August');
         t = raw.toLowerCase().replace(/[−–]/g, '-').replace(/['’]/g, ''); tk = tokenize(raw); n = tk.length;
-        notes.push('Irrigation amounts and water allocations are not modeled yet (irrigation here is one inch a week in set months). I used a ' + (sev ? 'severe ' : '') + 'dry July and August as the closest stand-in for having less water.');
+        notes.push('Irrigation amounts and water allocations are not modeled yet (irrigation here is one inch a week in set months, or, for crops modelled from water use, whenever the crop needs it). I used a ' + (sev ? 'severe ' : '') + 'dry July and August as the closest stand-in for having less water.');
       }
     }
 
@@ -9481,7 +9490,7 @@ window.FS = window.FS || {};
     { id: 'welcome', title: "Let's Get To Know Your Farm", noSkip: true, next: 'Start',
       hint: function () { return STEPS.filter(function (q) { return !q.noSkip; }).length + ' quick questions. Most are optional. Then the simulator replays ' + years() + ' real seasons of NASA weather on your farm.'; },
       render: function () { return (FS.i18n && /^https?:$/.test(location.protocol) ? '<div class="fs-q-langrow">' + FS.i18n.selectHTML('fs-q-lang') + '<span class="fs-q-langhint" translate="no">Choose your language · Elige tu idioma · Escolha seu idioma · Choisissez votre langue</span></div>' : '') + '<p class="fs-q-plain">EcoShift saves your answers in this browser. Online farm fitting, chat and translation can also send information to our server and other services. See what is shared below.</p>' +
-        '<details class="fs-q-priv"><summary>How We Use Your Answers</summary><p class="fs-q-plain"><strong>Location and farm fitting.</strong> Address searches use Photon (OpenStreetMap) and may also use the US Census geocoder. When you set a farm location, EcoShift sends the location and selected county to its server along with answers about drainage, tile, slope, soil tests, limits and practices. The server uses location to look up data from services such as NASA POWER, USDA, ISRIC SoilGrids, the FCC and Open-Meteo. When AI is available, Google Gemini receives the farm label and county, soil and yield information, and those land answers.</p><p class="fs-q-plain"><strong>Chat, outlook and translation.</strong> If the built-in chat rules cannot answer, EcoShift can send your question, recent messages, farm name and location, field details, settings, results and notes based on your answers to its server and, when AI is available, to Gemini. The AI forecast note uses forecast warnings and harvest estimates. With translation on, displayed text, which can include farm details and chat, and questions sent for translation go to the server and Gemini.</p><p class="fs-q-plain"><strong>Your fields and tests.</strong> If you import field outlines, they are sent to the server, which uses them to look up weather, soil, elevation and satellite images; Field Conditions also sends the outlines, or squares beside your location, each time it checks them. A soil test you enter is kept in this browser and sent with the field health request. The server may save a file of each field\'s satellite readings. A farm map photo you upload is sent to the server.</p></details>'; } },
+        '<details class="fs-q-priv"><summary>How We Use Your Answers</summary><p class="fs-q-plain"><strong>Location and farm fitting.</strong> Address searches use Photon (OpenStreetMap) and may also use the US Census geocoder. When you set a farm location, EcoShift sends the location and selected county to its server along with answers about drainage, tile, slope, soil tests, limits and practices. The server uses location to look up data from services such as NASA POWER, USDA, ISRIC SoilGrids, the FCC and Open-Meteo, and looks up crop calendars, past yields and prices for that spot. When AI is available, Google Gemini receives the farm label and county, soil and yield information, and those land answers.</p><p class="fs-q-plain"><strong>Chat, outlook and translation.</strong> If the built-in chat rules cannot answer, EcoShift can send your question, recent messages, farm name and location, field details, settings, results and notes based on your answers to its server and, when AI is available, to Gemini. The AI forecast note uses forecast warnings and harvest estimates. With translation on, displayed text, which can include farm details and chat, and questions sent for translation go to the server and Gemini.</p><p class="fs-q-plain"><strong>Your fields and tests.</strong> If you import field outlines, they are sent to the server, which uses them to look up weather, soil, elevation and satellite images; Field Conditions also sends the outlines, or squares beside your location, each time it checks them. A soil test you enter is kept in this browser and sent with the field health request. The server may save a file of each field\'s satellite readings. A farm map photo you upload is sent to the server.</p></details>'; } },
     { id: 'name', short: 'Name', title: 'What Should We Call You?', hint: 'Optional. Just used to say hello in the chat.',
       render: function (a) { return '<label class="fs-q-label" for="fs-q-name">Name or farm name</label><input type="text" id="fs-q-name" class="fs-q-text" maxlength="40" autocomplete="name" value="' + esc(a.name) + '">'; },
       collect: function (a, r) { a.name = text(val(r, 'fs-q-name'), 40); } },
@@ -10982,7 +10991,7 @@ window.FS = window.FS || {};
 <script>
 /* Field outlines from a GeoJSON file: the farm's own fields instead of the example layout.
    Takes a FeatureCollection, Feature or bare geometry of Polygons or MultiPolygons in longitude/latitude (WGS84, the GeoJSON standard),
-   as exported by geojson.io, QGIS, John Deere Operations Center or Climate FieldView. Up to four fields: the largest four if there are more.
+   for example from geojson.io, Google Earth or QGIS. Up to four fields: the largest four if there are more.
    A field's name comes from its "name" property (or Name, field_name, FIELD_NAME, title, label); its last crop from "crop" or "lastCrop" if given.
    The server (/api/fieldconditions, fieldgeo.js) then measures the conditions on those exact fields: 44 seasons of daily Copernicus
    NASA POWER weather at the farm (Copernicus ERA5 only if NASA POWER does not answer), slope and height from the Copernicus GLO-30 elevation model inside each outline, the USDA soil
@@ -11322,7 +11331,7 @@ window.FS = window.FS || {};
       '<div class="fs-imp-info">' +
         '<details class="fs-imp-more"><summary>Which Files Work?</summary>' +
           '<p id="fs-imp-types"><b>Files that work:</b> ' + TYPES_WORDS + '. Other files (shapefiles, KMZ, CSV, images) are not accepted.</p>' +
-          '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), as exported by geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView.</li>' +
+          '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), for example saved from geojson.io, Google Earth or QGIS, or exported by farm software as GeoJSON or KML.</li>' +
           '<li>Up to 4 fields (the largest 4 if there are more), each 0.25 to 5000 acres; 5 MB at most.</li>' +
           '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn, soybeans, wheat, rice and the other crops in the list under Your Farm are modelled; a crop not in that list stays on the map as not modelled yet.</li>' +
           '<li>Download the samples to see the format: <a href="sample-fields.geojson" download>Iowa</a>, <a href="california-fields.geojson" download>California</a>.</li></ul>' +

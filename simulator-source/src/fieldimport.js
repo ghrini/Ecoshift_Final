@@ -1,6 +1,6 @@
 /* Field outlines from a GeoJSON file: the farm's own fields instead of the example layout.
    Takes a FeatureCollection, Feature or bare geometry of Polygons or MultiPolygons in longitude/latitude (WGS84, the GeoJSON standard),
-   as exported by geojson.io, QGIS, John Deere Operations Center or Climate FieldView. Up to four fields: the largest four if there are more.
+   for example from geojson.io, Google Earth or QGIS. Up to four fields: the largest four if there are more.
    A field's name comes from its "name" property (or Name, field_name, FIELD_NAME, title, label); its last crop from "crop" or "lastCrop" if given.
    The server (/api/fieldconditions, fieldgeo.js) then measures the conditions on those exact fields: 44 seasons of daily Copernicus
    NASA POWER weather at the farm (Copernicus ERA5 only if NASA POWER does not answer), slope and height from the Copernicus GLO-30 elevation model inside each outline, the USDA soil
@@ -340,7 +340,7 @@
       '<div class="fs-imp-info">' +
         '<details class="fs-imp-more"><summary>Which Files Work?</summary>' +
           '<p id="fs-imp-types"><b>Files that work:</b> ' + TYPES_WORDS + '. Other files (shapefiles, KMZ, CSV, images) are not accepted.</p>' +
-          '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), as exported by geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView.</li>' +
+          '<ul><li>Field outlines (polygons) in longitude and latitude (WGS84), for example saved from geojson.io, Google Earth or QGIS, or exported by farm software as GeoJSON or KML.</li>' +
           '<li>Up to 4 fields (the largest 4 if there are more), each 0.25 to 5000 acres; 5 MB at most.</li>' +
           '<li>Optional: a <code>name</code> for each field and a <code>crop</code>. Corn, soybeans, wheat, rice and the other crops in the list under Your Farm are modelled; a crop not in that list stays on the map as not modelled yet.</li>' +
           '<li>Download the samples to see the format: <a href="sample-fields.geojson" download>Iowa</a>, <a href="california-fields.geojson" download>California</a>.</li></ul>' +

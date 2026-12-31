@@ -541,6 +541,11 @@ body.on-sim .site-header :is(.brand, .tab) { min-height: 48px; }
 .nasa-list li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; color: var(--muted); line-height: 1.5; }
 .nasa-list strong { display: block; color: var(--text); font-weight: 600; margin-bottom: 2px; }
 @media (max-width: 900px) { .action-grid, .nasa-list { grid-template-columns: 1fr; } }
+/* The farm outside the U.S.: one wide card, picture beside its words. */
+.action-card.action-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.action-wide .action-zoom { flex: 0 1 560px; }
+.action-wide figcaption { flex: 1 1 0; }
+@media (max-width: 900px) { .action-card.action-wide { flex-direction: column; align-items: stretch; } .action-wide .action-zoom { flex: none; } }
 
 /* Judges' fixes: screenshots open full size; the page map on Project Details stays in view */
 .action-zoom { display: block; position: relative; cursor: zoom-in; }
@@ -641,10 +646,10 @@ body:not(.on-sim) .site-header :is(.brand, .tab, .header-cta) { min-height: 48px
   width: calc(1200 / var(--crop-width) * 100%);
   transform: translate(calc(-1 * var(--crop-x) / 1200 * 100%), calc(-1 * var(--crop-y) / var(--image-height) * 100%));
 }
-#tab-home .action-simulation { --image-height: 558; --crop-x: 271; --crop-y: 146; --crop-width: 385; --crop-height: 231; }
-#tab-home .action-import { --image-height: 434; --crop-x: 31; --crop-y: 130; --crop-width: 465; --crop-height: 279; }
-#tab-home .action-conditions { --image-height: 714; --crop-x: 28; --crop-y: 425; --crop-width: 440; --crop-height: 264; }
-#tab-home .action-health { --image-height: 738; --crop-x: 20; --crop-y: 0; --crop-width: 386; --crop-height: 103; }
+#tab-home .action-simulation { --image-height: 558; --crop-x: 745; --crop-y: 222; --crop-width: 378; --crop-height: 227; }
+#tab-home .action-import { --image-height: 1113; --crop-x: 0; --crop-y: 20; --crop-width: 1190; --crop-height: 714; }
+#tab-home .action-conditions { --image-height: 714; --crop-x: 20; --crop-y: 20; --crop-width: 1150; --crop-height: 690; }
+#tab-home .action-health { --image-height: 738; --crop-x: 55; --crop-y: 5; --crop-width: 600; --crop-height: 225; }
 #tab-home .action-health .action-crop { width: 90%; }
 #tab-home .action-full {
   display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 8px 22px;

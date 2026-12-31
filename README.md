@@ -4,9 +4,11 @@
 
 <h1 align="center">EcoShift</h1>
 
-<p align="center"><img src="public/images/action-simulation.jpg" width="900" alt="The EcoShift simulator: the farm map painted by crop and stage, the season timeline, the per-field verdicts and the chat answering a what-if about the 2012 drought."></p>
+<p align="center"><img src="public/images/action-simulation.jpg" width="900" alt="The EcoShift simulator: the example farm map and the chat answering a what-if about the 2012 drought."></p>
 
-**Test next season's crop choice before you plant it.** EcoShift grows each crop plan for next season through 44 real seasons (1982 to 2025) of NASA POWER daily weather with a FAO-56 soil-water crop model, then ranks the plans by harvest, risk and, where costs are known (Iowa), profit. Imported field outlines are also checked with Sentinel-2 field health at 10 m and NASA fire detections from orbit, NASA POWER modelled soil wetness, terrain, a 2021 pond map and recent weather.
+**Test next season's crop choice before you plant it, anywhere in the world.** EcoShift replays each choice through past seasons of NASA POWER daily weather (1982 to 2025) on the soil at your spot. U.S. corn and soybeans use a model fitted on Iowa harvests; every other crop and country uses a FAO water-balance model of 20 crops.
+
+**Use it to compare plans under past weather, not to predict a harvest.** The U.S. model was built and tested for the Corn Belt. Elsewhere, a [worldwide check](#worldwide-check) found the harvest swings mostly worse than simply following the usual yield trend.
 
 Built for the 2026 NASA Space Apps Challenge, **"Field Shift: Adapting Farms with NASA Data"**.
 
@@ -51,17 +53,28 @@ This is a working prototype. Simulation results are estimates for comparing opti
 
 ## What It Does
 
-Farmers choose next year's crops months ahead, before anyone knows the weather, and a wrong choice only shows at harvest: in the 2012 drought, Iowa's corn harvest fell to 77% of a normal year. EcoShift asks a different question than a forecast: **how would each plan have done in every one of the last 44 real seasons?**
+Farmers choose next year's crops months ahead, before anyone knows the weather, and a wrong choice only shows at harvest: in the 2012 drought, Iowa's corn harvest was 76% of its long-term trend. EcoShift asks a different question than a forecast: **how would each plan have done in every one of the last 44 real seasons?**
 
 The site has four tabs:
 
-- **Home**: how it works in four steps, screenshots of the tool, and whether it fits your farm.
-- **Project Details**: three parts, How It Works, Data and Testing, with the validation charts, the satellite check, the honest limits and privacy.
+- **Home**: how it works in four steps, screenshots of the tool (including a farm in India), and whether it fits your farm.
+- **Project Details**: three parts, How It Works, Data and Testing, with what works where, the data sources, the U.S. and worldwide checks, the limits and privacy.
 - **Simulation**: the simulator itself (one self-contained page, `public/deepdive/index.html`):
-  1. **Farm questionnaire**: 13 short questions (location by address search or "use my location", fields, last crops, water, land, limits, money, priorities, buyers). Every question can be skipped, or the example farm loaded in one click.
+  1. **Farm questionnaire**: short questions (location by address search or "use my location", fields, last crops, water, land, limits, money, priorities, buyers). Every question can be skipped, or the example farm loaded in one click.
   2. **Guided tutorial**: 11 steps through the simulator, with large text, keyboard controls, screen-reader support and an optional read-aloud voice.
-  3. **The simulation**: crop plans for each field, replayed through 44 seasons and compared in harvest (dollar totals for Iowa counties, dollar differences elsewhere); all 44 seasons under See Details; a first sentence comparing your current plan with another one tried on the selected field; counts of bad years per field; a one-page printable plan; your own past yields set beside the model's figures (kept in your browser); a what-if chat; a 30-day outlook; field import (More, then Import Field); the farm map; Field Conditions with Field Health.
+  3. **The simulation**: crop choices for each field, replayed through past seasons and compared in harvest and, where prices exist, money; every season under See Details; a first sentence comparing your current plan with another one tried on the selected field; counts of bad years per field; a one-page printable plan; your own past yields set beside the model's figures (kept in your browser); a what-if chat; a 30-day outlook; field import (More, then Import Field); the farm map; Field Conditions with Field Health.
 - **About Us**: the team, the challenge and the data credits.
+
+### What Works Where
+
+| Where | What you get |
+|---|---|
+| Any farm | Weather and soil for your spot, planting dates, 20 crops with harvest as a percent of normal, temperature checks on which crops can grow, 30-day forecast, field conditions |
+| Outside the U.S. | Metric units, revenue in local currency from FAOSTAT national prices or your own, profit only when you enter costs |
+| U.S. | USDA soil survey, county yields, the model fitted on Iowa harvests for corn and soybeans, a rough satellite bushel guide |
+| Iowa counties | Dollar totals with Iowa State crop budgets, crop insurance estimate, cover crop cost-share |
+
+The 20 crops are maize, spring wheat, winter wheat, rice, sorghum, millet, barley, oats, cereal rye, soybeans, groundnuts, dry beans, dry peas, lentils, chickpeas, potatoes, cassava, cotton, sunflowers and canola. Historical yield checks exist only for maize, wheat, rice and soybeans (worldwide) and for U.S. corn and soybeans (Iowa and 14 counties).
 
 On the example farm in Story County, Iowa, the current plan gets about 99% of a normal crop in a typical season (2011 weather), but about 79% in a 2012-style drought and loses about $37,200, give or take about 10 points (the model's typical error for any one season).
 
@@ -71,8 +84,8 @@ On the example farm in Story County, Iowa, the current plan gets about 99% of a 
     <td width="50%"><img src="public/images/action-import.jpg" alt="The Import Field panel with three imported field outlines"><br><b>Import the field boundaries.</b> GeoJSON or KML; each field gets its own slope and soil; the farm shares one NASA POWER weather series.</td>
   </tr>
   <tr>
-    <td><img src="public/images/action-conditions.jpg" alt="Field Conditions with warnings on a map"><br><b>Field Conditions.</b> Recent weather, soil, NASA fire detections and modelled soil wetness, Sentinel-2 warnings pinned to the field.</td>
-    <td><img src="public/images/action-health.jpg" alt="Field health scores from Sentinel-2"><br><b>Field health from space.</b> A season of Sentinel-2 images turned into scores and advice.</td>
+    <td><img src="public/images/action-conditions.jpg" alt="Field Conditions with warnings on a map"><br><b>Field Conditions.</b> Recent weather, soil, NASA fire detections and modelled soil wetness, and Sentinel-2 warnings pinned to the field.</td>
+    <td><img src="public/images/action-health.jpg" alt="Field health scores from Sentinel-2"><br><b>Field health from space.</b> A season of Sentinel-2 images of corn and soybean fields turned into scores and advice.</td>
   </tr>
 </table>
 
@@ -106,6 +119,7 @@ flowchart LR
     H[fieldhealth.js<br/>Sentinel-2 season]
     AI[chatai.js and prompts<br/>Gemini helpers]
     M[farmmap.js<br/>Python converter]
+    CD[cropdata.js<br/>crop records]
   end
   Browser <--> Server
   F --> NP[(NASA POWER)]
@@ -121,6 +135,7 @@ flowchart LR
   H --> S2
   AI --> GEM[(Google Gemini)]
   M --> NAIP[(USDA NAIP / EOX Sentinel-2 cloudless)]
+  CD --> FILES[(GGCMI, GDHY, FAOSTAT files)]
 ```
 
 Design rules that run through the code:
@@ -135,6 +150,8 @@ Design rules that run through the code:
 ## The Crop Model
 
 `simulator-source/src/engine.js` replays one real NASA POWER season through each field, day by day, and reports weekly. It is synchronous and makes no network calls.
+
+There are two models. The first, for U.S. corn and soybeans (with rye and oats), is described here. The second is described under Other Crops And Other Countries.
 
 **Water.** A FAO-56 daily soil-water balance over a 1.5 m profile in two layers: the root zone, which deepens as the crop grows, and the soil below the roots, which is refilled by drainage and taken into the root zone as roots reach it. Reference evapotranspiration is FAO-56 Penman-Monteith from NASA POWER temperature, dew point, wind and CERES sunlight. Crop water use is ET₀ × Kc, with Kc mid 1.20 for corn and 1.15 for soybean (FAO-56 Table 12) and the FAO-56 depletion adjustment `p = p_tab + 0.04 × (5 − ETc)`. A surface evaporation layer (REW 9 mm, TEW 25 mm, FAO-56 Table 19) decides when a field is dry enough to plant. Each season starts 75% full on 16 November; carrying the previous season's water over was tested in every fold and gave the same error.
 
@@ -156,9 +173,11 @@ The three weather exponents (`gamma`, `b`, `eDur`) are **fitted** by `tools/vali
 
 <p align="center"><img src="docs/images/season-strip.jpg" width="900" alt="The example farm drawn through one season, April to October: fields change colour as crops emerge, grow, ripen and are harvested."><br><sub>One simulated season on the example farm: the fields are painted week by week from the model's own growth stages.</sub></p>
 
-**Other crops and other countries.** Twenty crops (wheat, maize, rice, sorghum, millet, barley, oats, cereal rye, soybean, groundnut, dry beans, dry peas, lentil, chickpea, potato, cassava, cotton, sunflower, canola) can be set on any field, anywhere. They are modelled from water alone: the FAO-56 soil-water balance with each crop's FAO-56 coefficients and the FAO-33 yield response, on the farm's own weather and soil, with GGCMI planting dates, GDHY or FAOSTAT normal yields, FAOSTAT farm-gate prices and published preceding-crop effects. These figures are **not fitted to harvests**, and a worldwide check found their year-to-year swings no better than the usual yield trend in most places (`VALIDATION.md`, "Worldwide Check"). Sources and method: `simulator-source/DATA_NOTES.md` ("Global Crops", "Global Method").
+### Other Crops And Other Countries
 
-**What it compares.** For each field: corn, soybeans, corn after corn, soybeans after soybeans, cereal rye before corn or soybeans, and oats with a summer cover crop. Each option reports harvest and profit in a typical season and in the worst seasons, how many of the 44 seasons it beat the current plan, the evidence, the extra work and the information gaps.
+Every field outside the U.S., and any field with another crop, uses `simulator-source/src/croplib.js`. The crops are modelled from water alone: the FAO-56 soil-water balance with each crop's FAO-56 coefficients and the FAO-33 yield response, on the farm's own weather and soil, with GGCMI planting dates, GDHY or FAOSTAT normal yields, FAOSTAT farm-gate prices and published preceding-crop effects. A temperature check (FAO AquaCrop, AEZ and frost thresholds) decides which crops are offered. These figures are **not fitted to harvests**, and a worldwide check found their year-to-year swings no better than the usual yield trend in most places (`VALIDATION.md`, "Worldwide Check"). Sources and method: `simulator-source/DATA_NOTES.md` ("Global Crops", "Global Method").
+
+**What it compares.** For each U.S. corn or soybean field: corn, soybeans, corn after corn, soybeans after soybeans, cereal rye before corn or soybeans, and oats with a summer cover crop. Each option reports harvest and profit in a typical season and in the worst seasons, how many of the 44 seasons it beat the current plan, the evidence, the extra work and the information gaps.
 
 ---
 
@@ -183,7 +202,13 @@ Full method and tables: [`simulator-source/VALIDATION.md`](simulator-source/VALI
 
 <p align="center"><img src="docs/images/validation-counties.png" width="900" alt="Skill against a trend-only guess in 14 counties, corn and soybeans, with 95% intervals."><br><sub>Skill against the trend line in 14 counties (0 = no better than the trend), Iowa-fitted model, no refit.</sub></p>
 
-The site's Project Details tab shows both charts (`public/images/validation-corn.svg`, `public/images/validation-counties.svg`).
+### Worldwide Check
+
+The crop library was run at 301 places (415 cell and crop pairs; 375 could be scored) against GDHY gridded yields, 1981 to 2016. In most of them it was **further from the record than the usual yield trend**: median skill -0.13, 90 of 375 (24%) above zero, 17 (5%) clearly above and 141 (38%) clearly below. It does carry some signal about which years were bad (median r 0.21 over the pairs; on average 1.45 of the 5 worst years matched, against 0.8 by chance). GDHY is itself an estimate, and the model was run without irrigation. Full tables: [`VALIDATION.md`](simulator-source/VALIDATION.md#worldwide-check-gdhy-1981-2016).
+
+<p align="center"><img src="public/images/validation-global.svg" width="900" alt="Median skill of the crop library against GDHY yields, by region and crop. Most are below zero, meaning worse than following the yield trend."></p>
+
+The site's Project Details tab shows the U.S. charts and this one.
 
 ---
 
@@ -191,7 +216,7 @@ The site's Project Details tab shows both charts (`public/images/validation-corn
 
 | Data set | Product and version | Parameters | Used for |
 |---|---|---|---|
-| **NASA POWER** daily point API | v2.10.3, AG community; built from NASA GMAO **MERRA-2**, with NASA **SRB** and **CERES** SYN1deg sunlight (none before 1984) | T2M_MAX, T2M_MIN, T2M, T2MDEW, RH2M, WS2M, ALLSKY_SFC_SW_DWN, PRECTOTCORR, PS | Every one of the 44 seasons, for the 14 built-in counties and for each imported farm (one series at the middle of the farm, a grid of about 0.5°) |
+| **NASA POWER** daily point API | v2.10.3, AG community; built from NASA GMAO **MERRA-2**, with NASA **SRB** and **CERES** SYN1deg sunlight (none before 1984) | T2M_MAX, T2M_MIN, T2M, T2MDEW, RH2M, WS2M, ALLSKY_SFC_SW_DWN, PRECTOTCORR, PS | Every season replayed: for the 14 built-in counties, each typed farm and each imported farm (one series for the farm, a grid of about 0.5°) |
 | NASA POWER climatology | monthly normals | as above | Shifting a county's daily weather to a farm's own spot |
 | NASA POWER soil wetness | MERRA-2 GWETROOT, GWETTOP | 0 = dry, 1 = saturated | The model check (long record) and today's soil wetness against the 2001 to 2025 normal for the same two weeks (near-real-time) |
 | **NASA GIBS**: MODIS Terra NDVI | `MODIS_Terra_L3_NDVI_16Day`, 250 m | NDVI | The independent check of the model (2000 to 2025) |
@@ -199,7 +224,7 @@ The site's Project Details tab shows both charts (`public/images/validation-corn
 
 The fire layers are read as small PNG map images over each field (plus about 400 m) and decoded by our own PNG reader in `fieldfire.js` (zlib inflate, all five scanline filters, RGB/RGBA/grey/palette with transparency). They are map pixels, not FIRMS point records.
 
-Without NASA POWER there is nothing to replay: it is the input to every simulation. If NASA POWER does not answer for imported fields, the server falls back to Copernicus ERA5 and says so on the page.
+Without NASA POWER there is nothing to replay: it is the input to every simulation. If NASA POWER does not answer for a typed or imported farm, the server falls back to Copernicus ERA5 and says so on the page.
 
 ---
 
@@ -210,12 +235,18 @@ Without NASA POWER there is nothing to replay: it is the input to every simulati
 | Copernicus **Sentinel-2 Level-2A** (ESA), via the Element 84 Earth Search STAC catalog and the public Cloud Optimized GeoTIFFs on AWS (us-west-2) | Field health, burned ground, bare soil, weak growth zones |
 | **Copernicus DEM GLO-30** (30 m), public AWS bucket | Each field's slope, height and low spots |
 | **ESA WorldCover 2021** (10 m, from Sentinel-1 and Sentinel-2) | Ponds, streams and wetlands in and around each field |
-| **ECMWF IFS**, **Copernicus ERA5 / ERA5-Land**, **CAMS**, through Open-Meteo | Weather now, past 7 days and next 3; soil moisture; air quality; backup weather; the 30-day outlook |
+| **ECMWF IFS**, **Copernicus ERA5 / ERA5-Land**, **CAMS**, through Open-Meteo (CC BY 4.0) | Weather now, past 7 days and next 3; soil moisture; air quality; backup weather; the 30-day outlook |
+| **GGCMI Phase 3** crop calendar v1.01 (Jägermeyr et al. 2021, CC BY 4.0) | Planting and harvest dates for 0.5° cells |
+| **GDHY** v1.2+v1.3 aligned (Iizumi and Sakai, CC BY 4.0) | Normal harvest of maize, wheat, rice, soybeans; the worldwide check |
+| **FAOSTAT** (FAO, CC BY 4.0) | National yields, harvested area and farm-gate prices |
+| **FAO-56 and FAO-33** crop tables | Crop coefficients, rooting depth, yield response to water |
+| **FAO AquaCrop manual** v7.3, **FAO and IIASA AEZ** (Kenya study), **FAO frost protection** guide | Temperature needs of crops |
+| **Zhao et al. 2022** (CC BY 4.0) and **Mudare et al. 2025** (CC BY-NC-ND 4.0), Nature Communications | Effect of the crop grown before |
 | **USDA NRCS** Soil Data Access | Water each soil holds (aws0150wta), drainage class, slope; the soil water bucket |
 | **USDA NASS** Quick Stats | County and state yields: the farm's normal harvest and the validation |
 | **ISRIC SoilGrids** 250 m | Soils outside the US; organic carbon, nitrogen, pH and CEC for near-real-time conditions |
 | **USDA NAIP** via USGS, **Sentinel-2 cloudless 2020** by EOX | The aerial picture the farm map is drawn from |
-| Iowa State University crop budgets, USDA prices | Costs and prices |
+| Iowa State University crop budgets, USDA prices, RMA volatility, Iowa cost-share | U.S. corn and soybean money |
 | Photon (OpenStreetMap), US Census geocoder, FCC Area API | Finding the farm and its county |
 | **Google Gemini** | The optional AI helpers (farm fit, chat, outlook note, translation) |
 
@@ -223,7 +254,7 @@ Without NASA POWER there is nothing to replay: it is the input to every simulati
 
 ## Your Real Fields: The Import Pipeline
 
-`fieldgeo.js`, `POST /api/fieldconditions`. A farmer drops a GeoJSON or KML file (from geojson.io, Google Earth, QGIS, John Deere Operations Center or Climate FieldView), or clicks **Iowa sample** / **California sample**. Up to four fields are used (the four largest); a `name` property names a field and a `crop` property (corn or soybean) sets its last crop.
+`fieldgeo.js`, `POST /api/fieldconditions`. A farmer drops a GeoJSON or KML file (for example from geojson.io, Google Earth or QGIS), or clicks **Iowa sample** / **California sample**. Up to four fields are used (the four largest); a `name` property names a field and a `crop` property sets its crop (a crop outside the list of 20 stays on the map as not modelled). Fields are 0.25 to 5000 acres.
 
 ```mermaid
 sequenceDiagram
@@ -234,8 +265,8 @@ sequenceDiagram
   par in parallel
     S->>S: NASA POWER daily, 44 seasons at the middle of the farm (cached 30 days)
     S->>S: Copernicus GLO-30 cells inside each outline (HTTP range reads)
-    S->>S: USDA NRCS soil at a point well inside each field
-    S->>S: USDA NASS normal yield for the fields' county
+    S->>S: USDA NRCS soil (SoilGrids outside the U.S.) at a point inside each field
+    S->>S: USDA NASS normal yield for the fields' county (U.S. only)
   end
   S->>S: FAO-56 Penman-Monteith ET0 per day (Hargreaves if a value is missing)
   S-->>B: a farm the simulator runs exactly like a built-in county
@@ -275,7 +306,7 @@ Recent and near-real-time readings for the fields. `fieldlive.js`, `fieldsat.js`
 
 ## Field Health From Sentinel-2
 
-`fieldhealth.js`, `POST /api/fieldhealth`. The clearest Sentinel-2 image of each field in every 8 days of the season (about 20 to 25 images) becomes a time series, downloadable as CSV.
+`fieldhealth.js`, `POST /api/fieldhealth`. For corn and soybean fields only. The clearest Sentinel-2 image of each field in every 8 days of the season (about 20 to 25 images) becomes a time series, downloadable as CSV.
 
 | Index | Formula (Sentinel-2 bands) | Read as |
 |---|---|---|
@@ -292,7 +323,7 @@ Reflectance scale and offset follow the Sentinel-2 processing baseline 04.00 (th
 
 From the series: growth stage (degree days since planting, checked against the greenness curve), growth momentum, scores for canopy, nitrogen, moisture, leaf structure and uniformity, a **health index** (0 to 100), a quality score, likely causes and advice ranked by priority for irrigation, nutrition, soil moisture and uniformity. Phosphorus cannot be read from orbit, so the page asks for a soil test instead of guessing. The red-edge nitrogen check cannot see a field that is short everywhere, so nitrogen advice says to confirm with a soil nitrate or tissue test first.
 
-The bushel figure is labelled a **rough guide, not yet checked against real harvests**: county normal × (0.55 + 0.5 × health index / 100), with a design range of 0.85 to 1.15 times. These are rules on published indices, not a model trained on harvests. Evidence: [`docs/evidence/field-health-iowa-nasa-2026-11-16.json`](docs/evidence/field-health-iowa-nasa-2026-11-16.json).
+The bushel figure (U.S. fields only) is labelled a **rough guide, not yet checked against real harvests**: county normal × (0.55 + 0.5 × health index / 100), with a design range of 0.85 to 1.15 times. These are rules on published indices, not a model trained on harvests. Evidence: [`docs/evidence/field-health-iowa-nasa-2026-11-16.json`](docs/evidence/field-health-iowa-nasa-2026-11-16.json).
 
 ---
 
@@ -304,7 +335,7 @@ EcoShift has ten parts, each with one job; the page hands results from one to th
 |---|---|---|---|
 | 1 | Questionnaire | Plain code | Learns the farm: location, fields, last crops, water, land, limits, goals |
 | 2 | Farm-Fit Helper | Gemini | Reads the answers about drainage, tiles and slope and proposes small changes: soil water-holding −15% to +10%, normal harvest ±10% (capped in code) |
-| 3 | Crop Model | Plain code | Replays 44 NASA POWER seasons on each field |
+| 3 | Crop Model | Plain code | Replays past NASA POWER seasons on each field |
 | 4 | Adviser | Plain code | Ranks every option by average profit and worst-season results, with evidence, extra work and gaps |
 | 5 | Chat Assistant | Plain code + Gemini | Rules turn known what-ifs into simulator actions; anything else goes to Gemini |
 | 6 | Field Importer | Plain code | Reads field outlines and fetches their weather, terrain, soil and yields |
@@ -332,7 +363,7 @@ Guardrails:
 - The prompts carry the validation facts and tell the AI to say no more than those. A prompt cannot guarantee what an AI writes.
 - Per-visitor rate limits on every AI route (see [API Reference](#api-reference)).
 - Without a key, the rule chat, the model and every non-AI feature work the same; the farmer is told in plain words.
-- A published check of the chat rules: `simulator-source/verify/chat_rules.json` (35 farmer questions with their expected actions), run with the 229 other chat cases (264 in all) in `verify/qa2/chat_test.js`.
+- A published check of the chat rules: `simulator-source/verify/chat_rules.json` (35 farmer questions with their expected actions), run with the 230 other chat cases (265 in all) in `verify/qa2/chat_test.js`.
 
 ---
 
@@ -357,7 +388,8 @@ All routes are handled by `server.js` (and on Vercel by `api/index.js`, which pa
 | Method | Route | Purpose | Limit |
 |---|---|---|---|
 | GET | `/api/geocode?q=` | Address search and county lookup | 150 |
-| POST | `/api/localfit` | Fit NASA POWER climate, NRCS soils and NASS yields to the farm's spot (+ Farm-Fit Helper) | 10 |
+| POST | `/api/localfit` | Fit a built-in U.S. county to a farm's spot: climate, NRCS soils, NASS yields (+ Farm-Fit Helper) | 10 |
+| GET | `/api/cropdata?lat=&lon=&crops=` | Calendar, yield, price and rotation records for one point | 60 |
 | GET | `/api/climate?lat=&lon=` | NASA POWER monthly record for a point, 1981 to now (temperature, rain, root-zone wetness) | 60 |
 | GET | `/api/outlook?` | 30-day outlook (Open-Meteo) | 60 |
 | POST | `/api/outlooknote` | Outlook Explainer note (Gemini) | 12 |
@@ -365,7 +397,7 @@ All routes are handled by `server.js` (and on Vercel by `api/index.js`, which pa
 | POST | `/api/simchat` | Simulation helper (Gemini). No page calls it now | 40 |
 | POST | `/api/brief` | A plain-language rotation brief from the farmer's answers and NASA climate (Gemini). No page calls it now | 8 |
 | POST | `/api/translate` | Translator (Gemini) | 120 |
-| POST | `/api/fieldconditions` | Field import | 10 |
+| POST | `/api/fieldconditions` | Weather and soil for a typed farm or imported fields | 10 |
 | POST | `/api/liveconditions` | Field Conditions | 30 |
 | POST | `/api/fieldhealth` | Field Health | 10 |
 | GET | `/api/farmmap?lat=&lon=` | Draw a farm map for a spot | 20 |
@@ -389,7 +421,7 @@ Request bodies are size-capped, secrets and server files are never served, and t
 
 5. Open http://localhost:8787 (or the `PORT` you set). Stop with Ctrl+C.
 
-The simulator also opens as a plain file (`public/deepdive/index.html`) and works offline on the built-in county data. **Never commit or upload `.env`.**
+The simulator also opens as a plain file (`public/deepdive/index.html`) and works offline on the built-in county data. A farm anywhere else needs the server. **Never commit or upload `.env`.**
 
 ---
 
@@ -411,14 +443,15 @@ The simulator also opens as a plain file (`public/deepdive/index.html`) and work
 
 | Command (in `simulator-source/`) | What it checks | Result |
 |---|---|---|
-| `node --test tests/engine.test.js` | The crop model: water balance, stages, planting, frost, rotation, money, insurance, climate scenarios | 42 of 42 pass |
-| `node --test tests/croplib.test.js tests/cropdata.test.js` | The crop library (every crop against the FAO-56 table, the Ky rule, calendars, rotation, money, units) and `/api/cropdata` at five places | 36 of 36 pass |
-| `node verify/qa2/chat_test.js dist/simulator.test.html out.md` | 264 chat cases, including the 35 published in `verify/chat_rules.json`, and the "How This Answer Was Made" trace | 264 of 264 (100%) |
+| `node --test tests/*.test.js` | Both crop models, the crop library against the FAO-56 table, temperature limits, believable harvests, advice wording and `/api/cropdata` | 105 of 105 pass |
+| `node verify/qa2/chat_test.js dist/simulator.test.html out.md` | 265 chat cases, including the 35 published in `verify/chat_rules.json`, and the "How This Answer Was Made" trace | 265 of 265 (100%) |
 | `node verify/qa2/setup_test.js dist/simulator.test.html` | Questionnaire, example farm, saved answers, phone layout | all pass |
 | `node verify/qa2/realmap_test.js dist/simulator.test.html outdir` | The farm map view | all pass |
 | `node verify/qa2/livemap_test.js dist/simulator.test.html outdir` | The near-real-time warnings map | all pass |
 | `python3 tools/validate.py` | Re-runs the leave-one-year-out yield check (about 2 minutes) | writes `data/validation.json` and the tables in VALIDATION.md |
 | `python3 tools/validate_counties.py` | The 14-county check, transfer and refit (2 to 5 minutes) | writes `data/validation_counties.json` and `public/images/validation-counties.svg` |
+| `node verify/qa2/world_test.js dist/simulator.test.html` | Farms in France, India, Kenya and Brazil with a faked server | all pass |
+| `python3 tools/validate_global.py` | The worldwide check (needs the downloads in VALIDATION.md) | writes `data/validation_global.json` and `public/images/validation-global.svg` |
 | `(cd raw && sha256sum -c HASHES.txt)` | Every raw NASA, USDA, NOAA and Open-Meteo download (the paths in the list start inside `raw/`) | matches |
 
 The page tests use Playwright and run against `dist/simulator.test.html`. Build the simulator first:
@@ -434,11 +467,11 @@ python3 build.py   # writes dist/deep-dive.html; copy it to ../public/deepdive/i
 
 **Vercel** (how the live site runs), set by `vercel.json`:
 
-- `public/` is served as the website; the simulator, the 14 county farms and their maps run in the browser.
+- `public/` is served as the website; the simulator, the 14 county farms and their maps run in the browser. `api/cropdata` reads the files in `simulator-source/data/global/`.
 - `api/index.js` is the one Vercel function. A rewrite sends every `/api/...` request to it, and it passes the request to the same handler `node server.js` uses. One function keeps the site within the Hobby plan's limit of 12 functions per deployment; `maxDuration` is 60 seconds.
-- `.vercelignore` leaves the Python tools, raw data and simulator sources out of the upload.
+- `.vercelignore` leaves the Python tools, raw data and simulator sources out of the upload, but keeps `simulator-source/data/global/`.
 - Settings: Framework Preset "Other", Root Directory the repository root, environment variable `GEMINI_API_KEY`.
-- Drawing a **new** farm map needs Python, which a Vercel function does not have. Set `FARMMAP_URL` to a full server to forward those requests; without it, a new address or photo shows the nearest example county's map.
+- Drawing a **new** farm map needs Python, which a Vercel function does not have. Set `FARMMAP_URL` to a full server to forward those requests; without it, a new address or photo shows the nearest example county's map, or a simple drawing for a farm far from those counties.
 
 **Any host with Node 18+**: `npm start`. Give it at least 1 GB of memory if the farm map converter is installed. Static pages are gzip-compressed and cached for 5 minutes. Health check: `GET /`.
 
@@ -452,6 +485,7 @@ python3 build.py   # writes dist/deep-dive.html; copy it to ../public/deepdive/i
 README.md, LICENSE, package.json      "npm start" runs server.js; no dependencies
 server.js          the server: static files, every API route, Gemini helpers, rate limits
 farmfit.js         farm fitting (NASA POWER, NRCS, NASS), 30-day outlook, address lookup
+cropdata.js        crop calendar, yield, price and rotation records for a point
 fieldgeo.js        field import: outlines, NASA POWER 44 seasons, GLO-30 terrain, soils, yields; COG reader
 fieldlive.js       Field Conditions: all sources, deadlines, warnings
 fieldsat.js        Sentinel-2 search (Earth Search STAC) and pixel reading, burn test, weak zones
@@ -470,10 +504,10 @@ public/            the website
   deepdive/index.html                the simulator (one self-contained page, built from simulator-source/)
   deepdive/sample-fields.geojson, california-fields.geojson   sample field outlines
 simulator-source/
-  src/             engine.js (crop model), chat.js, analysis.js, questionnaire.js, controls.js, fieldview.js,
+  src/             engine.js and croplib.js (crop models), chat.js, analysis.js, questionnaire.js, controls.js, fieldview.js,
                    fieldimport.js, conditions.js, outlook.js, farmmap.js, i18n.js, sites.js (14 counties), app.js, CSS
   raw/             the raw NASA POWER, Open-Meteo, NRCS, NOAA and USDA downloads, SHA-256 in raw/HASHES.txt
-  data/            NASS yields, validation results, the satellite check
+  data/            NASS yields, validation results, the satellite check, global/ (crop calendars, yields, prices, tables)
   tools/           scripts that rebuild the data, the farm maps, the validation and the satellite check
   tests/, verify/  model tests, page tests and the published chat checks
   VALIDATION.md, DATA_NOTES.md, CONTRACT.md, QUESTIONNAIRE.md, REALMAP.md   how it was checked and where every number comes from
@@ -497,7 +531,7 @@ There is no account and no advertising. Answers and soil tests are saved in the 
 |---|---|
 | Address you type | From the browser to Photon (OpenStreetMap). A street address also goes through the EcoShift server to the US Census geocoder |
 | "Use my precise location" | Coordinates go from the browser to Photon, to get a place name |
-| Farm location | The EcoShift server, which looks it up at NASA POWER, USDA, FCC, ISRIC SoilGrids, Open-Meteo, and USGS and EOX (farm map pictures) |
+| Farm location | The EcoShift server, which looks it up at NASA POWER, USDA, FCC, ISRIC SoilGrids, Open-Meteo, and USGS and EOX (farm map pictures), reads its crop calendar, yield and price files, and may ask Photon which country the spot is in |
 | Land answers (drainage, tile, slope, soil test answer, limits, practices) | The EcoShift server, and Google Gemini for farm fitting when AI is on |
 | Imported field outlines | The EcoShift server, which uses their positions to look up weather, elevation, soil, county, yields, fire, satellite images and land cover |
 | Fields that were not imported, in Field Conditions | Stand-in squares around the soil points are sent the same way |
@@ -521,9 +555,15 @@ The server also keeps temporary copies of public lookups and satellite readings.
 - **USDA NRCS** Soil Data Access; **USDA NASS** Quick Stats; **USDA NAIP** via the USGS National Map (public domain).
 - **Sentinel-2 cloudless 2020** by EOX IT Services (https://s2maps.eu, CC BY-NC-SA 4.0).
 - **ISRIC SoilGrids** (CC BY 4.0); **Photon** and **OpenStreetMap** contributors (ODbL); **US Census** geocoder; **FCC** Area API.
-- Iowa State University Extension crop budgets; FAO-56 and FAO-33 methods.
+- **GGCMI Phase 3 crop calendar** v1.01, Jägermeyr et al. 2021, CC BY 4.0, https://doi.org/10.5281/zenodo.5062513
+- **GDHY** global dataset of historical yields, Iizumi and Sakai, v1.2 and v1.3 aligned, CC BY 4.0, https://doi.org/10.1594/PANGAEA.909132
+- **FAOSTAT**, Food and Agriculture Organization of the United Nations, CC BY 4.0, https://www.fao.org/faostat/
+- **FAO** Irrigation and Drainage Papers 56 and 33; the **AquaCrop** Reference Manual 7.3; the **FAO and IIASA** agro-ecological zones study of Kenya; **FAO** frost protection guide (Snyder and de Melo-Abreu 2005). FAO publications; we have not checked their reuse terms.
+- **Zhao et al. 2022**, Nature Communications 13:4926 (CC BY 4.0), https://doi.org/10.1038/s41467-022-32464-0, and **Mudare et al. 2025**, Nature Communications 16:9552 (CC BY-NC-ND 4.0), https://doi.org/10.1038/s41467-025-64567-9: preceding-crop effects.
+- Country codes from the Debian `iso-codes` package (LGPL-2.1-or-later).
+- Iowa State University Extension crop budgets; USDA WASDE prices; USDA RMA volatility factors; Iowa cover crop cost-share.
 - **Google Gemini** for the optional AI helpers.
 
-Code: MIT License, see [`LICENSE`](LICENSE).
+Code: MIT License, see [`LICENSE`](LICENSE). The data keep their own licenses; some (EOX cloudless imagery, the free Open-Meteo service) are for non-commercial use.
 
 Built by **Shaurya** and **Arnav** (Emerald High School) and **Ghrini** (Dougherty Valley High School) for the 2026 NASA Space Apps Challenge.

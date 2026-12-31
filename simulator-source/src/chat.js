@@ -371,6 +371,15 @@
     var why = lo.x.note ? ' (' + String(lo.x.note).replace(/^./, function (c) { return c.toLowerCase(); }).replace(/\.$/, '') + ')' : '';
     return { reply: 'In ' + sc.phrase + ', ' + lo.f.name + ' is the most at risk: about ' + Math.round(lo.x.yieldPctOfNormal) + '% of a normal crop' + why + ', against ' + Math.round(list[1].x.yieldPctOfNormal) + '% on ' + list[1].f.name + ' and ' + Math.round(hi.x.yieldPctOfNormal) + '% on ' + hi.f.name + '. I changed nothing.', actions: [] };
   }
+  // for crops modelled from water use: what was checked near this farm (checked.js), in the same words as Results
+  function checkedNear() {
+    var K = FS.checked, site = FS.engine.site ? FS.engine.site() : null;
+    var libs = D.farm.fields.filter(function (f) { return f.lib && !f.otherCrop; });
+    if (!K || !site || !libs.length) return '';
+    var controls = FS.store.get().controls;
+    var crops = libs.map(function (f) { return { id: FS.lib.cropsOf(controls.crops.plans[f.id])[0], lib: true }; });
+    return ' ' + K.lines(site, crops).concat(K.limits(site, libs)).join(' ');
+  }
   function dataSourceReply() {
     var E = D.economics || {}, src = D.sources || {};
     function lab(k) { return src[k] ? src[k].label : null; }
@@ -395,7 +404,7 @@
     if (/\b(?:guarantee|guaranteed|promise|for certain|for sure|sure thing|risk free)\b/.test(t)) return { reply: 'No. It replays past weather on your soils; it cannot promise a price or a season.' + off, actions: [] };
     if (/\b(?:reliable|reliability|accurate|accuracy|trust|trustworthy|confident|confidence|how good|how right|how sure|believe)\b/.test(t)) {
       if (!sm || !sm.validation) return needRun;
-      return { reply: sm.validation.text + (ep ? ' So a single season can be off by about ' + ep + ' points of a normal crop.' : ''), actions: [] };
+      return { reply: sm.validation.text + (ep ? ' So a single season can be off by about ' + ep + ' points of a normal crop.' : '') + checkedNear(), actions: [] };
     }
     if (/\b(?:data|source|sources|come from|comes from|where.*from)\b/.test(t)) return { reply: dataSourceReply(), actions: [] };
     if (/\bwhy\b|\bexplain\b|\bhow come\b|\bhow risky\b/.test(t)) {
@@ -479,7 +488,7 @@
         waterCut = true; var sev = /\b(?:much|a lot|severe\w*|drastic\w*|half|big)\b/i.test(wm[0]);
         raw = raw.replace(WC, sev ? 'severe dry July and severe dry August' : 'dry July and dry August');
         t = raw.toLowerCase().replace(/[−–]/g, '-').replace(/['’]/g, ''); tk = tokenize(raw); n = tk.length;
-        notes.push('Irrigation amounts and water allocations are not modeled yet (irrigation here is one inch a week in set months). I used a ' + (sev ? 'severe ' : '') + 'dry July and August as the closest stand-in for having less water.');
+        notes.push('Irrigation amounts and water allocations are not modeled yet (irrigation here is one inch a week in set months, or, for crops modelled from water use, whenever the crop needs it). I used a ' + (sev ? 'severe ' : '') + 'dry July and August as the closest stand-in for having less water.');
       }
     }
 

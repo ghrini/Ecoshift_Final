@@ -177,12 +177,12 @@ const STATES = "AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Col
 const stateName = (s) => { const t = String(s || "").trim(); return t.length === 2 ? STATES[t.toUpperCase()] || "" : t; };
 
 /* ---------- Gemini: answers -> bounded adjustments ---------- */
-const FIT_SYSTEM = `You help a crop simulator fit one real farm. The simulator already uses real data for this farm's point: NASA weather corrected from the nearest county, USDA soil survey soils at the farm, and USDA county yields.
+const FIT_SYSTEM = `You help a crop simulator fit one real farm. The simulator already uses public data for this farm: NASA POWER weather for its area, soil from the USDA soil survey (U.S.) or the ISRIC SoilGrids map, and, only for U.S. farms, USDA county yields.
 Your job: read the farmer's own answers and decide small, conservative adjustments the data cannot see. Never invent measurements.
 - tileDrained: true only if the farmer said the land is tile drained.
 - drainageClass: if the farmer's answer about drainage clearly contradicts the soil survey, give a USDA drainage class that matches what they said ("Well drained", "Moderately well drained", "Somewhat poorly drained", "Poorly drained"); otherwise "keep".
 - awcPct: change to soil water-holding capacity, -15 to +10, only for clear reasons (worn-out, compacted or eroded soil: negative). Usually 0.
-- yieldPct: change to the county-average normal yield for corn and soybeans, -10 to +10, only for clear reasons in the answers. Usually 0.
+- yieldPct: change to the county-average normal yield for corn and soybeans, -10 to +10, only for clear reasons in the answers. Usually 0, and always 0 when there is no county yield.
 - notes: up to 3 short plain sentences (under 25 words each) telling the farmer what was fitted and why. Say when you changed nothing.
 - confidence: low, medium or high.`;
 const FIT_SCHEMA = {
