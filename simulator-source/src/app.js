@@ -389,7 +389,10 @@
         }
         // a typed point far from its county, with no data of its own: the county's numbers, with the county's state for programmes
         if (!g && !P && !us) o2.state = 'XX';
-        try { res = FS.engine.setFarm(o2); }
+        try {
+          res = FS.engine.setFarm(o2);
+          if (res && res.ok !== false && setup.cropsSkipped && !setup.example && !g) res = assumeCrops(setup, o2, us);
+        }
         catch (e) { console.error(e); res = { ok: false, error: String(e && e.message || e) }; }
         if (res && res.ok === false) return { ok: false, error: res.error || 'That farm could not be set up.' };
         // a farm with only library crops is watered whenever the crop needs it, not an inch a week in set months
@@ -428,12 +431,32 @@
     guard('crop data', function () { fetchCrops(setup); });
     return { ok: true };
   }
+  // The farmer skipped the crop questions. Outside the U.S. the crop assumed is one FAOSTAT records in the country that passes the
+  // temperature check at this farm (engine.assumedCrop); the page says which and why.
+  function assumeCrops(setup, o2, us) {
+    var pick = !us && o2.library && FS.engine.assumedCrop ? FS.engine.assumedCrop() : null, res = { ok: true };
+    var own = {}; setup.fields.forEach(function (f) { if (f.own && !f.lastUnknown) own[f.id] = 1; });
+    if (pick) {
+      o2.fields = o2.fields.map(function (f) {
+        if (own[f.id]) return f;
+        var sf = setup.fields.filter(function (x) { return x.id === f.id; })[0] || {};
+        var now = sf.crop1 ? [sf.crop1, sf.crop2].filter(Boolean) : [pick.id, sf.crop2].filter(Boolean);
+        return { id: f.id, acres: f.acres, lastCrop: 'unknown', crops: now, assumed: sf.crop1 ? '' : pick.words };
+      });
+      return FS.engine.setFarm(o2);
+    }
+    var words = us ? 'You did not say what you grow, so corn and soybeans, the usual Corn Belt rotation, are assumed. You can change it under Crops.'
+      : 'You did not say what you grow. Corn and soybeans are shown until the crop records for your spot can be read; they have not been checked for your climate. You can change it under Crops.';
+    FS.data.farm.fields.forEach(function (f) { if (!own[f.id]) f.assumed = words; });
+    return res;
+  }
   // the Crops panel: what one field grew last year and grows this year (part of the farm, so kept with it)
   FS.farmSetup.setFieldCrops = function (id, change) {
     var s = clone(FS.farmSetup.setup || exampleSetup());
     s.fields.forEach(function (f) {
       if (f.id !== id) return;
-      ['lastCrop', 'crop1', 'crop2'].forEach(function (k) { if (change[k] === undefined) return; if (change[k]) f[k] = change[k]; else delete f[k]; });
+      if (change.lastCrop) delete f.lastUnknown; else if (s.cropsSkipped && !f.own) f.lastUnknown = true;
+      ['lastCrop', 'crop1', 'crop2'].forEach(function (k) { if (change[k] === undefined) return; if (change[k]) f[k] = change[k]; else if (k !== 'lastCrop') delete f[k]; });
       f.own = true;
     });
     if (s.example) { s.example = false; s.name = s.name || ''; }

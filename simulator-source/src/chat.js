@@ -269,7 +269,8 @@
       if (!pid) return null;
       var label = D.plans[pid].label;
       var no = (FS.engine.suitability(fid) || []).filter(function (s) { return !s.ok && crops.indexOf(s.id) >= 0; });
-      var warn = no.map(function (s) { return ' ' + cap(L.name(s.id)) + ': ' + s.label + '. ' + s.reason + ' Its figure here is from water alone, so do not rely on it.'; }).join('');
+      var warn = no.map(function (s) { return ' ' + cap(L.name(s.id)) + ': ' + s.label + '. ' + FS.engine.noHarvest(s.id).words + '. ' + s.reason; }).join('');
+      crops.forEach(function (c) { L.areaNotes(c).forEach(function (n) { warn += ' ' + cap(L.name(c)) + ': ' + n; }); });
       return { reply: 'Trying ' + label.toLowerCase() + ' on ' + f.name + '. Running it now.' + warn, actions: [{ type: 'setControl', path: 'crops.plans.' + fid, value: pid }, { type: 'selectField', id: fid }, { type: 'run', label: label + ' on ' + f.name }] };
     }
     return null;
@@ -360,8 +361,9 @@
   }
   function atRiskAnswer(state) {
     var r = state.current; if (!r) return { reply: 'Run a simulation first, then ask again.', actions: [] };
-    var fs = r.summary.fields, list = D.farm.fields.map(function (f) { return { f: f, x: fs[f.id] }; }).filter(function (o) { return o.x && !o.x.notModelled; });
-    if (!list.length) return { reply: 'None of these fields is corn or soybeans, which are the only crops modelled yet.', actions: [] };
+    var fs = r.summary.fields, list = D.farm.fields.map(function (f) { return { f: f, x: fs[f.id] }; }).filter(function (o) { return o.x && !o.x.notModelled && !o.x.noFigure; });
+    var bare = D.farm.fields.filter(function (f) { return fs[f.id] && fs[f.id].noFigure; }).map(function (f) { return f.name + ': ' + fs[f.id].noFigure + '.'; }).join(' ');
+    if (!list.length) return { reply: bare || 'None of these fields is corn or soybeans, which are the only crops modelled yet.', actions: [] };
     if (list.length === 1) return { reply: list[0].f.name + ' is the only modelled field: about ' + Math.round(list[0].x.yieldPctOfNormal) + '% of a normal crop in ' + scen(r.inputs.weather.scenario).phrase + '. I changed nothing.', actions: [] };
     list.sort(function (a, b) { return a.x.yieldPctOfNormal - b.x.yieldPctOfNormal; });
     var lo = list[0], hi = list[list.length - 1], sc = scen(r.inputs.weather.scenario);
@@ -411,7 +413,9 @@
   }
   function farmYield(r) {
     var s = r.summary, ok = D.farm.fields.filter(function (f) { return !f.otherCrop; }), no = D.farm.fields.filter(function (f) { return f.otherCrop; });
-    var sel = ok.map(function (f) { return f.name + ' ' + Math.round(s.fields[f.id].yieldPctOfNormal) + '%'; });
+    var bare = ok.filter(function (f) { return s.fields[f.id].noFigure; });
+    var sel = ok.filter(function (f) { return !s.fields[f.id].noFigure; }).map(function (f) { return f.name + ' ' + Math.round(s.fields[f.id].yieldPctOfNormal) + '%'; });
+    if (bare.length) return (sel.length ? 'yields are ' + sel.join(', ') + ' of a normal crop. ' : '') + bare.map(function (f) { return f.name + ': ' + s.fields[f.id].noFigure; }).join('. ');
     return (sel.length ? 'yields are ' + sel.join(', ') + ' of a normal crop' : 'there is no harvest estimate') + (no.length ? ' (' + no.map(function (f) { return f.name + ': ' + f.otherCrop + ', not modelled yet'; }).join('; ') + ')' : '');
   }
 
@@ -1333,10 +1337,10 @@
     var st = S.get(), r = st.current, sm = r && r.summary, farm = D.farm, yrs = climYears();
     var fields = farm.fields.map(function (f) {
       var x = sm && sm.fields && sm.fields[f.id], so = f.soil || {};
-      return { id: f.id, name: f.name, acres: f.acres, lastCrop: f.otherCrop ? f.otherCrop + ' (not modelled yet)' : f.lastCrop, plannedNow: st.controls.crops.plans[f.id], currentPlan: D.initialControls.crops.plans[f.id],
+      return { id: f.id, name: f.name, acres: f.acres, lastCrop: f.otherCrop ? f.otherCrop + ' (not modelled yet)' : f.assumed ? 'not said by the farmer' : f.lastCrop, plannedNow: st.controls.crops.plans[f.id], currentPlan: D.initialControls.crops.plans[f.id],
         allowedPlans: (D.planOptions[f.optionsKey || f.lastCrop] || []).map(function (p) { return { id: p, label: plain((D.plans[p] || {}).label || p) }; }),
         soil: { name: so.name, drainage: so.drainage, waterHoldingMmPerM: so.awcMmPerM, slopePct: so.slopePct, tiled: !!so.tiled },
-        lastRun: x ? { yieldPctOfNormal: Math.round(x.yieldPctOfNormal), note: x.note || null, moneyNote: x.moneyNote || null } : null };
+        lastRun: x ? { yieldPctOfNormal: x.noFigure ? null : Math.round(x.yieldPctOfNormal), noFigure: x.noFigure || undefined, note: x.note || null, moneyNote: x.moneyNote || null } : null };
     });
     var mine = !!(FS.own && FS.own.anyUsed());
     if (mine) fields.forEach(function (x) { if (x.lastRun) x.lastRun.moneyNote = null; });

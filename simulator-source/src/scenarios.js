@@ -105,7 +105,7 @@
   function series(controls) {
     var years = null, pct = null, usd = null, acres = 0, moneyOk = true;
     D.farm.fields.forEach(function (f) {
-      var d = FS.engine.seasons(f.id, controls); if (!d || !d.plan) return;
+      var d = FS.engine.seasons(f.id, controls); if (!d || !d.plan || d.plan.noFigure) return;
       if (!years) { years = d.years.slice(); pct = years.map(function () { return 0; }); usd = years.map(function () { return 0; }); }
       acres += f.acres;
       d.plan.pct.forEach(function (v, i) { pct[i] += (v == null ? 0 : v) * f.acres; });

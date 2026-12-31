@@ -111,10 +111,12 @@
   }
   function setupField(id) { var s = FS.farmSetup.setup; return (s && s.fields && s.fields.filter(function (x) { return x.id === id; })[0]) || {}; }
   function asValue(c) { return c === 'maize' ? 'corn' : c || ''; }
+  function assumedLabel(f) { var c = f.lib ? FS.lib.cropsOf(D.initialControls.crops.plans[f.id])[0] : null; return c ? 'Assumed: ' + FS.lib.cap(FS.lib.name(c)) : 'Assumed'; }
   function ownCrops(f) {
     var a = setupField(f.id), last = f.lib ? f.lastCrop : a.lastCrop || f.lastCrop;
     if (f.otherCrop || !FS.lib) return '';
-    return cropSelect('fs-own-last', 'This field grew last year', asValue(last), '') + cropSelect('fs-own-crop1', 'It grows now', asValue(a.crop1), 'Usual rotation') + cropSelect('fs-own-crop2', 'Then a second crop', asValue(a.crop2), 'No second crop');
+    var now = f.assumed && !a.crop1 ? assumedLabel(f) : 'Usual rotation';
+    return cropSelect('fs-own-last', 'This field grew last year', f.assumed ? '' : asValue(last), last === 'fallow' || f.assumed ? 'Not said' : '') + cropSelect('fs-own-crop1', 'It grows now', asValue(a.crop1), now) + cropSelect('fs-own-crop2', 'Then a second crop', asValue(a.crop2), 'No second crop');
   }
   // cost, price and usual harvest for each library crop the farm grows or is trying, per hectare (or acre) in local money
   function drawMoney() {
@@ -128,20 +130,23 @@
     box.hidden = !list.length;
     if (!list.length) { box.innerHTML = ''; return; }
     var open = !!box.querySelector('details[open]');
-    var area = U.areaWord();
+    var area = U.moneyAreaWord();
     function input(kind, id, label, value) {
       return '<div class="fs-lib-input"><label for="fs-lib-' + kind + '-' + id + '">' + label + '</label><input type="number" min="0" step="any" inputmode="decimal" id="fs-lib-' + kind + '-' + id + '" data-kind="' + kind + '" data-crop="' + id + '" value="' + (value == null ? '' : value) + '"></div>';
     }
     function round(v) { return Math.round(v * 100) / 100; }
+    var code = (L.data && L.data.country && L.data.country.currency) || '';
     box.innerHTML = '<details class="fs-fold"' + (open ? ' open' : '') + '><summary>Your Costs, Prices And Harvests</summary><p class="fs-result-limit">In your own money. Profit is shown only when you give a cost. A price or harvest you type replaces the published one.</p>' +
       list.map(function (id) {
         var i = L.inputs, cost = i.cost[id], price = i.price[id], normal = i.normal[id], p = L.price(id), n = L.normalYield(id);
+        var cur = (p && p.currency) || code, money = cur === 'USD' ? '$' : cur, unit = U.priceUnit(id).word, no = FS.engine.noHarvest && FS.engine.noHarvest(id);
+        var published = p && p.year ? 'Published price: ' + esc(L.priceMoney(U.priceOut(p.v, id), p.currency)) + ' per ' + unit + ' (' + p.year + ').' : price != null ? '' : 'No published price here.';
+        var harvest = no ? no.words + '.' : n && n.kind !== 'farmer' ? 'Published harvest: ' + esc(U.yield(n.t, id)) + '.' : n ? '' : 'No published harvest here: please enter yours.';
         return '<div class="fs-lib-field"><p><b>' + esc(L.cap(L.name(id))) + '</b></p>' +
-          input('cost', id, 'All costs per ' + area, cost == null ? null : round(U.perArea(cost))) +
-          input('price', id, 'Price per tonne' + (p && p.currency ? ' (' + p.currency + ')' : ''), price == null ? null : price) +
+          input('cost', id, 'All costs per ' + area + (money ? ' (' + money + ')' : ''), cost == null ? null : round(U.costOut(cost))) +
+          input('price', id, 'Price per ' + unit + (money ? ' (' + money + ')' : ''), price == null ? null : Math.round(U.priceOut(price, id) * 1000) / 1000) +
           input('normal', id, 'Your usual harvest (' + U.yieldUnit(id) + ')', normal == null ? null : round(U.yieldOut(normal, id))) +
-          '<p class="fs-result-limit">' + (p && p.year ? 'Published price: ' + esc(L.money(p.v, p.currency)) + ' per tonne (' + p.year + ').' : price != null ? '' : 'No published price here.') + ' ' +
-          (n && n.kind !== 'farmer' ? 'Published harvest: ' + esc(U.yield(n.t, id)) + '.' : n ? '' : 'No published harvest here: please enter yours.') + '</p></div>';
+          '<p class="fs-result-limit">' + published + ' ' + harvest + '</p></div>';
       }).join('') + '</details>';
   }
 
@@ -298,7 +303,8 @@
       if (e.target.id === 'fs-other-units' && FS.units) { FS.units.set(e.target.value); if (FS.farmSetup.refresh) FS.farmSetup.refresh(); return; }
       var kind = e.target.getAttribute && e.target.getAttribute('data-kind'); if (!kind) return;
       var id = e.target.getAttribute('data-crop'), v = e.target.value === '' ? null : Number(e.target.value);
-      if (v != null && kind === 'cost') v = FS.units.perAreaIn(v);
+      if (v != null && kind === 'cost') v = FS.units.costIn(v);
+      if (v != null && kind === 'price') v = FS.units.priceIn(v, id);
       if (v != null && kind === 'normal') v = FS.units.yieldIn(v, id);
       FS.lib.setInput(kind, id, v);
       A.runSimulation('ui');

@@ -130,6 +130,7 @@
       var own = FS.own && L.crops.some(function (c) { return FS.own.used(f.id, c.id); });
       return '<div class="fs-lib-field"' + (own ? ' translate="no"' : '') + '><p><b>' + esc(f.name) + '</b> (' + esc(x.planLabel.toLowerCase()) + ', ' + season(L.year) + '). ' + L.lines.map(function (t) { return esc(cap(t)); }).join(' ') + '</p>' +
         '<p>' + esc(cap(L.waterWords)) + '. ' + esc(L.money) + '</p>' +
+        (L.notes && L.notes.length ? '<p class="fs-result-limit">' + L.notes.map(esc).join(' ') + '</p>' : '') +
         '<details class="fs-fold" id="fs-lib-' + f.id + '"><summary>Where These Figures Come From</summary><ul class="fs-detail-list">' + rows + '</ul></details></div>';
     }).join('');
   }
@@ -163,20 +164,25 @@
     if (ps) sc += ', planting ' + Math.abs(ps) + ' days ' + (ps < 0 ? 'earlier' : 'later');
     var irr = FS.irrigationWords ? FS.irrigationWords(r.inputs.crops && r.inputs.crops.irrigation) : '';
     if (irr) sc += ', ' + irr;
-    all.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
+    // fields whose crops will not ripen here in most years have no harvest figure: they are left out of the farm's percent and the bars
+    var figured = all.filter(function (f) { return !s.fields[f.id].noFigure; });
+    var none = all.filter(function (f) { return s.fields[f.id].noFigure; }).map(function (f) { return esc(f.name) + ': ' + esc(s.fields[f.id].noFigure) + '.'; }).join(' ');
+    figured.forEach(function (f) { tot += s.fields[f.id].yieldPctOfNormal * s.fields[f.id].acres; ac += s.fields[f.id].acres; });
     var pctNormal = Math.round(tot / (ac || 1));
     var us = FS.moneyOk(), oats = all.some(function (f) { return s.fields[f.id].moneyNote && !s.fields[f.id].lib; }), farmMoney = FS.absMoneyOk() && !libs.length;
     var moneyLimit = allLib ? ' Money is shown only from your country’s published farm-gate prices or prices you enter.' : !us ? ' Money and bushels are not shown outside the U.S.: the prices and costs here are U.S. figures. Harvests are a percent of a normal crop on your own farm.' :
       oats ? ' Dollar totals are unavailable for oats because its prices and costs are rough estimates.' :
       !farmMoney ? ' Dollar totals use Iowa costs, so this farm shows differences between plans instead.' : '';
-    open = !all.length ? 'None of these fields has a crop this tool models, so there is no harvest estimate yet.' : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
+    open = !all.length ? 'None of these fields has a crop this tool models, so there is no harvest estimate yet.' : !figured.length ? none : 'In ' + esc(sc) + ', your farm grows about ' + pctNormal + '% of a normal crop' +
       (!oats && farmMoney ? ' and ' + earns(s.farm.returnTotal) : '') + '.';
-    h = '<div class="fs-cmp"></div><p class="fs-sum-line">' + open + '</p>' +
+    var assumed = every.map(function (f) { return f.assumed; }).filter(Boolean)[0];
+    h = '<div class="fs-cmp"></div><p class="fs-sum-line">' + open + (figured.length && none ? ' ' + none : '') + '</p>' +
+      (assumed ? '<p class="fs-result-limit fs-assumed">' + esc(assumed) + '</p>' : '') +
       '<p class="fs-result-limit">Use past seasons to compare plans. This is a planning tool, not a forecast.' + moneyLimit + '</p>' + skippedLine +
       (FS.sourcesLine ? '<p class="fs-src-line">' + esc(FS.sourcesLine()) + '</p>' : '') +
       libHtml(s.fields, libs) +
       (libs.length ? FS.leftOutHtml(libs.map(function (f) { return f.id; })) : '') +
-      fieldBars(s.fields, all) +
+      fieldBars(s.fields, figured) +
       '<details id="fs-result-details" class="fs-fold fs-result-details"><summary>See Details</summary><div class="fs-details-body">' +
       scenarioBanner(r);
     if (oats && us) h += '<p>Money is unavailable for oats because its prices and costs are rough estimates.</p>';
@@ -237,6 +243,7 @@
     var data = null, fid = S.get().selectedField;
     try { if (FS.engine && FS.engine.seasons) data = FS.engine.seasons(fid, r.inputs); } catch (e) { console.error(e); }
     if (!data || !data.years || !data.years.length || !data.current) { wrap.innerHTML = ''; return; }
+    if (data.plan && data.plan.noFigure) { wrap.innerHTML = '<p class="fs-strip-cap">' + esc(data.plan.noFigure) + '.</p>'; return; }
     var f = D.farm.fields.filter(function (x) { return x.id === fid; })[0], name = f ? f.name : 'this field';
     var diff = FS.moneyOk() && data.plan && data.plan.plan !== data.current.plan && data.diffPerAcre && data.diffPerAcre.some(function (v) { return v != null; });
     var sel = yearOf(r.inputs.weather.scenario), n = data.years.length;

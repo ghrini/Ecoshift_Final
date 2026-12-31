@@ -74,9 +74,9 @@
       var prices = [], costs = [];
       Object.keys(crops).forEach(function (id) {
         var p = L.price(id), cost = L.inputs.cost[id];
-        if (p) prices.push(L.name(id) + ' ' + L.money(p.v, p.currency) + ' a tonne (' + (p.year ? 'national farm-gate average ' + p.year + ', FAOSTAT' : 'your price') + ')');
+        if (p) prices.push(L.name(id) + ' ' + L.priceMoney(FS.units.priceOut(p.v, id), p.currency) + ' a ' + FS.units.priceUnit(id).word + ' (' + (p.year ? 'national farm-gate average ' + p.year + ', FAOSTAT' : 'your price') + ')');
         else prices.push(L.name(id) + ': no price');
-        if (cost != null) costs.push(L.name(id) + ' ' + L.money(metric() ? cost : cost / FS.units.AC_PER_HA, p && p.currency) + ' per ' + FS.advice.areaWord());
+        if (cost != null) costs.push(L.name(id) + ' ' + L.money(FS.units.costOut(cost), p && p.currency) + ' per ' + FS.units.moneyAreaWord());
       });
       li.push('Prices: ' + prices.join('; ') + '.' + shift);
       li.push(costs.length ? 'Costs, as you entered them: ' + costs.join('; ') + '.' : 'Costs: none entered, so no profit is given.');
@@ -107,6 +107,8 @@
     if (ww.rainSwing || ww.hotDays || (ww.events || []).length) w.push('extra weather events or swings');
     if (c.crops && c.crops.plantShiftDays) w.push('planting ' + FS.plantWords(c.crops.plantShiftDays));
     if (w.length) li.push('What-if settings in use: ' + w.join(', ') + '.');
+    var said = D().farm.fields.map(function (f) { return f.assumed; }).filter(Boolean)[0];
+    if (said) li.push(said);
     if (FS.own && FS.own.anyUsed()) li.push('Where you chose it, a field\'s normal harvest is the average of the harvests you entered.');
     return li;
   }

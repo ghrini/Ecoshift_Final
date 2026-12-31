@@ -38,6 +38,19 @@
   // an amount of money per hectare, in the farmer's area unit
   U.perArea = function (perHa) { return U.metric() ? perHa : perHa / AC_PER_HA; };
   U.perAreaIn = function (v) { return U.metric() ? v : v * AC_PER_HA; };
+  // Money and price boxes: U.S. farms keep $ per acre and per bushel; other farms follow their units. A price is kept per tonne inside.
+  function usFarm() { try { return FS.engine.site().us !== false; } catch (e) { return true; } }
+  U.moneyAreaWord = function () { return usFarm() ? 'acre' : U.areaWord(); };
+  U.costOut = function (perHa) { return U.moneyAreaWord() === 'acre' ? perHa / AC_PER_HA : perHa; };
+  U.costIn = function (v) { return U.moneyAreaWord() === 'acre' ? v * AC_PER_HA : v; };
+  // { word: 'tonne' | 'bushel' | 'pound', perTonne: how many of them make a tonne }
+  U.priceUnit = function (crop) {
+    if (!usFarm() && U.metric()) return { word: 'tonne', perTonne: 1 };
+    var bu = BUSHEL_KG[crop];
+    return bu ? { word: 'bushel', perTonne: 1000 / bu } : { word: 'pound', perTonne: 1000 / 0.45359237 };
+  };
+  U.priceOut = function (perT, crop) { return perT / U.priceUnit(crop).perTonne; };
+  U.priceIn = function (v, crop) { return v * U.priceUnit(crop).perTonne; };
   // Sentences written in U.S. units by the Iowa corn and soybean model, turned into metric ones. Does nothing in U.S. units.
   U.prose = function (s) {
     if (!U.metric() || typeof s !== 'string') return s;

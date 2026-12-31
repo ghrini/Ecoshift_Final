@@ -114,6 +114,51 @@ function faoFor(iso3, crop) {
   return { yield: yields.sort(sort), price: price.sort(sort) };
 }
 
+// The most a national figure can plausibly be (our own rule, DATA_NOTES.md "Plausible Harvests"): 1.5 times what only one country in twenty
+// averages more than, over each country's last five years in the file. A few national figures are many times any other (FAO artefacts).
+function yieldLimit(crop) {
+  const ys = byCountry("fao_country_yield.csv.gz");
+  if (!ys) return null;
+  if (!ys.limits) ys.limits = new Map();
+  if (!ys.limits.has(crop)) {
+    const means = [];
+    for (const [k, rows] of ys) {
+      if (!k.endsWith(`|${crop}`)) continue;
+      const v = rows.slice().sort((a, b) => a.year - b.year).slice(-5).map((r) => Number(r.yield_t_ha)).filter((x) => x > 0);
+      if (v.length) means.push(v.reduce((a, b) => a + b, 0) / v.length);
+    }
+    means.sort((a, b) => a - b);
+    ys.limits.set(crop, means.length ? 1.5 * means[Math.floor(0.95 * (means.length - 1))] : null);
+  }
+  return ys.limits.get(crop);
+}
+// harvested area, the mean of the years in the file (fao_area.py: the last five), in hectares; null when FAOSTAT has none
+function areaFor(iso3, crop) {
+  const m = byCountry("fao_country_area.csv.gz"), rows = m && m.get(`${iso3}|${crop}`);
+  return rows ? rows.reduce((a, r) => a + Number(r.area_ha), 0) / rows.length : null;
+}
+// the currency of the country's published crop prices: the newest confirmed one of any crop
+function currencyOf(iso3) {
+  const m = byCountry("fao_country_price.csv.gz");
+  let best = null;
+  for (const crop of new Set(Object.values(CROPS).map((c) => c.fao))) {
+    for (const r of (m && m.get(`${iso3}|${crop}`)) || []) if (r.currency_confirmed === "yes" && r.currency && (!best || Number(r.year) > Number(best.year))) best = r;
+  }
+  return best ? best.currency : "";
+}
+// GDHY covers this crop, but neither this square nor any of the eight around it has a yield in any year. GDHY has holes (single empty
+// squares inside big farming areas), so one empty square is not enough to say the crop is not in the records here.
+const GDHY_FILES = { maize: ["maize"], rice: ["rice"], soybean: ["soybean"], wheat: ["winter_wheat", "spring_wheat"] };
+function gdhyNone(lat, lon, faoCrop) {
+  const files = (GDHY_FILES[faoCrop] || []).map((f) => json(`gdhy_${f}.json.gz`));
+  if (!files.length || files.some((g) => !g)) return false;
+  for (const i of [-0.5, 0, 0.5]) for (const j of [-0.5, 0, 0.5]) {
+    const key = cellKey(Math.max(-89.9, Math.min(89.9, lat + i)), ((lon + j + 540) % 360) - 180);
+    if (files.some((g) => g.cells[key])) return false;
+  }
+  return true;
+}
+
 /* ---------- preceding-crop effects ---------- */
 function rotationRows() {
   return cached("rotation_effects.csv", parseCsv) || [];
@@ -129,12 +174,12 @@ async function cropData(lat, lon, ids, cc, lookup = photonCountry) {
   }
   if (country) {
     const iso = isoOf(country.cc);
-    if (iso) { country.iso3 = iso.iso3; country.name = country.name || iso.name; }
+    if (iso) { country.iso3 = iso.iso3; country.name = country.name || iso.name; country.currency = currencyOf(iso.iso3); }
   }
   const crops = {};
   let faoMissing = false;
   for (const id of ids) {
-    const C = CROPS[id], out = { calendar: null, gdhy: null, fao: null, notes: [] };
+    const C = CROPS[id], out = { calendar: null, gdhy: null, fao: null, notes: [], limit: yieldLimit(C.fao), gdhyNone: gdhyNone(lat, lon, C.fao) };
     crops[id] = out;
     const cal = C.cal ? json(`calendar_${C.cal}.json.gz`) : null, v = cal && cal.cells[key];
     if (v) {
@@ -160,6 +205,7 @@ async function cropData(lat, lon, ids, cc, lookup = photonCountry) {
       if (!f) faoMissing = true;
       else {
         out.fao = f;
+        f.area = areaFor(country.iso3, C.fao);
         if (!f.yield.length) out.notes.push("FAOSTAT has no national yield for this crop here.");
         if (!f.price.length) out.notes.push("FAOSTAT has no confirmed national price for this crop here.");
         if (f.yield.length || f.price.length) sources.add("FAOSTAT (FAO), national yields and producer prices, CC BY 4.0, https://www.fao.org/faostat/");

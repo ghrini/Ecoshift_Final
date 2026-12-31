@@ -115,26 +115,52 @@
     var slope = den ? num / den : 0, at = xs[n - 1], v = my + slope * (at - mx);
     return v > 0 ? { t: v, year: at, first: xs[0], n: n, slope: slope } : null;
   };
+  // ---- plausible harvests (DATA_NOTES.md, "Plausible Harvests")
+  // the most a national average can be (from all countries, sent by the server), or null
+  function worldLimit(id) { var d = info(id); return d && d.limit > 0 ? d.limit : null; }
+  // the most a GDHY square can be: that, and 1.5 times the best year FAOSTAT records for the country (our own rule)
+  function squareLimit(id) {
+    var d = info(id), y = (d && d.fao && d.fao.yield) || [], best = 0, i, w = worldLimit(id);
+    for (i = 0; i < y.length; i++) best = Math.max(best, y[i].t_ha);
+    var c = best > 0 ? 1.5 * best : null;
+    return c == null ? w : w == null ? c : Math.min(c, w);
+  }
+  // { trend, tooHigh } for this crop's GDHY square; trend is null without a record
+  function square(id) {
+    var d = info(id), tr = d && L.trend(d.gdhy), lim = tr && squareLimit(id);
+    return { trend: tr || null, tooHigh: !!(tr && lim != null && tr.t > lim) };
+  }
+  L.gdhyRejected = function (id) { return square(id).tooHigh; };
   L.normalYield = function (id) {
     var own = L.inputs.normal[id];
     if (own > 0) return { t: own, kind: 'farmer', source: 'your usual harvest, as you entered it' };
-    var d = info(id), tr = d && L.trend(d.gdhy);
-    if (tr) return { t: tr.t, kind: 'gdhy', source: 'GDHY satellite-based record for your 0.5 degree square: straight-line trend of ' + tr.first + '-' + tr.year + ' read at ' + tr.year };
+    var d = info(id), g = square(id), tr = g.trend;
+    if (tr && !g.tooHigh) return { t: tr.t, kind: 'gdhy', source: 'GDHY satellite-based record for your 0.5 degree square: straight-line trend of ' + tr.first + '-' + tr.year + ' read at ' + tr.year };
     var y = d && d.fao && d.fao.yield;
     if (y && y.length) {
-      var last = y.slice(-5);
-      return { t: mean(last.map(function (r) { return r.t_ha; })), kind: 'fao', source: 'FAOSTAT national average yield for ' + countryName() + ', ' + last[0].year + '-' + last[last.length - 1].year };
+      var last = y.slice(-5), v = mean(last.map(function (r) { return r.t_ha; })), lim = worldLimit(id);
+      if (lim != null && v > lim) return null;
+      return { t: v, kind: 'fao', source: 'FAOSTAT national average yield for ' + countryName() + ', ' + last[0].year + '-' + last[last.length - 1].year +
+        (g.tooHigh ? '. The GDHY record for your square is far above anything ' + countryName() + ' records, so it is not used' : '') };
     }
     return null;
+  };
+  // why there is no normal harvest, when a published figure exists but is not believable
+  L.noNormalWhy = function (id) {
+    if (L.normalYield(id)) return '';
+    var d = info(id), has = square(id).tooHigh || !!(d && d.fao && d.fao.yield && d.fao.yield.length);
+    return has ? 'the published figures for ' + countryName() + ' are far above what is believable' : '';
   };
   function countryName() { var c = L.data && L.data.country; if (!c) return 'your country'; if (c.name) return c.name; try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c.cc); } catch (e) { return c.cc; } }
   L.countryName = countryName;
   L.price = function (id) {
     var own = L.inputs.price[id], d = info(id), p = d && d.fao && d.fao.price && d.fao.price.length ? d.fao.price[d.fao.price.length - 1] : null;
-    var cur = (p && p.currency) || '';
+    var cur = (p && p.currency) || (L.data && L.data.country && L.data.country.currency) || '';
     if (own > 0) return { v: own, currency: cur, source: 'your own price' };
     return p ? { v: p.value, currency: cur, year: p.year, source: 'FAOSTAT national farm-gate average for ' + countryName() + ' in ' + p.year } : null;
   };
+  // a price per unit is small, so it keeps its decimals
+  L.priceMoney = function (v, currency) { return (currency ? currency + ' ' : '') + Number(v).toLocaleString('en-US', { maximumFractionDigits: v < 10 ? 2 : v < 100 ? 1 : 0 }) + (currency ? '' : ' (local currency)'); };
   L.money = function (v, currency) { var r = Math.round(v); return (r < 0 ? '−' : '') + (currency ? currency + ' ' : '') + Math.abs(r).toLocaleString('en-US') + (currency ? '' : ' (local currency)'); };
 
   // ---------------------------------------------------------------- the crop before
@@ -436,6 +462,32 @@
     return 'Not commonly grown in ' + countryName() + ' (FAO records no harvest there in ' + (last - 4) + '-' + last + ').';
   };
 
+  // notes (never a block) on whether the crop shows up in the records here: GDHY for the square, FAOSTAT for the country
+  L.areaNotes = function (id) {
+    var d = info(id), out = [], c = L.countryNote(id);
+    if (d && d.gdhyNone) out.push('Not grown in this area in the yield records (GDHY).');
+    if (c) out.push(c);
+    return out;
+  };
+  // The crop to assume when the farmer did not say what they grow: of the crops FAOSTAT records in this country and that pass the
+  // temperature check (suits(id) -> { ok, checked }), the one with the largest harvested area; where FAOSTAT has no area, the one
+  // with the largest recorded yield. -> { id, by: 'area' | 'yield' | 'weather' } or null
+  L.assumedCrop = function (suits) {
+    var all = ORDER.map(function (id) {
+      var d = info(id), y = (d && d.fao && d.fao.yield) || [], r = suits(id);
+      return { id: id, ok: r.ok && r.checked, grown: !!y.length && !L.countryNote(id), area: (d && d.fao && d.fao.area) || 0,
+               t: y.length ? mean(y.slice(-5).map(function (x) { return x.t_ha; })) : 0, record: !!(d && d.gdhy), none: !!(d && d.gdhyNone) };
+    }).filter(function (x) { return x.ok; });
+    var grown = all.filter(function (x) { return x.grown; });
+    // FAOSTAT has one "wheat": take the type with a record in this square, else the spring type
+    function better(a, b) { return (b.area - a.area) || (b.t - a.t) || (b.record - a.record) || (a.none - b.none); }
+    if (grown.length) {
+      grown.sort(better);
+      return { id: grown[0].id, by: grown[0].area > 0 ? 'area' : 'yield' };
+    }
+    return all.length ? { id: all[0].id, by: 'weather' } : null;
+  };
+
   // ---------------------------------------------------------------- every past season of one field
   var cache = {};
   L.reset = function () { cache = {}; };
@@ -448,7 +500,7 @@
   // GDHY against the model at this cell, for a crop planted and harvested in the same calendar year: do good and bad years match?
   L.checkAgainstRecord = function (W, id, cal, soil) {
     var d = info(id), g = d && d.gdhy;
-    if (!g || cal.basis !== 'ggcmi' || cal.plant + cal.length > N) return null;
+    if (!g || L.gdhyRejected(id) || cal.basis !== 'ggcmi' || cal.plant + cal.length > N) return null;
     var xs = [], ys = [], yrs = [];
     for (var i = 1; i < W.years.length; i++) {
       var r = L.run(W, [{ id: id, plant: cal.plant, length: cal.length }], null, soil, false, i * N, false);

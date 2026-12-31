@@ -152,8 +152,18 @@
         var nm = quant(n.bu, 0.5), om = quant(f.bu, 0.5);
         var bu = (!FS.moneyOk || FS.moneyOk()) && !n.lib;   // outside the U.S. and for library crops: percent of a normal crop, never bushels
         if (!bu) { nm = quant(n.pct, 0.5); om = quant(f.pct, 0.5); }
-        return { name: n.name, pc: n.lib ? '%' : '', acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
+        var row = { name: n.name, pc: n.lib ? '%' : '', acres: n.acres, plan: n.planLabel, crop: n.crop, grain: grain, other: n.notModelled, noFigure: n.noFigure || '', own: false, normal: nm, med: om, p10: quant(bu ? f.bu : f.pct, 0.1), p90: quant(bu ? f.bu : f.pct, 0.9),
                  pct: nm > 0 ? (om - nm) / nm * 100 : null };
+        row.unit = bu ? '' : '%';
+        // the farmer's own average, where they chose to use it: the table is then a harvest in their units, not a percent or a budget's bushels
+        if (n.own && grain) {
+          var crop = n.crop, per = bu ? (FS.units.BUSHEL_KG[crop] ? FS.units.BUSHEL_KG[crop] * FS.units.AC_PER_HA / 1000 : 0) : n.own / 100;   // t/ha per model unit
+          if (per) {
+            ['normal', 'med', 'p10', 'p90'].forEach(function (k) { if (row[k] != null) row[k] = FS.units.yieldOut(row[k] * per, crop); });
+            row.own = true; row.unit = ' ' + FS.units.yieldUnit(crop);
+          }
+        }
+        return row;
       }) };
     } catch (e) { console.error('[Field Shift] outlook model failed:', e); model = { error: 'The simulator could not replay the seasons with these days.' }; }
   }
@@ -166,7 +176,7 @@
     var my = seq, body = {
       place: w.label, today: data.today, season: model.year, us: !FS.moneyOk || FS.moneyOk(),
       warnings: warnList.map(function (x) { return { title: x.title, text: x.text, estimate: x.est }; }),
-      harvest: !ownHistory() ? [] : (model.fields || []).filter(function (f) { return f.grain; }).map(function (f) {
+      harvest: !ownHistory() ? [] : (model.fields || []).filter(function (f) { return f.grain && !f.own && !f.noFigure; }).map(function (f) {   // the farmer's own harvests are never sent
         var o = { field: f.name, plan: f.plan, crop: f.crop, changePct: f.pct != null ? r1(f.pct) : null }, bu = !FS.moneyOk || FS.moneyOk();
         o[bu ? 'normalBu' : 'normalPctOfNormalCrop'] = f.normal && r0(f.normal); o[bu ? 'withForecastBu' : 'withForecastPct'] = f.med && r0(f.med); return o;
       }),
@@ -238,13 +248,17 @@
     if (model.error) return '<p class="fs-ol-err">' + esc(model.error) + '</p>';
     var m0 = FS.calendar.modelMonth(month(data.today)), early = m0 >= 10 || m0 <= 2;
     var unit = !FS.moneyOk || FS.moneyOk() ? 'Bushels per acre.' : 'Percent of a normal crop on your farm.';
+    var mine = model.fields.filter(function (f) { return f.own; });
+    if (mine.length) unit += ' ' + mine.map(function (f) { return esc(f.name); }).join(' and ') + (mine.length > 1 ? ' use' : ' uses') + ' your own average harvest, in ' + mine[0].unit.trim() + '.';
+    function val(f, v) { return f.own ? (Math.round(v * (v < 20 ? 10 : 1)) / (v < 20 ? 10 : 1)) + f.unit : r0(v) + f.pc; }
+    function span(f) { return f.own ? val(f, f.p10).replace(f.unit, '') + '–' + val(f, f.p90) : r0(f.p10) + '–' + r0(f.p90) + f.pc; }
     var yn = FS.calendar.seasonName(model.year);
-    function none(f) { return f.other ? esc(f.other) + ' is not modelled yet' : 'No grain harvest on this plan'; }
+    function none(f) { return f.other ? esc(f.other) + ' is not modelled yet' : f.noFigure ? esc(f.noFigure) : 'No grain harvest on this plan'; }
     var nY = (FS.data.climate.meta.years || []).length;
     if (early) {   // before planting the model does not let these days change the harvest, so no "change" column is shown
       var rowsE = model.fields.map(function (f) {
         if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="2">' + none(f) + '</td></tr>';
-        return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td></tr>';
+        return '<tr' + (f.own ? ' translate="no"' : '') + '><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + val(f, f.normal) + '</td><td>' + span(f) + '</td></tr>';
       }).join('');
       return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
         '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">Range (10th–90th)</th></tr></thead><tbody>' + rowsE + '</tbody></table></div>' +
@@ -253,7 +267,7 @@
     var rows = model.fields.map(function (f) {
       if (!f.grain || !(f.normal > 0)) return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td colspan="4">' + none(f) + '</td></tr>';
       var pr = f.pct == null ? null : r1(f.pct), pc = pr == null ? '–' : (pr > 0 ? '+' : pr < 0 ? '−' : '') + Math.abs(pr) + '%';
-      return '<tr><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + r0(f.normal) + f.pc + '</td><td>' + r0(f.med) + f.pc + '</td><td>' + r0(f.p10) + '–' + r0(f.p90) + f.pc + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
+      return '<tr' + (f.own ? ' translate="no"' : '') + '><th scope="row">' + esc(f.name) + '</th><td>' + esc(f.plan) + '</td><td>' + val(f, f.normal) + '</td><td>' + val(f, f.med) + '</td><td>' + span(f) + '</td><td class="' + (f.pct <= -1 ? 'is-down' : f.pct >= 1 ? 'is-up' : '') + '">' + pc + '</td></tr>';
     }).join('');
     return '<details class="fs-fold fs-ol-details fs-ol-harvestfold"><summary>Next Harvest (' + yn + ')</summary><p class="fs-ol-prov">' + prov('observed') + ' ' + unit + '</p>' +
       '<div class="fs-ol-tablewrap"><table class="fs-ol-table fs-ol-harvest"><thead><tr><th scope="col">Field</th><th scope="col">Plan</th><th scope="col">Normal (median)</th><th scope="col">With these 30 days (median)</th><th scope="col">Range (10th–90th)</th><th scope="col">Change</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
@@ -355,6 +369,9 @@
   }
   // open or close it from code (the guide opens it to show what is inside)
   function setOpen(on) { var b = el && el.querySelector('#fs-ol-toggle'); if (b && (b.getAttribute('aria-expanded') === 'true') !== !!on) b.click(); }
+
+  // a run means the farm, a plan or the farmer's own average may have changed: the harvest table is worked out again
+  if (FS.store) FS.store.on('sim:done', function () { if (el && opened && data) { runModel(); render(); } });
 
   FS.outlook = { mount: mount, refresh: refresh, open: setOpen, _warnings: warnings, _dayIndex: dayIndex };
 })();

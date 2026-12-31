@@ -75,7 +75,7 @@
   Q.setDefaultFields = function (f) { DEFAULT_FIELDS = f.map(function (x) { return { id: x.id, acres: x.acres, lastCrop: x.lastCrop }; }); };
   function defaultFields() { return clone(DEFAULT_FIELDS || [{ id: 'north', acres: 80, lastCrop: 'corn' }, { id: 'creek', acres: 40, lastCrop: 'corn' }, { id: 'west', acres: 40, lastCrop: 'soybean' }, { id: 'south', acres: 120, lastCrop: 'soybean' }]); }
   Q.blank = function () {
-    return { v: 2, example: false, name: '', site: 'story-ia', point: null, fit: null, place: null, plantMonth: null, fields: defaultFields(), fieldCount: 4, tenure: '', lease: '', experience: '', practices: [], livestock: [], water: '', drainage: '', tile: '', slope: '', soilTest: '',
+    return { v: 2, example: false, cropsSkipped: true, name: '', site: 'story-ia', point: null, fit: null, place: null, plantMonth: null, fields: defaultFields(), fieldCount: 4, tenure: '', lease: '', experience: '', practices: [], livestock: [], water: '', drainage: '', tile: '', slope: '', soilTest: '',
       limits: [], limitsNote: '', wont: [], contracted: null, budget: '', costShare: '', priorities: [], trial: '', worries: '', buyers: [], buyersNote: '', other: '' };
   };
   Q.example = function () { var a = Q.blank(); a.example = true; return a; };
@@ -96,6 +96,7 @@
       var okF = POS.every(function (p) { var f = raw.fields.filter(function (x) { return x && x.id === p[0]; })[0]; return f && f.acres >= 0.25 && f.acres <= 640 && cropOk(f.lastCrop); });
       if (!okF) return null;
       a.site = raw.site;
+      a.cropsSkipped = raw.cropsSkipped === true;   // farms saved before this was recorded keep their crops as they are
       a.fieldCount = countOf(raw.fieldCount);
       a.point = normPoint(raw.point);
       a.fit = a.point && raw.fit && typeof raw.fit === 'object' && raw.fit.local && typeof raw.fit.key === 'string' ? raw.fit : null;   // checked again against the answers in app.js
@@ -108,6 +109,7 @@
         if (cropOk(f.crop1)) o.crop1 = f.crop1;
         if (cropOk(f.crop2)) o.crop2 = f.crop2;
         if (f.own) o.own = true;
+        if (f.lastUnknown) o.lastUnknown = true;
         return o;
       });
       // the crop calendar and yield figures last read for this point (app.js reads them again on each visit)
@@ -235,7 +237,7 @@
     row('location', 'Farm', a.point ? (a.point.label || 'Your location') + (a.place || (a.point && !builtin(a.point)) ? ' (its own weather and soil)' : ' (' + countyName(a.site) + ' data, fitted to your spot)') : countyName(a.site), 'sim');
     if (a.plantMonth && FS.calendar) row('location', 'Usual planting month', FS.calendar.monthName(a.plantMonth), 'sim');
     row('fields', 'Fields', a.fields.map(function (f) {
-      return labelOf(POS, f.id) + ' ' + areaText(a, f.acres) + (metricFor(a) ? ' ha' : ' acres') + ', ' + cropWord(f.lastCrop) + ' last year' + (f.crop1 ? ', ' + cropWord(f.crop1) + ' this year' : '') + (f.crop2 ? ', then ' + cropWord(f.crop2) : '');
+      return labelOf(POS, f.id) + ' ' + areaText(a, f.acres) + (metricFor(a) ? ' ha' : ' acres') + ', ' + (a.cropsSkipped && !f.own ? 'crop not given' : cropWord(f.lastCrop) + ' last year') + (f.crop1 ? ', ' + cropWord(f.crop1) + ' this year' : '') + (f.crop2 ? ', then ' + cropWord(f.crop2) : '');
     }).join('; '), 'sim');
     single('you', 'Own or rent', 'tenure', TENURE); single('you', 'Lease', 'lease', LEASE); single('you', 'Years on this land', 'experience', EXPERIENCE);
     many('you', 'Already doing', 'practices', PRACTICES); many('you', 'Animals', 'livestock', LIVESTOCK);
@@ -602,6 +604,7 @@
       var s = STEPS[idx];
       if (s.id === 'review') { start(); return; }
       if (!leave(skip)) return;
+      if (s.id === 'fields' && !skip) draft.cropsSkipped = false;   // Next on the crop question: the crops shown are the farmer's answer
       if (fromReview) { fromReview = false; go(STEPS.length - 1); return; }
       go(idx + 1);
     }
@@ -614,6 +617,7 @@
     $('fs-q-skip').addEventListener('click', function () { next(true); });
     $('fs-q-back').addEventListener('click', function () { if (!leave(false)) return; go(idx - 1); });
     $('fs-setup-example').addEventListener('click', function () { if (hooks.onExample) hooks.onExample(); });
+    root.addEventListener('change', function (e) { if (e.target.classList && e.target.classList.contains('fs-q-crop')) draft.cropsSkipped = false; });
     root.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.fs-q-change'); if (!b) return;
       fromReview = true; go(Math.max(0, Q.steps.indexOf(b.getAttribute('data-step'))));

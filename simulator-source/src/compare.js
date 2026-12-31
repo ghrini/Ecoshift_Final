@@ -82,6 +82,7 @@
     if (!h || !h.years.length) return null;
     var wi = 0, i;
     for (i = 1; i < h.pct.length; i++) if (h.pct[i] < h.pct[wi]) wi = i;
+    if (h.unripe) return { n: h.years.length, low: true, unripe: h.unripe, typical: null, worst: null, worstYear: null, below: null, losses: null, money: null, worstMoney: null, worstMoneyYear: null, sales: null, currency: h.currency, years: h.years };
     var s = { n: h.years.length, low: h.low, typical: median(h.pct), worst: h.pct[wi], worstYear: h.years[wi], below: h.pct.filter(low).length,
       losses: null, money: null, worstMoney: null, worstMoneyYear: null, sales: null, currency: h.currency, years: h.years };
     if (h.money && totalsOk(h)) {
@@ -96,6 +97,7 @@
   // "below 80% of normal in 4 of 44 years; a loss in 3; worst year 1988, 80%"
   A.countsText = function (s) {
     if (!s) return '';
+    if (s.unripe) return s.unripe.charAt(0).toLowerCase() + s.unripe.slice(1);
     if (s.low) return 'rain alone gives too little water for a harvest figure';
     return 'below 80% of normal in ' + s.below + ' of ' + s.n + ' years' + (s.losses != null ? '; a loss in ' + s.losses : '') +
       '; worst year ' + season(s.worstYear) + ', ' + Math.round(s.worst) + '% of normal';
@@ -105,7 +107,7 @@
   // the current plan and one other, over the seasons both were run
   function pair(fieldId, curPlan, altPlan, controls) {
     var c = history(fieldId, curPlan, controls), a = history(fieldId, altPlan, controls);
-    if (!c || !a || a.low || c.low) return null;
+    if (!c || !a || a.low || c.low || a.unripe || c.unripe) return null;
     var ci = [], ai = [];
     c.years.forEach(function (y, i) { var j = a.years.indexOf(y); if (j >= 0) { ci.push(i); ai.push(j); } });
     if (!ci.length) return null;
@@ -185,12 +187,10 @@
     function done(kind, altPlan, text) {
       out.kind = kind; out.alt = altPlan; out.altStats = altPlan ? A.stats(f.id, altPlan, controls) : null;
       out.sentence = pre + (pre ? text.charAt(0).toLowerCase() + text.slice(1) : text);
-      // the farmer's own crop is never left out, but if the temperature check doubts it, that is said rather than calling it the best
-      var suits = f.lib && FS.engine.suitability(f.id), doubt = suits ? FS.lib.cropsOf(cur).filter(function (c) { return suits.some(function (s) { return s.id === c && !s.ok; }); }) : [];
-      if (doubt.length) {
-        out.sentence = out.sentence.replace(/^((?:With your changed settings: )?)[Yy]our current plan did best of the options tried/, '$1No option tried beat your current plan');
-        out.sentence += ' Our temperature check doubts that ' + doubt.map(FS.lib.name).join(' or ') + ' can ripen here; your own field knows better than this check.';
-      }
+      return out;
+    }
+    if (mine.unripe) {
+      out.sentence = pre + 'No comparison on ' + f.name + '. ' + mine.unripe + '. The check looks at temperature only; if you do harvest it here, your own field knows better.';
       return out;
     }
     if (mine.low) return done('none', null, 'No comparison on ' + f.name + ': for your current plan, rain alone gives too little water for a harvest figure.');

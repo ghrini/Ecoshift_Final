@@ -3,7 +3,9 @@
 // The comparison sentence, the counts, the printable plan and the farmer's own yields.
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
 const path = require('node:path');
+const zlib = require('node:zlib');
 global.window = global;
 const stored = {};
 global.localStorage = { getItem: (k) => (k in stored ? stored[k] : null), setItem: (k, v) => { stored[k] = String(v); }, removeItem: (k) => { delete stored[k]; } };
@@ -20,11 +22,19 @@ const DEFAULT_FIELDS = FS.data.farm.fields.map((f) => ({ id: f.id, name: f.name,
 const run = () => { FS.store.get().farm = FS.data.farm; FS.store.get().controls = clone(FS.data.initialControls); return FS.actions.runSimulation('test'); };
 const example = () => { FS.data.climate = clone(CLIMATE); FS.lib.setData(null); assert.equal(FS.engine.setFarm({ site: 'story-ia', fields: DEFAULT_FIELDS }).ok, true); return run(); };
 let DATA;
+// Nakuru's own temperatures (tests/fixtures, NASA POWER), with the Story County rain and evaporation: a crop that cannot ripen on the weather
+// given gets no figures at all, so the temperatures have to be the farm's
+function nakuruWeather() {
+  const w = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'fixtures', 'power_nakuru.json.gz'))));
+  const out = { meta: Object.assign({}, CLIMATE.meta, w.meta), seasons: {} };
+  for (const y of out.meta.years) out.seasons[y] = Object.assign({ rain: CLIMATE.seasons[y].rain, et0: CLIMATE.seasons[y].et0 }, w.seasons[y]);
+  return out;
+}
 function nakuru(noPrices) {
   const d = clone(DATA);
   if (noPrices) Object.values(d.crops).forEach((c) => { if (c.fao) c.fao.price = []; });
   FS.data.climate = clone(CLIMATE); FS.lib.setData(d);
-  assert.equal(FS.engine.setFarm({ site: 'story-ia', library: true, count: 1, lat: -0.303, lon: 36.08, us: false, state: 'XX', climate: clone(CLIMATE), fields: [{ id: 'north', lastCrop: 'maize', crops: ['maize', 'beans'] }] }).ok, true);
+  assert.equal(FS.engine.setFarm({ site: 'story-ia', library: true, count: 1, lat: -0.303, lon: 36.08, us: false, state: 'XX', climate: nakuruWeather(), fields: [{ id: 'north', lastCrop: 'maize', crops: ['maize', 'beans'] }] }).ok, true);
   return run();
 }
 test.before(async () => { DATA = await cropdata.cropData(-0.303, 36.08, Object.keys(cropdata.CROPS), 'KE'); });

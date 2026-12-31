@@ -126,6 +126,11 @@ Files are in `data/global/`. The scripts that build them are in `tools/global/`.
   - `c495fc64fd29f1d5ccce40cd680d75dcdc62cd74649487c8af73f6f2dd1bc018` gdhy_spring_wheat.json.gz
   - `6e89cd6273023211263942fc875964d1c3f4a362955f84246f29228eb6bcb4d1` gdhy_winter_wheat.json.gz
 
+**FAOSTAT harvested area** (`fao_country_area.csv.gz`)
+- Production: Crops and livestock products (QCL), element "Area harvested", 2020-2024, from https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip , downloaded 31 December 2026, SHA-256 `c5835418c18f9322e7decbd6800f93a216eaae3cdfa31acb08f0518c0c6d6853`. License CC BY 4.0. Built by `tools/global/fao_area.py`.
+  - `2c54fc1711e026146de246addf7ec170887caa57b2647bc933b05215c698ed22` fao_country_area.csv.gz
+- Used only to choose the crop assumed when the farmer does not say what they grow.
+
 **GGCMI Phase 3 crop calendar** (`calendar_*.json.gz`)
 - Jaegermeyr et al. 2021, version 1.01. https://doi.org/10.5281/zenodo.5062513 , license CC BY 4.0.
 - 0.5 degree cells. A typical planting and maturity day of year, rainfed and irrigated; it is not a yearly series.
@@ -220,15 +225,28 @@ Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and 
 
 **Water balance.** Daily FAO-56 balance on the farm's own NASA POWER weather and soil. Stage lengths are the Table 11 row whose total is closest to the GGCMI season, stretched to it (our choice; the row's region is not matched). Kc follows the FAO-56 curve. p is adjusted by 0.04 x (5 - ETc). Table 22's smaller rooting depth is used when irrigated, the larger when rainfed, as its note says. Our assumptions, as in the corn and soybean model: runoff shares, bare soil Kc 0.30 over 1 m, a season search that starts a year early at 25% depletion (with last year's crop), roots reaching full depth at the start of mid-season.
 
-**Yield.** Ya/Ym = 1 - Ky (1 - ETa/ETc) over the whole season (FAO-33). No heat, frost, waterlogging, pest or nutrient effect changes the harvest figure, and nothing is fitted (temperature only decides which crops are offered: see "Crop Suitability"). A field's normal season is its median of this factor over all past seasons under its current plan; if that median is under 0.2, no harvest figure is given. Percent of normal is capped at 125.
+**Yield.** Ya/Ym = 1 - Ky (1 - ETa/ETc) over the whole season (FAO-33). No heat, frost, waterlogging, pest or nutrient effect changes the harvest figure, and nothing is fitted (temperature only decides which crops are offered and whether a harvest figure is shown: see "Crop Suitability" and "Plausible Harvests"). A field's normal season is its median of this factor over all past seasons under its current plan; if that median is under 0.2, no harvest figure is given. Percent of normal is capped at 125.
 
 **Irrigation and paddy rice.** "Irrigated" means water whenever the easily available water is used up (FAO-56 chapter 8); the water needed is reported. Irrigated rice is a labelled simplification: it is taken as never short of water (ponding is not simulated). Rainfed rice follows its water like any crop, with p = 0.20.
 
 **Planting date.** GGCMI for the farm's 0.5 degree cell (rainfed, or irrigated when irrigating); a planting month the farmer gives replaces it for the first crop; otherwise the rule of thumb in `calendar.js`. GGCMI values are gap-filled: a date does not mean the crop is grown there.
 
-**Normal yield.** The farmer's own figure if given; else GDHY: a least-squares straight line through the cell's values (at least 10 years, reaching 2012 or later), read at the last year with a value; else the FAOSTAT national mean of the last 5 years; else the farmer is asked. No neighbouring cell is used.
+**Normal yield.** The farmer's own figure if given; else GDHY: a least-squares straight line through the cell's values (at least 10 years, reaching 2012 or later), read at the last year with a value; else the FAOSTAT national mean of the last 5 years; else the farmer is asked. No neighbouring cell is used for a figure. A published figure must also pass "Plausible Harvests" below.
 
-**Money.** Revenue = tonnes per hectare x the latest FAOSTAT national producer price in local currency (only rows whose currency is confirmed) or the farmer's own price. Costs are the farmer's; profit is shown only when they are given. Iowa budgets are used only for U.S. corn and soybeans.
+## Plausible Harvests
+
+Some published figures cannot be true. GDHY for the square at Nakuru, Kenya (highlands, about 1,850 m) reads about 11 t/ha of rice on its trend, with single years from 1 to 17, while Kenya's best national year in FAOSTAT is under 7. A few FAOSTAT national averages are many times any other country's. Our own rule:
+
+- **A limit for each crop** (from all countries): 1.5 times the 95th percentile of countries' averages over their last five years in `fao_country_yield.csv.gz`. A national average above it is not used.
+- **GDHY square:** not used when its trend is above that limit, or above 1.5 times the best year FAOSTAT records for the country. The national average is used instead, and the screen says why. The record check (correlation) is skipped for that square.
+- The farmer's own harvest is never limited.
+- `tests/truth.test.js` runs every library crop at six farms and checks that every harvest shown is between 0 and 1.5 times the highest national yield FAOSTAT records for the crop.
+
+**No harvest figure for a crop that will not ripen.** When the temperature check ("Crop Suitability") fails in more than half of the past seasons, the crop gets no t/ha, no percent of normal and no money anywhere. The screen says "Not expected to ripen here in most years (X of N seasons), so no harvest figure", X being the seasons that failed, with the reason.
+
+**Crop assumed when the farmer does not say** (outside the U.S.): of the crops that pass the temperature check at the farm and that FAOSTAT records in the country in the last five years, the one with the largest harvested area (`fao_country_area.csv.gz`, mean of 2020-2024); where there is no area, the largest recorded yield. The screen names it and says why.
+
+**Money.** Price and cost boxes: outside the U.S., per tonne and per hectare in the country's currency (per bushel or pound and per acre if the farmer switches to U.S. units); on U.S. farms, $ per bushel (per pound where there is no standard bushel) and per acre. Revenue = tonnes per hectare x the latest FAOSTAT national producer price in local currency (only rows whose currency is confirmed) or the farmer's own price. Costs are the farmer's; profit is shown only when they are given. Iowa budgets are used only for U.S. corn and soybeans.
 
 **Preceding crop.** Only rows marked `verified=yes`, read at run time. Two comparisons are kept apart: Zhao et al. 2022 (after a legume against after a non-legume) and Mudare et al. 2025 (after a different crop against after the same crop). Which crops each group word covers is our reading (`GROUPS` and `precedeScore` in `croplib.js`). Regional and sub-group rows are quoted, not applied; a row whose interval reaches zero counts as no effect. The effect is applied only as the difference from how the field is normally run, so it is not added twice to a normal yield that already includes it. These are world trial averages, not results for one field.
 
@@ -239,7 +257,7 @@ Other data: GGCMI Phase 3 calendar, GDHY yields, FAOSTAT yields and prices, and 
 
 ## Crop Suitability
 
-The harvest model sees only water, so on its own it could suggest a crop that cannot grow at a place. `L.temperature` (`src/croplib.js`, called from `src/engine.js`) checks temperature on the farm's own observed NASA POWER record (the what-if sliders do not change it). A crop that fails in more than half of the past seasons is left out of the option cards, the comparison sentence and the suggestions, and is listed with the reason under "Crops Left Out Here". The farmer's current crop is never removed; if the check doubts it, the sentence says so. A crop the farmer asks for still runs, with the warning. The U.S. corn and soybean model is not touched by this.
+The harvest model sees only water, so on its own it could suggest a crop that cannot grow at a place (and such a crop gets no harvest figure: see "Plausible Harvests"). `L.temperature` (`src/croplib.js`, called from `src/engine.js`) checks temperature on the farm's own observed NASA POWER record (the what-if sliders do not change it). A crop that fails in more than half of the past seasons is left out of the option cards, the comparison sentence and the suggestions, and is listed with the reason under "Crops Left Out Here". The farmer's current crop is never removed; if the check doubts it, the sentence says so. A crop the farmer asks for still runs, with the reason and without a harvest figure. The U.S. corn and soybean model is not touched by this.
 
 ### Sources (opened and read on 30 December 2026)
 - **AquaCrop**: FAO, AquaCrop Reference Manual version 7.3, July 2026, Annex I (page numbers below) and Annex II. Base and upper temperature, degree-days, heat at pollination. https://www.fao.org/docs/devbuildingforwardbetterlibraries/default-document-library/annexesaquacropv73.pdf , SHA-256 `9eb3c1a2135933c2feb2741dfed042a6452f89674c7c06fce68d4fde57bc8836`. Degree-day method 3 is in chapter 3 of version 7.2, https://www.fao.org/media/docs/aquacroplibraries/default-document-library/chapter3aquacropversion7-2.pdf .
@@ -287,6 +305,7 @@ Every value is in `data/global/crop_temperatures.csv`, with a `verified` column;
 
 ### Grown in the country, and nearby
 - If FAOSTAT records no yield for the country in the last five years of the file, the card says "Not commonly grown in <country> (FAO ...)". It is a note only.
+- For maize, rice, wheat and soybeans: if neither the farm's GDHY square nor any of the eight around it has a yield in any year, it says "Not grown in this area in the yield records (GDHY)". A note only. Single empty squares are not used, because GDHY has holes (the square at Ludhiana has no rice or wheat record). Wheat counts as recorded if either type is.
 - A nearby-area check (MapSPAM 2020, https://doi.org/10.7910/DVN/SWPENT) is **not built**: Harvard Dataverse answered HTTP 429 to every request.
 
 ### Limits
